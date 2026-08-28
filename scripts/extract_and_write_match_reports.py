@@ -24,7 +24,8 @@ def scrape_match_summaries_for_season(season: str):
     for id in match_ids:
         try:
             # Get the html
-            url = f"https://fbref.com/en/matches/{id}"
+            url = f"https://www.transfermarkt.com/premier-league/transfers/wettbewerb/GB1/plus/?saison_id={2025}"
+            #url = f"https://fbref.com/en/matches/{id}"
             response = requests.get(url, impersonate="chrome")
             print(response.status_code)
             print(response.url)
