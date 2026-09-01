@@ -1,0 +1,21 @@
+team_code,team_name,short_name,points,wins,draws,losses,goal_difference,goals_for,goals_against,matches_played
+3,Arsenal,ARS,33,10,3,2,19,28,9,15
+43,Manchester City,MCI,31,10,1,4,19,35,16,15
+7,Aston Villa,AVL,30,9,3,3,7,22,15,15
+31,Crystal Palace,CRY,26,7,5,3,8,20,12,15
+8,Chelsea,CHE,25,7,4,4,10,25,15,15
+1,Manchester United,MUN,25,7,4,4,4,25,21,15
+11,Everton,EVE,24,7,3,5,1,18,17,15
+36,Brighton & Hove Albion,BHA,23,6,5,4,4,25,21,15
+56,Sunderland,SUN,23,6,5,4,1,18,17,15
+14,Liverpool,LIV,23,7,2,6,0,23,23,15
+6,Tottenham Hotspur,TOT,22,6,4,5,7,25,18,15
+4,Newcastle United,NEW,22,6,4,5,2,21,19,15
+91,AFC Bournemouth,BOU,20,5,5,5,-3,21,24,15
+94,Brentford,BRE,19,6,1,8,-3,21,24,15
+54,Fulham,FUL,17,5,2,8,-4,20,24,15
+2,Leeds United,LEE,15,4,3,8,-10,19,29,15
+17,Nottingham Forest,NFO,15,4,3,8,-11,14,25,15
+21,West Ham United,WHU,13,3,4,8,-12,17,29,15
+90,Burnley,BUR,10,3,1,11,-14,16,30,15
+39,Wolverhampton Wanderers,WOL,2,0,2,13,-25,8,33,15
