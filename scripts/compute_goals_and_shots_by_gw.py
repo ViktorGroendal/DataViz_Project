@@ -3,6 +3,7 @@ from pandas import DataFrame
 import os
 from pathlib import Path
 
+#TODO: Check goal and shot stats for errors or weirdness.
 
 def addGoalsByMinuteEntry(outcome: str, minute: str, added_time: str, xG: float, df: DataFrame):
     added_time = 0 if pd.isna(added_time) else added_time
@@ -74,11 +75,11 @@ for name in sorted(os.listdir(gw_root), key=lambda x: int(x[2:])):
         body_part = row["body_part"]
         goal_mouth_y = row["goal_mouth_y"]
         goal_mouth_z = row["goal_mouth_z"]
-        #addShotStatsEntry(start_x,start_y,body_part,goal_mouth_y,goal_mouth_z,outcome, old_shot_stats_df)
+        addShotStatsEntry(start_x,start_y,body_part,goal_mouth_y,goal_mouth_z,outcome, old_shot_stats_df)
 
         if outcome == "goal":
             situation = row["situation"]
-            #addGoalStatsEntry(start_x,start_y,body_part,situation,goal_mouth_y,goal_mouth_z, old_goal_stats_df)
+            addGoalStatsEntry(start_x,start_y,body_part,situation,goal_mouth_y,goal_mouth_z, old_goal_stats_df)
 
 
     Path(f"{goals_and_shots_root}/GW{str(gw)}").mkdir(
@@ -96,7 +97,7 @@ for name in sorted(os.listdir(gw_root), key=lambda x: int(x[2:])):
     old_goals_by_min_df.to_csv(new_goals_by_min_path, index=False)
 
     new_goal_stats_path = goals_and_shots_root + "/GW" + str(gw) + "/GoalStats.csv"
-    #old_goal_stats_df.to_csv(new_goal_stats_path, index=False)
+    old_goal_stats_df.to_csv(new_goal_stats_path, index=False)
 
     new_shot_stats_path = goals_and_shots_root + "/GW" + str(gw) + "/ShotStats.csv"
-    #old_shot_stats_df.to_csv(new_shot_stats_path, index=False)
+    old_shot_stats_df.to_csv(new_shot_stats_path, index=False)
