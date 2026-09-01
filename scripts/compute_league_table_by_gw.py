@@ -11,5 +11,8 @@ for name in sorted(os.listdir(root), key=lambda x: int(x[2:])):
 
     fixture_df = pd.read_csv(path + "/matches.csv")
 
+    for _, row in fixture_df.iterrows():
+        print(row)
+
     if os.path.isdir(path):
         print(name)
