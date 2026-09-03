@@ -44,8 +44,8 @@ def addGoalStatsEntry(start_x:str,start_y:str,body_part:str,situation:str,goal_m
         "goal_mouth_z": goal_mouth_z
     }
 
-gw_root = "data/2025-2026/By Tournament/Premier League"
-goals_and_shots_root = "data/2025-2026/Goals And Shots By Gameweek"
+gw_root = "data/2025-2026/raw/By Tournament/Premier League"
+goals_and_shots_root = "data/2025-2026/processed/Goals And Shots By Gameweek"
 
 for name in sorted(os.listdir(gw_root), key=lambda x: int(x[2:])):
     gw_path = os.path.join(gw_root, name)

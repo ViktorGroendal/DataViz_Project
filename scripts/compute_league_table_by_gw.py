@@ -27,11 +27,11 @@ def update_draw(df: DataFrame, mask: any, team_score: int, opp_score: int):
     df.loc[mask, "goals_for"] += team_score
     df.loc[mask, "goals_against"] += opp_score
 
-team_df = pd.read_csv(f"data/2025-2026/teams.csv")
+team_df = pd.read_csv(f"data/2025-2026/raw/teams.csv")
 
 
-gw_root = "data/2025-2026/By Tournament/Premier League"
-table_root = "data/2025-2026/Table By Gameweek/Table_GW"
+gw_root = "data/2025-2026/raw/By Tournament/Premier League"
+table_root = "data/2025-2026/processed/Table By Gameweek/Table_GW"
 
 for name in sorted(os.listdir(gw_root), key=lambda x: int(x[2:])):
     gw_path = os.path.join(gw_root, name)
