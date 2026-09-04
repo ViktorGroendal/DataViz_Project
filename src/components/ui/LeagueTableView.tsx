@@ -1,4 +1,4 @@
-import type { LeagueTable } from "../../types/League";
+import type { LeagueTable } from "../../types/LeagueTable";
 
 interface LeagueTableProps {
     table: LeagueTable;

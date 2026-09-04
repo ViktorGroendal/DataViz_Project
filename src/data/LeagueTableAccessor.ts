@@ -1,5 +1,5 @@
 import * as d3 from "d3";
-import type { LeagueTable, LeagueTableRow } from "../types/League";
+import type { LeagueTable, LeagueTableRow } from "../types/LeagueTable";
 
 export class LeagueTableAccessor {
     private readonly basePath = "/data/Table By Gameweek";
