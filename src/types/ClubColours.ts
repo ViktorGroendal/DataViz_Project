@@ -1,4 +1,4 @@
-export type TeamCode = string;
+import type { TeamCode } from "./Team";
 
 export interface ClubColours {
     teamCode: TeamCode;

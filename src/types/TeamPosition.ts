@@ -8,7 +8,7 @@ export interface TeamPosition {
 export interface TeamPositions {
     teamCode: TeamCode;
     teamName: string;
-    primaryColor: string;
+    primaryColour: string;
     positions: TeamPosition[];
 }
 
