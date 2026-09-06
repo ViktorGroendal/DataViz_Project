@@ -32,8 +32,6 @@ function parseTeamPositions(row: d3.DSVRowString<string>, clubColourMap: ClubCol
         positions.push(position);
     }
 
-    console.log(row.team_code);
-
     return {
         teamCode: row.team_code,
         teamName: row.team_name,

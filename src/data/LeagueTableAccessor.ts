@@ -21,10 +21,13 @@ export class LeagueTableAccessor {
         startGw: number,
         endGw: number
     ): Promise<LeagueTable> {
-        console.log(startGw - 1)
-        const startTable = await this.getLeagueTableByGw(startGw-1);
         const endTable = await this.getLeagueTableByGw(endGw);
+        
+        if(startGw === 0) {
+            return endTable;
+        }
 
+        const startTable = await this.getLeagueTableByGw(startGw-1);
         const resultTable = this.combineLeagueTables(startTable, endTable);
 
         return resultTable;

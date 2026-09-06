@@ -1,14 +1,11 @@
-export type TeamCode = string;
+import type { Team, TeamCode } from "./Team";
 
 export interface TeamPosition {
     gameweek: number;
     position: number;
 }
 
-export interface TeamPositions {
-    teamCode: TeamCode;
-    teamName: string;
-    primaryColour: string;
+export interface TeamPositions extends Team {
     positions: TeamPosition[];
 }
 
