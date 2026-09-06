@@ -55,7 +55,7 @@ export function PositionChart({ teams }: Props) {
 
     const xScale = d3
         .scaleLinear()
-        .domain([0, 38])
+        .domain([1, 38])
         .range([
             margin.left,
             width - margin.right,
@@ -86,7 +86,7 @@ export function PositionChart({ teams }: Props) {
         //Snap to the nearest gameweek rather than requiring pixel-perfect aim.
         const snappedGameweek = Math.min(
             38,
-            Math.max(0, Math.round(xScale.invert(localX)))
+            Math.max(1, Math.round(xScale.invert(localX)))
         );
 
         //Find the line closest to the pointer at that gameweek, to emphasise it.
@@ -94,7 +94,7 @@ export function PositionChart({ teams }: Props) {
         let nearestDistance = Infinity;
 
         for (const team of visibleTeams) {
-            const point = team.positions[snappedGameweek];
+            const point = team.positions.find(p => p.gameweek === snappedGameweek);
             if (!point) {
                 continue;
             }
@@ -123,7 +123,7 @@ export function PositionChart({ teams }: Props) {
             ? null
             : (() => {
                 const team = visibleTeams.find(t => t.teamCode === hoveredTeam);
-                const point = team?.positions[hoveredGameweek];
+                const point = team?.positions.find(p => p.gameweek === hoveredGameweek);
                 return team && point ? { team, point } : null;
             })();
 
@@ -149,7 +149,7 @@ export function PositionChart({ teams }: Props) {
                     scale={xScale}
                     orientation="bottom"
                     transform={`translate(0, ${height - margin.bottom})`}
-                    tickValues={d3.range(0, 39)}
+                    tickValues={d3.range(1, 39)}
                     tickFormat={value => `${value}`}
                 />
 

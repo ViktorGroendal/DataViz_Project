@@ -22,7 +22,7 @@ export class PositionAccessor {
 
 function parseTeamPositions(row: d3.DSVRowString<string>, clubColourMap: ClubColourMap): TeamPositions {
     const positions: TeamPosition[] = []
-    for(let i = 0; i <= 38; i++) {
+    for(let i = 1; i <= 38; i++) {
         const raw = row[`pos_gw${i}`];
         const position = {
             gameweek: i,
