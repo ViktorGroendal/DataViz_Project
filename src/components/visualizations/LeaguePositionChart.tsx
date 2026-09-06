@@ -215,6 +215,8 @@ export function PositionChart({ teams }: Props) {
                                 width={24}
                                 height={24}
                                 opacity={isFaded ? 0.15 : 1}
+                                onMouseEnter={() => setHoveredTeam(team.teamCode)}
+                                onMouseLeave={() => setHoveredTeam(null)}
                             />
                         </g>
                     );
