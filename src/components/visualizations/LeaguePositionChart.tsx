@@ -1,6 +1,6 @@
 import * as d3 from "d3";
-import type { TeamPositionsMap, TeamPosition } from "../../types/TeamPosition";
-import { useState } from "react";
+import type { TeamPositionsMap, TeamPosition, TeamPositions } from "../../types/TeamPosition";
+import { useRef, useState } from "react";
 import { Axis } from "./shared/Axis";
 import { HorizontalGrid } from "./shared/HorizontalGrid";
 import { ClubSelector } from "./shared/ClubSelector";
@@ -10,9 +10,15 @@ interface Props {
 }
 
 export function PositionChart({ teams }: Props) {
-    //Team hover functionality
+    const svgRef = useRef<SVGSVGElement>(null);
+
+    //Team hover functionality (driven by the crosshair below, not per-line hover)
     const [hoveredTeam, setHoveredTeam] = useState<string | null>(null);
-    
+
+    //Crosshair + tooltip functionality
+    const [hoveredGameweek, setHoveredGameweek] = useState<number | null>(null);
+    const [pointerPosition, setPointerPosition] = useState<{ x: number; y: number } | null>(null);
+
     //Team toggle functionality
     const [selectedTeams, setSelectedTeams] = useState<Set<string>>(
         new Set(teams.keys())
@@ -49,7 +55,7 @@ export function PositionChart({ teams }: Props) {
 
     const xScale = d3
         .scaleLinear()
-        .domain([1, 38])
+        .domain([0, 38])
         .range([
             margin.left,
             width - margin.right,
@@ -68,6 +74,59 @@ export function PositionChart({ teams }: Props) {
         .x(d => xScale(d.gameweek))
         .y(d => yScale(d.position));
 
+    function handlePointerMove(event: React.MouseEvent<SVGRectElement>) {
+        if (!svgRef.current) {
+            return;
+        }
+
+        const svgBounds = svgRef.current.getBoundingClientRect();
+        const localX = event.clientX - svgBounds.left;
+        const localY = event.clientY - svgBounds.top;
+
+        //Snap to the nearest gameweek rather than requiring pixel-perfect aim.
+        const snappedGameweek = Math.min(
+            38,
+            Math.max(0, Math.round(xScale.invert(localX)))
+        );
+
+        //Find the line closest to the pointer at that gameweek, to emphasise it.
+        let nearestTeam: string | null = null;
+        let nearestDistance = Infinity;
+
+        for (const team of visibleTeams) {
+            const point = team.positions[snappedGameweek];
+            if (!point) {
+                continue;
+            }
+
+            const distance = Math.abs(yScale(point.position) - localY);
+            if (distance < nearestDistance) {
+                nearestDistance = distance;
+                nearestTeam = team.teamCode;
+            }
+        }
+
+        setHoveredGameweek(snappedGameweek);
+        setHoveredTeam(nearestTeam);
+        setPointerPosition({ x: event.clientX, y: event.clientY });
+    }
+
+    function handlePointerLeave() {
+        setHoveredGameweek(null);
+        setHoveredTeam(null);
+        setPointerPosition(null);
+    }
+
+    //The hovered team's standing at the hovered gameweek, for the tooltip.
+    const hoveredEntry: { team: TeamPositions; point: TeamPosition } | null =
+        hoveredTeam === null || hoveredGameweek === null
+            ? null
+            : (() => {
+                const team = visibleTeams.find(t => t.teamCode === hoveredTeam);
+                const point = team?.positions[hoveredGameweek];
+                return team && point ? { team, point } : null;
+            })();
+
     return (
         <>
             <ClubSelector 
@@ -78,7 +137,7 @@ export function PositionChart({ teams }: Props) {
                 onClear={() => setSelectedTeams(new Set())}
             />
 
-            <svg width={width} height={height}>
+            <svg ref={svgRef} width={width} height={height}>
                 <HorizontalGrid
                     scale={yScale}
                     values={d3.range(1, 21)}
@@ -90,7 +149,7 @@ export function PositionChart({ teams }: Props) {
                     scale={xScale}
                     orientation="bottom"
                     transform={`translate(0, ${height - margin.bottom})`}
-                    tickValues={d3.range(1, 39)}
+                    tickValues={d3.range(0, 39)}
                     tickFormat={value => `${value}`}
                 />
 
@@ -144,15 +203,6 @@ export function PositionChart({ teams }: Props) {
                                 opacity={isFaded ? 0.15 : 1}
                                 fill="none"
                             />
-                            {/* Create wider invisble line to determine what team is hovered. */}
-                            <path
-                                d={lineGenerator(team.positions) ?? ""}
-                                stroke="transparent"
-                                strokeWidth={12}
-                                fill="none"
-                                onMouseEnter={() => setHoveredTeam(team.teamCode)}
-                                onMouseLeave={() => setHoveredTeam(null)}
-                            />
 
                             <image
                                 href={`/svg-logos/clubs/${team.teamName}.svg`}
@@ -165,13 +215,60 @@ export function PositionChart({ teams }: Props) {
                                 width={24}
                                 height={24}
                                 opacity={isFaded ? 0.15 : 1}
-                                onMouseEnter={() => setHoveredTeam(team.teamCode)}
-                                onMouseLeave={() => setHoveredTeam(null)}
                             />
                         </g>
                     );
                 })}
+
+                {/* Transparent hit-area for the crosshair + tooltip, kept on top so it
+                    catches pointer events across the whole plot regardless of which
+                    lines happen to be underneath it. */}
+                <rect
+                    x={margin.left}
+                    y={margin.top}
+                    width={(width - margin.right) - margin.left}
+                    height={(height - margin.bottom) - margin.top}
+                    fill="transparent"
+                    pointerEvents="all"
+                    onMouseMove={handlePointerMove}
+                    onMouseLeave={handlePointerLeave}
+                />
+
+                {hoveredGameweek !== null && (
+                    <line
+                        x1={xScale(hoveredGameweek)}
+                        x2={xScale(hoveredGameweek)}
+                        y1={margin.top}
+                        y2={height - margin.bottom}
+                        stroke="#999"
+                        strokeWidth={1}
+                        pointerEvents="none"
+                    />
+                )}
             </svg>
+
+            {pointerPosition && hoveredEntry && (
+                <div
+                    style={{
+                        position: "fixed",
+                        left: pointerPosition.x + 16,
+                        top: pointerPosition.y + 16,
+                        background: "#1f1f1f",
+                        color: "#fff",
+                        borderRadius: 6,
+                        padding: "8px 10px",
+                        fontSize: 12,
+                        lineHeight: 1.4,
+                        pointerEvents: "none",
+                        zIndex: 20,
+                        boxShadow: "0 2px 8px rgba(0, 0, 0, 0.35)",
+                    }}
+                >
+                    <div style={{ fontWeight: 600 }}>{hoveredEntry.team.teamName}</div>
+                    <div>Gameweek {hoveredEntry.point.gameweek}</div>
+                    <div>Position {hoveredEntry.point.position}</div>
+                </div>
+            )}
         </>
     );
 }
