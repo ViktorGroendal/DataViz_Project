@@ -1,0 +1,46 @@
+.minute-histogram {
+    width: 100%;
+    padding: 24px;
+}
+
+.minute-histogram__header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 20px;
+}
+
+.minute-histogram__header h2 {
+    margin: 0;
+    font-size: 24px;
+}
+
+.minute-histogram__header p {
+    margin: 4px 0 0;
+    opacity: 0.6;
+}
+
+.minute-histogram__controls {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+}
+
+.metric-selector {
+    display: flex;
+    border: 1px solid #ddd;
+    border-radius: 8px;
+    overflow: hidden;
+}
+
+.metric-selector button {
+    border: none;
+    background: transparent;
+    padding: 8px 16px;
+    cursor: pointer;
+}
+
+.metric-selector button.active {
+    background: #222;
+    color: white;
+}

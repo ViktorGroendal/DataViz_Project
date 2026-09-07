@@ -19,6 +19,13 @@ Our raw data can be found in `data/2025-2026/raw/`, and whatever data the script
 
 Whenever some processed data is finished and ready to be put into a visulization in the front-end, it must be put into the `public/data` folder, as everything inside the `public` folder is treated by the front-end as static files - i.e. they are part of the front-end build.
 
+To recursively move a directory and all of its sub-directories, use:
+```
+cp -R "data/2025-2026/processed/{src}" public/data/
+```
+
+this creates `public/data/{src}` and recursively copies all sub-directories.
+
 
 ## Front-end
 We use a React + TypeScript + Vite front-end. To install node dependencies, run:

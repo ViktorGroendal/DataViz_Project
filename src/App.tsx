@@ -8,6 +8,9 @@ import type { LeagueTable } from "./types/LeagueTable";
 import { PositionChart } from "./components/visualizations/LeaguePositionChart";
 import type { TeamPositionsMap } from "./types/TeamPosition";
 import { PositionAccessor } from "./data/PositionAccessor";
+import { MinuteStatsAccessor } from "./data/MinuteStatsAccessor";
+import type { FullMinuteStats } from "./types/MinuteStats";
+import { MinuteHistogramView } from "./components/visualizations/MinuteHistogramView";
 
 function App() {
     const [leagueTableGw10, setLeagueTableGw10] =
@@ -39,7 +42,19 @@ function App() {
         loadTeamPositionsMap();
     }, []);
 
-    if (!leagueTableGw10 || !teamPositionsMap) {
+    const [minuteStats, setMinuteStats] = useState<FullMinuteStats | null>(null);
+
+    useEffect(() => {
+      async function loadMinuteStats() {
+        const minuteStats = await new MinuteStatsAccessor().getMinuteStatsByGw(38);
+
+        setMinuteStats(minuteStats);
+      }
+
+      loadMinuteStats();
+    });
+
+    if (!leagueTableGw10 || !teamPositionsMap || !minuteStats) {
         return <p>Loading...</p>;
     }
 
@@ -47,6 +62,9 @@ function App() {
         <main>
             <LeagueTableView table={leagueTableGw10} />
             <PositionChart teams={teamPositionsMap}/>
+            <MinuteHistogramView
+              stats={minuteStats}
+            />
         </main>
     );
 }
