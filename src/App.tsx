@@ -11,6 +11,9 @@ import { PositionAccessor } from "./data/PositionAccessor";
 import { MinuteStatsAccessor } from "./data/MinuteStatsAccessor";
 import type { FullMinuteStats } from "./types/MinuteStats";
 import { MinuteHistogramView } from "./components/visualizations/MinuteHistogramView";
+import { GoalAccessor } from "./data/GoalAccessor";
+import type { FullGoalStats } from "./types/GoalStats";
+import { GoalHeatmapView } from "./components/visualizations/GoalHeatmapView";
 
 function App() {
     const [leagueTableGw10, setLeagueTableGw10] =
@@ -54,7 +57,19 @@ function App() {
       loadMinuteStats();
     });
 
-    if (!leagueTableGw10 || !teamPositionsMap || !minuteStats) {
+    const [goalStats, setGoalStats] = useState<FullGoalStats | null>(null);
+
+    useEffect(() => {
+        async function loadGoalStats() {
+            const goalStats = await new GoalAccessor().getGoalStatsByGw(38);
+
+            setGoalStats(goalStats);
+        }
+
+        loadGoalStats();
+    }, []);
+
+    if (!leagueTableGw10 || !teamPositionsMap || !minuteStats || !goalStats) {
         return <p>Loading...</p>;
     }
 
@@ -64,6 +79,9 @@ function App() {
             <PositionChart teams={teamPositionsMap}/>
             <MinuteHistogramView
               stats={minuteStats}
+            />
+            <GoalHeatmapView
+              stats={goalStats}
             />
         </main>
     );
