@@ -1,0 +1,93 @@
+gameweek,team_code,team_name,at_home,player_id,player_name,keeper_id,keeper_name,outcome,minute,added_time,current_result,final_result,opp_team_code,opp_team_name,goal_mouth_y,goal_mouth_z
+1,36,Brighton & Hove Albion,True,164,O'Riley,314.0,B. Leno,goal,55,0.0,0 - 0,1 - 1,54.0,Fulham,53.9,8.2
+1,2,Leeds United,True,365,Nmecha,287.0,J. Pickford,goal,84,0.0,0 - 0,1 - 0,11.0,Everton,46.3,3.2
+1,94,Brentford,False,136,Thiago,502.0,M. Sels,goal,78,0.0,3 - 0,3 - 1,17.0,Nottingham Forest,50.1,2.5
+2,3,Arsenal,True,666,Gyökeres,665.0,L. Perri,goal,90,5.0,5 - 0,5 - 0,2.0,Leeds United,53.2,10.8
+2,36,Brighton & Hove Albion,False,178,Welbeck,287.0,J. Pickford,save,77,0.0,2 - 0,2 - 0,11.0,Everton,46.8,4.4
+2,1,Manchester United,False,449,B.Fernandes,314.0,B. Leno,miss,38,0.0,0 - 0,1 - 1,54.0,Fulham,53.1,81.9
+3,31,Crystal Palace,False,283,Mateta,33.0,M. Bizot,goal,21,0.0,0 - 0,0 - 3,7.0,Aston Villa,52.6,1.3
+3,36,Brighton & Hove Albion,True,170,Milner,182.0,J. Trafford,goal,67,0.0,0 - 1,2 - 1,43.0,Manchester City,53.7,4.4
+3,8,Chelsea,True,237,Enzo,314.0,B. Leno,goal,56,0.0,1 - 0,2 - 0,54.0,Fulham,50.7,3.2
+3,1,Manchester United,True,449,B.Fernandes,470.0,M. Dúbravka,goal,90,7.0,3 - 2,3 - 2,90.0,Burnley,53.2,3.2
+3,21,West Ham United,False,612,L.Paquetá,502.0,M. Sels,goal,88,0.0,0 - 1,0 - 3,17.0,Nottingham Forest,52.9,0.6
+3,56,Sunderland,True,547,E.Le Fée,101.0,C. Kelleher,goal,82,0.0,0 - 1,2 - 1,94.0,Brentford,47.2,13.9
+3,94,Brentford,False,120,Schade,670.0,R. Roefs,save,59,0.0,0 - 0,2 - 1,56.0,Sunderland,52.6,14.6
+4,91,AFC Bournemouth,True,82,Semenyo,139.0,B. Verbruggen,goal,61,0.0,1 - 1,2 - 1,36.0,Brighton & Hove Albion,48.6,1.9
+4,14,Liverpool,False,381,M.Salah,470.0,M. Dúbravka,goal,90,5.0,0 - 1,0 - 1,90.0,Burnley,48.1,28.5
+6,1,Manchester United,False,449,B.Fernandes,101.0,C. Kelleher,save,76,0.0,2 - 1,3 - 1,94.0,Brentford,47.7,3.8
+7,3,Arsenal,True,16,Saka,600.0,A. Aréola,goal,67,0.0,1 - 0,2 - 0,21.0,West Ham United,46.6,15.8
+7,11,Everton,True,299,Ndiaye,253.0,D. Henderson,goal,76,0.0,0 - 1,2 - 1,31.0,Crystal Palace,52.6,3.2
+7,4,Newcastle United,True,714,Woltemade,502.0,M. Sels,goal,84,0.0,1 - 0,2 - 0,17.0,Nottingham Forest,53.9,31.6
+8,31,Crystal Palace,True,283,Mateta,67.0,Đ. Petrović,goal,90,7.0,3 - 3,3 - 3,91.0,AFC Bournemouth,53.7,1.9
+9,94,Brentford,True,136,Thiago,367.0,G. Mamardashvili,goal,60,0.0,2 - 1,3 - 2,14.0,Liverpool,49.1,0.6
+9,39,Wolverhampton Wanderers,True,654,Strand Larsen,470.0,M. Dúbravka,goal,42,0.0,0 - 2,2 - 3,90.0,Burnley,46.1,1.3
+11,91,AFC Bournemouth,False,82,Semenyo,32.0,E. Martínez,save,67,0.0,2 - 0,4 - 0,7.0,Aston Villa,52.9,1.3
+11,94,Brentford,True,136,Thiago,674.0,Ramsdale,goal,78,0.0,1 - 1,3 - 1,4.0,Newcastle United,47.7,7.0
+11,43,Manchester City,True,430,Haaland,367.0,G. Mamardashvili,save,13,0.0,0 - 0,3 - 0,14.0,Liverpool,46.4,1.9
+11,17,Nottingham Forest,True,517,Anderson,665.0,L. Perri,goal,90,1.0,3 - 1,3 - 1,2.0,Leeds United,53.1,18.4
+12,91,AFC Bournemouth,True,84,Tavernier,600.0,A. Aréola,goal,69,0.0,0 - 2,2 - 2,21.0,West Ham United,49.1,25.9
+12,94,Brentford,False,136,Thiago,139.0,B. Verbruggen,save,90,4.0,2 - 1,2 - 1,36.0,Brighton & Hove Albion,52.5,4.4
+12,94,Brentford,False,136,Thiago,139.0,B. Verbruggen,goal,29,0.0,0 - 0,2 - 1,36.0,Brighton & Hove Albion,53.2,3.2
+13,90,Burnley,False,215,Flemming,101.0,C. Kelleher,goal,85,0.0,1 - 0,3 - 1,94.0,Brentford,46.1,2.5
+13,94,Brentford,True,136,Thiago,470.0,M. Dúbravka,goal,81,0.0,0 - 0,3 - 1,90.0,Burnley,53.3,1.3
+13,31,Crystal Palace,True,283,Mateta,733.0,S. Lammens,goal,36,0.0,0 - 0,1 - 2,1.0,Manchester United,47.1,1.3
+13,2,Leeds United,False,365,Nmecha,736.0,G. Donnarumma,save,68,0.0,2 - 1,3 - 2,43.0,Manchester City,46.8,8.2
+13,56,Sunderland,True,547,E.Le Fée,67.0,Đ. Petrović,goal,30,0.0,0 - 2,3 - 2,91.0,AFC Bournemouth,51.8,31.0
+14,4,Newcastle United,True,485,Gordon,565.0,G. Vicario,goal,86,0.0,1 - 1,2 - 2,6.0,Tottenham Hotspur,47.3,18.4
+15,2,Leeds United,True,691,Calvert-Lewin,366.0,Alisson,goal,73,0.0,0 - 2,3 - 3,14.0,Liverpool,47.4,23.4
+15,90,Burnley,False,215,Flemming,674.0,A. Ramsdale,goal,90,4.0,2 - 0,2 - 1,4.0,Newcastle United,48.1,3.2
+15,4,Newcastle United,True,485,Gordon,470.0,M. Dúbravka,goal,45,8.0,1 - 0,2 - 1,90.0,Burnley,53.8,3.8
+15,1,Manchester United,False,449,B.Fernandes,627.0,S. Johnstone,goal,82,0.0,1 - 3,1 - 4,39.0,Wolverhampton Wanderers,53.9,4.4
+16,43,Manchester City,False,430,Haaland,253.0,D. Henderson,goal,89,0.0,0 - 2,0 - 3,31.0,Crystal Palace,47.8,4.4
+17,3,Arsenal,False,666,Gyökeres,287.0,J. Pickford,goal,27,0.0,0 - 0,0 - 1,11.0,Everton,52.2,20.9
+17,54,Fulham,True,337,Raúl,715.0,John,goal,45,5.0,0 - 0,1 - 0,17.0,Nottingham Forest,53.3,3.8
+17,31,Crystal Palace,False,276,Devenny,665.0,L. Perri,goal,90,2.0,3 - 0,4 - 1,2.0,Leeds United,52.9,2.5
+17,39,Wolverhampton Wanderers,True,654,Strand Larsen,101.0,C. Kelleher,save,88,0.0,0 - 2,0 - 2,94.0,Brentford,46.4,12.7
+19,8,Chelsea,True,235,Palmer,67.0,Đ. Petrović,goal,15,0.0,0 - 1,2 - 2,91.0,AFC Bournemouth,53.5,1.3
+19,21,West Ham United,True,612,L.Paquetá,139.0,B. Verbruggen,goal,45,4.0,1 - 1,2 - 2,36.0,Brighton & Hove Albion,46.8,2.5
+19,36,Brighton & Hove Albion,False,178,Welbeck,600.0,A. Aréola,post,36,0.0,1 - 1,2 - 2,21.0,West Ham United,49.5,39.9
+19,36,Brighton & Hove Albion,False,178,Welbeck,600.0,A. Aréola,goal,32,0.0,1 - 0,2 - 2,21.0,West Ham United,53.1,3.2
+20,39,Wolverhampton Wanderers,True,642,Hee Chan,600.0,A. Aréola,goal,31,0.0,1 - 0,3 - 0,21.0,West Ham United,50.3,3.2
+21,56,Sunderland,False,547,E.Le Fée,101.0,C. Kelleher,save,60,0.0,1 - 0,3 - 0,94.0,Brentford,50.3,15.2
+21,43,Manchester City,True,430,Haaland,139.0,B. Verbruggen,goal,41,0.0,0 - 0,1 - 1,36.0,Brighton & Hove Albion,46.1,1.3
+21,4,Newcastle United,True,488,Bruno G.,665.0,L. Perri,goal,90,1.0,2 - 3,4 - 3,2.0,Leeds United,46.1,0.6
+21,2,Leeds United,False,691,Calvert-Lewin,469.0,N. Pope,goal,45,5.0,1 - 1,4 - 3,4.0,Newcastle United,48.2,1.3
+21,17,Nottingham Forest,False,515,Gibbs-White,600.0,A. Aréola,goal,89,0.0,1 - 1,1 - 2,21.0,West Ham United,51.2,1.9
+22,91,AFC Bournemouth,False,84,Tavernier,139.0,B. Verbruggen,goal,32,0.0,0 - 0,1 - 1,36.0,Brighton & Hove Albion,54.2,1.9
+22,8,Chelsea,True,235,Palmer,101.0,C. Kelleher,goal,76,0.0,1 - 0,2 - 0,94.0,Brentford,45.8,13.9
+22,14,Liverpool,True,387,Szoboszlai,470.0,M. Dúbravka,post,32,0.0,0 - 0,1 - 1,90.0,Burnley,52.5,39.2
+23,8,Chelsea,False,237,Enzo,253.0,D. Henderson,goal,64,0.0,0 - 2,1 - 3,31.0,Crystal Palace,46.8,7.6
+23,21,West Ham United,True,624,Bowen,670.0,R. Roefs,goal,28,0.0,1 - 0,3 - 1,56.0,Sunderland,45.9,0.6
+24,54,Fulham,False,337,Raúl,733.0,S. Lammens,goal,85,0.0,2 - 0,3 - 2,1.0,Manchester United,53.4,33.5
+24,31,Crystal Palace,False,267,Sarr,502.0,M. Sels,goal,45,2.0,1 - 0,1 - 1,17.0,Nottingham Forest,51.3,9.5
+25,43,Manchester City,False,430,Haaland,366.0,Alisson,goal,90,3.0,1 - 1,1 - 2,14.0,Liverpool,53.2,1.9
+25,4,Newcastle United,True,488,Bruno G.,101.0,C. Kelleher,goal,79,0.0,1 - 2,2 - 3,94.0,Brentford,46.2,5.7
+25,94,Brentford,False,136,Thiago,469.0,N. Pope,goal,45,2.0,1 - 1,2 - 3,4.0,Newcastle United,53.3,2.5
+25,8,Chelsea,False,235,Palmer,628.0,J. Sá,goal,35,0.0,0 - 1,1 - 3,39.0,Wolverhampton Wanderers,52.9,1.3
+25,8,Chelsea,False,235,Palmer,628.0,J. Sá,goal,13,0.0,0 - 0,1 - 3,39.0,Wolverhampton Wanderers,47.5,1.9
+26,2,Leeds United,False,365,Nmecha,220.0,R. Sánchez,goal,67,0.0,2 - 0,2 - 2,8.0,Chelsea,53.2,17.7
+26,8,Chelsea,True,235,Palmer,341.0,K. Darlow,goal,58,0.0,1 - 0,2 - 2,2.0,Leeds United,45.9,4.4
+26,11,Everton,True,299,Ndiaye,67.0,Đ. Petrović,goal,42,0.0,0 - 0,1 - 2,91.0,AFC Bournemouth,54.2,1.3
+27,39,Wolverhampton Wanderers,False,720,Tolu,253.0,D. Henderson,save,43,0.0,0 - 0,1 - 0,31.0,Crystal Palace,46.4,1.3
+27,56,Sunderland,True,547,E.Le Fée,314.0,B. Leno,goal,76,0.0,0 - 2,1 - 3,54.0,Fulham,53.9,20.9
+27,54,Fulham,False,337,Raúl,670.0,R. Roefs,goal,61,0.0,0 - 1,1 - 3,56.0,Sunderland,53.9,1.9
+28,1,Manchester United,True,449,B.Fernandes,253.0,D. Henderson,goal,57,0.0,0 - 1,2 - 1,31.0,Crystal Palace,47.3,3.8
+29,56,Sunderland,False,544,Diarra,341.0,K. Darlow,goal,70,0.0,0 - 0,0 - 1,2.0,Leeds United,49.1,13.3
+29,4,Newcastle United,True,485,Gordon,733.0,S. Lammens,goal,45,6.0,0 - 0,2 - 1,1.0,Manchester United,50.1,1.9
+29,31,Crystal Palace,False,267,Sarr,565.0,G. Vicario,goal,40,0.0,1 - 0,1 - 3,6.0,Tottenham Hotspur,53.0,2.5
+30,2,Leeds United,False,691,Calvert-Lewin,254.0,W. Benítez,miss,45,0.0,0 - 0,0 - 0,31.0,Crystal Palace,57.5,1.4
+31,91,AFC Bournemouth,True,100,E. J. Kroupi,733.0,S. Lammens,goal,81,0.0,1 - 2,2 - 2,1.0,Manchester United,54.2,13.3
+31,1,Manchester United,False,449,B.Fernandes,67.0,Đ. Petrović,goal,61,0.0,0 - 0,2 - 2,91.0,AFC Bournemouth,51.9,5.7
+31,54,Fulham,True,337,Raúl,470.0,M. Dúbravka,goal,90,5.0,2 - 1,3 - 1,90.0,Burnley,53.0,21.5
+32,3,Arsenal,True,666,Gyökeres,67.0,Đ. Petrović,goal,35,0.0,0 - 1,1 - 2,91.0,AFC Bournemouth,54.2,20.3
+32,94,Brentford,True,136,Thiago,287.0,J. Pickford,goal,3,0.0,0 - 0,2 - 2,11.0,Everton,54.2,3.2
+32,31,Crystal Palace,True,283,Mateta,674.0,A. Ramsdale,goal,90,4.0,2 - 1,2 - 1,4.0,Newcastle United,45.9,1.9
+33,2,Leeds United,True,691,Calvert-Lewin,629.0,D. Bentley,goal,90,5.0,3 - 0,3 - 0,39.0,Wolverhampton Wanderers,51.6,14.6
+35,91,AFC Bournemouth,True,100,E. J. Kroupi,253.0,D. Henderson,goal,32,0.0,1 - 0,3 - 0,31.0,Crystal Palace,54.0,2.5
+35,94,Brentford,True,136,Thiago,679.0,M. Hermansen,goal,54,0.0,1 - 0,3 - 0,21.0,West Ham United,47.3,7.0
+35,8,Chelsea,True,235,Palmer,502.0,M. Sels,save,45,10.0,0 - 2,1 - 3,17.0,Nottingham Forest,53.4,3.2
+35,17,Nottingham Forest,False,526,Igor Jesus,220.0,R. Sánchez,goal,15,0.0,0 - 1,1 - 3,8.0,Chelsea,50.1,13.9
+36,2,Leeds United,False,691,Calvert-Lewin,567.0,A. Kinský,goal,74,0.0,1 - 0,1 - 1,6.0,Tottenham Hotspur,53.2,17.7
+37,31,Crystal Palace,False,267,Sarr,101.0,C. Kelleher,goal,6,0.0,0 - 0,2 - 2,94.0,Brentford,54.1,7.0
+37,54,Fulham,False,316,Robinson,628.0,J. Sá,goal,45,3.0,1 - 1,1 - 1,39.0,Wolverhampton Wanderers,52.5,2.5
+38,39,Wolverhampton Wanderers,False,817,Armstrong,183.0,M. Weiss,goal,5,0.0,0 - 0,1 - 1,90.0,Burnley,47.4,25.3
