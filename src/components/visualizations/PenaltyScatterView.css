@@ -1,0 +1,21 @@
+.penalty-scatter {
+    width: 100%;
+    padding: 24px;
+}
+
+.penalty-scatter__header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 20px;
+}
+
+.penalty-scatter__header h2 {
+    margin: 0;
+    font-size: 24px;
+}
+
+.penalty-scatter__header p {
+    margin: 4px 0 0;
+    opacity: 0.6;
+}

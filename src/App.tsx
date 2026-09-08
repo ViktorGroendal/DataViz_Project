@@ -14,6 +14,9 @@ import { MinuteHistogramView } from "./components/visualizations/MinuteHistogram
 import { GoalAccessor } from "./data/GoalAccessor";
 import type { FullGoalStats } from "./types/GoalStats";
 import { GoalHeatmapView } from "./components/visualizations/GoalHeatmapView";
+import { PenaltyAccessor } from "./data/PenaltyAccessor";
+import type { FullPenalties } from "./types/Penalty";
+import { PenaltyScatterView } from "./components/visualizations/PenaltyScatterView";
 
 function App() {
     const [leagueTableGw10, setLeagueTableGw10] =
@@ -69,7 +72,19 @@ function App() {
         loadGoalStats();
     }, []);
 
-    if (!leagueTableGw10 || !teamPositionsMap || !minuteStats || !goalStats) {
+    const [penalties, setPenalties] = useState<FullPenalties | null>(null);
+
+    useEffect(() => {
+        async function loadPenalties() {
+            const penalties = await new PenaltyAccessor().getAllPenalties();
+
+            setPenalties(penalties);
+        }
+
+        loadPenalties();
+    }, []);
+
+    if (!leagueTableGw10 || !teamPositionsMap || !minuteStats || !goalStats || !penalties) {
         return <p>Loading...</p>;
     }
 
@@ -82,6 +97,9 @@ function App() {
             />
             <GoalHeatmapView
               stats={goalStats}
+            />
+            <PenaltyScatterView
+              penalties={penalties}
             />
         </main>
     );

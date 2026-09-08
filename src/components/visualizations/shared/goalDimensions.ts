@@ -19,3 +19,22 @@ export const GOAL_Z_DOMAIN: [number, number] = [0, 38];
 export const GOAL_WIDTH_M = 7.32;
 export const GOAL_HEIGHT_M = 2.44;
 export const GOAL_ASPECT_RATIO = GOAL_WIDTH_M / GOAL_HEIGHT_M;
+
+// Converts a raw goal_mouth_y/z value into metres from the left post /
+// metres above the ground, by linearly mapping the known GOAL_*_DOMAIN
+// onto the known GOAL_*_M size. The conversion is exact for values inside
+// the frame (that's what it's calibrated against) and a linear
+// extrapolation for values outside it (a shot that missed wide or high) --
+// reasonable for a normalised provider coordinate, but not guaranteed
+// accurate far outside the frame, since it assumes the scale stays linear
+// out there. Callers plotting shots that can miss (not just goals) should
+// treat extreme results with suspicion rather than trust them blindly.
+export function goalYToMetres(y: number): number {
+    const [yMin, yMax] = GOAL_Y_DOMAIN;
+    return ((y - yMin) / (yMax - yMin)) * GOAL_WIDTH_M;
+}
+
+export function goalZToMetres(z: number): number {
+    const [zMin, zMax] = GOAL_Z_DOMAIN;
+    return ((z - zMin) / (zMax - zMin)) * GOAL_HEIGHT_M;
+}
