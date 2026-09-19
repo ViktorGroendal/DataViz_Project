@@ -2,9 +2,7 @@ import { useEffect, useState } from "react";
 
 import "./styles/App.css";
 import "./styles/MainHub.css";
-import { LeagueTableAccessor } from "./data/LeagueTableAccessor";
 
-import type { LeagueTable } from "./types/LeagueTable";
 import type { TeamPositionsMap } from "./types/TeamPosition";
 import { PositionAccessor } from "./data/PositionAccessor";
 import { MinuteStatsAccessor } from "./data/MinuteStatsAccessor";
@@ -22,21 +20,6 @@ type Tab = "overview" | "tab2" | "tab3" | "tab4";
 
 function App() {
     const [activeTab, setActiveTab] = useState<Tab>("overview");
-
-    const [leagueTableGw10, setLeagueTableGw10] =
-        useState<LeagueTable | null>(null);
-
-    useEffect(() => {
-        async function loadLeagueTable() {
-            const table =
-                await new LeagueTableAccessor()
-                    .getLeagueTableInterval(10, 22);
-
-            setLeagueTableGw10(table);
-        }
-
-        loadLeagueTable();
-    }, []);
 
     const [teamPositionsMap, setTeamPositionsMap] =
         useState<TeamPositionsMap | null>(null);
@@ -88,7 +71,7 @@ function App() {
         loadPenalties();
     }, []);
 
-    if (!leagueTableGw10 || !teamPositionsMap || !minuteStats || !goalStats || !penalties) {
+    if (!teamPositionsMap || !minuteStats || !goalStats || !penalties) {
         return <p>Loading...</p>;
     }
 
@@ -125,7 +108,7 @@ function App() {
                 </div>
                 <div className="main-hub__content">
                     {activeTab === "overview" && (
-                        <OverviewTab table={leagueTableGw10} teamPositions={teamPositionsMap} />
+                        <OverviewTab teamPositions={teamPositionsMap} />
                     )}
                     {activeTab === "tab2" && <p>Tab 2 coming soon</p>}
                     {activeTab === "tab3" && <p>Tab 3 coming soon</p>}

@@ -4,13 +4,26 @@ import { useRef, useState } from "react";
 import { Axis } from "./shared/Axis";
 import { HorizontalGrid } from "./shared/HorizontalGrid";
 
+const MIN_GAMEWEEK = 1;
+const MAX_GAMEWEEK = 38;
+
+//Muted neutral used for the portion of a team's line that falls outside the
+//selected gameweek range - deliberately grey rather than a dimmed version of
+//the team colour, per this project's "state via luminance, hue for identity"
+//convention (see styles/MainHub.css).
+const OUT_OF_RANGE_STROKE = "#999";
+
 interface Props {
     teams: TeamPositionsMap;
     selectedTeams: Set<string>;
+    gwRange: [number, number];
 }
 
-export function PositionChart({ teams, selectedTeams }: Props) {
+export function PositionChart({ teams, selectedTeams, gwRange }: Props) {
     const svgRef = useRef<SVGSVGElement>(null);
+
+    const [rangeStart, rangeEnd] = gwRange;
+    const isFullRange = rangeStart === MIN_GAMEWEEK && rangeEnd === MAX_GAMEWEEK;
 
     //Team hover functionality (driven by the crosshair below, not per-line hover)
     const [hoveredTeam, setHoveredTeam] = useState<string | null>(null);
@@ -36,7 +49,7 @@ export function PositionChart({ teams, selectedTeams }: Props) {
 
     const xScale = d3
         .scaleLinear()
-        .domain([1, 38])
+        .domain([MIN_GAMEWEEK, MAX_GAMEWEEK])
         .range([
             margin.left,
             width - margin.right,
@@ -139,7 +152,7 @@ export function PositionChart({ teams, selectedTeams }: Props) {
                     scale={xScale}
                     orientation="bottom"
                     transform={`translate(0, ${height - margin.bottom})`}
-                    tickValues={d3.range(1, 39)}
+                    tickValues={d3.range(MIN_GAMEWEEK, MAX_GAMEWEEK + 1)}
                     tickFormat={value => `${value}`}
                 />
 
@@ -176,7 +189,16 @@ export function PositionChart({ teams, selectedTeams }: Props) {
 
 
                 {visibleTeams.map(team => {
-                    const finalPosition = team.positions[team.positions.length - 1];
+                    //Slice by index rather than filtering, since positions[i]
+                    //is always gameweek i+1 (one dense row per gameweek).
+                    const inRangePositions = team.positions.slice(
+                        rangeStart - 1,
+                        rangeEnd
+                    );
+
+                    const referencePosition =
+                        inRangePositions[inRangePositions.length - 1] ??
+                        team.positions[team.positions.length - 1];
 
                     const isHovered = hoveredTeam === team.teamCode;
 
@@ -186,8 +208,26 @@ export function PositionChart({ teams, selectedTeams }: Props) {
 
                     return(
                         <g key={team.teamCode}>
+                            {/* Full-season path, greyed out - only needed (and
+                                only visible) where it falls outside the
+                                selected range, since the in-range path below
+                                is drawn on top of it. */}
+                            {!isFullRange && (
+                                <path
+                                    d={lineGenerator(team.positions) ?? ""}
+                                    stroke={OUT_OF_RANGE_STROKE}
+                                    strokeWidth={isHovered ? 3 : 1.5}
+                                    opacity={isFaded ? 0.12 : 0.45}
+                                    fill="none"
+                                    pointerEvents="none"
+                                />
+                            )}
+
+                            {/* Selected-range path, highlighted in the team's
+                                own colour exactly like the full line used to
+                                render before the gameweek selector existed. */}
                             <path
-                                d={lineGenerator(team.positions) ?? ""}
+                                d={lineGenerator(inRangePositions) ?? ""}
                                 stroke={team.primaryColour}
                                 strokeWidth={isHovered ? 4 : 2}
                                 opacity={isFaded ? 0.15 : 1}
@@ -197,10 +237,10 @@ export function PositionChart({ teams, selectedTeams }: Props) {
                             <image
                                 href={`/svg-logos/clubs/${team.teamName}.svg`}
                                 x={
-                                    xScale(finalPosition.gameweek) + 8
+                                    xScale(referencePosition.gameweek) + 8
                                 }
                                 y={
-                                    yScale(finalPosition.position) - 12
+                                    yScale(referencePosition.position) - 12
                                 }
                                 width={24}
                                 height={24}
