@@ -3,13 +3,13 @@ import type { TeamPositionsMap, TeamPosition, TeamPositions } from "../../types/
 import { useRef, useState } from "react";
 import { Axis } from "./shared/Axis";
 import { HorizontalGrid } from "./shared/HorizontalGrid";
-import { ClubSelector } from "./shared/ClubSelector";
 
 interface Props {
     teams: TeamPositionsMap;
+    selectedTeams: Set<string>;
 }
 
-export function PositionChart({ teams }: Props) {
+export function PositionChart({ teams, selectedTeams }: Props) {
     const svgRef = useRef<SVGSVGElement>(null);
 
     //Team hover functionality (driven by the crosshair below, not per-line hover)
@@ -18,25 +18,6 @@ export function PositionChart({ teams }: Props) {
     //Crosshair + tooltip functionality
     const [hoveredGameweek, setHoveredGameweek] = useState<number | null>(null);
     const [pointerPosition, setPointerPosition] = useState<{ x: number; y: number } | null>(null);
-
-    //Team toggle functionality
-    const [selectedTeams, setSelectedTeams] = useState<Set<string>>(
-        new Set(teams.keys())
-    );
-
-    function toggleTeam(team: string) {
-        setSelectedTeams(previous => {
-            const next = new Set(previous);
-
-            if(next.has(team)) {
-                next.delete(team);
-            } else {
-                next.add(team);
-            }
-
-            return next;
-        });
-    }
 
     const visibleTeams = Array.from(teams.values()).filter(team => {
         return selectedTeams.has(team.teamCode);
@@ -129,14 +110,6 @@ export function PositionChart({ teams }: Props) {
 
     return (
         <>
-            <ClubSelector 
-                teams={Array.from(teams.values())}
-                selectedTeams={selectedTeams}
-                onToggle={toggleTeam}
-                onSelectAll={() => setSelectedTeams(new Set(teams.keys()))}
-                onClear={() => setSelectedTeams(new Set())}
-            />
-
             <svg ref={svgRef} width={width} height={height}>
                 <HorizontalGrid
                     scale={yScale}

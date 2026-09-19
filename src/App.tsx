@@ -2,10 +2,8 @@ import { useEffect, useState } from "react";
 
 import "./styles/App.css";
 import { LeagueTableAccessor } from "./data/LeagueTableAccessor";
-import { LeagueTableView } from "./components/ui/LeagueTableView";
 
 import type { LeagueTable } from "./types/LeagueTable";
-import { PositionChart } from "./components/visualizations/LeaguePositionChart";
 import type { TeamPositionsMap } from "./types/TeamPosition";
 import { PositionAccessor } from "./data/PositionAccessor";
 import { MinuteStatsAccessor } from "./data/MinuteStatsAccessor";
@@ -17,8 +15,13 @@ import { GoalHeatmapView } from "./components/visualizations/GoalHeatmapView";
 import { PenaltyAccessor } from "./data/PenaltyAccessor";
 import type { FullPenalties } from "./types/Penalty";
 import { PenaltyScatterView } from "./components/visualizations/PenaltyScatterView";
+import { OverviewTab } from "./components/tabs/OverviewTab";
+
+type Tab = "overview" | "tab2" | "tab3" | "tab4";
 
 function App() {
+    const [activeTab, setActiveTab] = useState<Tab>("overview");
+
     const [leagueTableGw10, setLeagueTableGw10] =
         useState<LeagueTable | null>(null);
 
@@ -90,8 +93,40 @@ function App() {
 
     return (
         <main>
-            <LeagueTableView table={leagueTableGw10} />
-            <PositionChart teams={teamPositionsMap}/>
+            
+
+            <div style={{
+                width: '100vw',
+                height: '100vh',
+                backgroundColor: 'orange',
+                display: 'flex',
+                flexDirection: 'column',
+            }}>
+                <div style={{display: 'flex', height: '10vh'}}>
+                    <div style={{backgroundColor: 'green', flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center'}} onClick={() => setActiveTab("overview")} >
+                        <h3 style={{margin: 0, padding: 0}}>Overview</h3>
+                    </div>
+                    <div style={{backgroundColor: 'red', flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center'}} onClick={() => setActiveTab("tab2")} >
+                        <h3 style={{margin: 0, padding: 0}}>Tab 2</h3>
+                    </div>
+                    <div style={{backgroundColor: 'blue', flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center'}} onClick={() => setActiveTab("tab3")} >
+                        <h3 style={{margin: 0, padding: 0}}>Tab 3</h3>
+                    </div>
+                    <div style={{backgroundColor: 'purple', flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center'}} onClick={() => setActiveTab("tab4")} >
+                        <h3 style={{margin: 0, padding: 0}}>Tab 4</h3>
+                    </div>
+                </div>
+                {activeTab === "overview" && (
+                    <OverviewTab table={leagueTableGw10} teamPositions={teamPositionsMap} />
+                )}
+                {activeTab === "tab2" && <p>Tab 2 coming soon</p>}
+                {activeTab === "tab3" && <p>Tab 3 coming soon</p>}
+                {activeTab === "tab4" && <p>Tab 4 coming soon</p>}
+            </div>
+
+            {/**     
+            
+            
             <MinuteHistogramView
               stats={minuteStats}
             />
@@ -101,6 +136,7 @@ function App() {
             <PenaltyScatterView
               penalties={penalties}
             />
+            */}
         </main>
     );
 }
