@@ -1,5 +1,6 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { LeagueTable } from "../../types/LeagueTable";
+import type { TeamCode } from "../../types/Team";
 import type { TeamPositionsMap } from "../../types/TeamPosition";
 import { LeagueTableAccessor } from "../../data/LeagueTableAccessor";
 import { LeagueTableView } from "../ui/LeagueTableView";
@@ -15,9 +16,19 @@ interface OverviewTabProps {
 }
 
 export function OverviewTab({ teamPositions }: OverviewTabProps) {
+    //Brushing selection: which clubs the user has explicitly clicked on, via
+    //the club selector. Starts empty - nobody is picked out until asked for,
+    //so every club starts on equal (greyed) footing in the other views
+    //rather than being removed from them.
     const [selectedTeams, setSelectedTeams] = useState<Set<string>>(
-        new Set(teamPositions.keys())
+        new Set()
     );
+
+    //Linked hover: whichever club the pointer is currently over, in ANY
+    //view (the selector, the position chart, or the table). Lifted up here
+    //so every view both writes to it and reads from it, which is what makes
+    //a hover in one view highlight the same club everywhere else.
+    const [hoveredTeam, setHoveredTeam] = useState<string | null>(null);
 
     const [gwRange, setGwRange] = useState<[number, number]>([
         MIN_GAMEWEEK,
@@ -48,6 +59,19 @@ export function OverviewTab({ teamPositions }: OverviewTabProps) {
         };
     }, [gwRange]);
 
+    //Club colours keyed by team code, so the league table can tint a row to
+    //match its line in the position chart without re-fetching anything.
+    const teamColours = useMemo<Map<TeamCode, string>>(
+        () =>
+            new Map(
+                Array.from(teamPositions.values()).map(team => [
+                    team.teamCode,
+                    team.primaryColour,
+                ])
+            ),
+        [teamPositions]
+    );
+
     return (
         <>
             <div className="overview-tab__controls">
@@ -56,6 +80,8 @@ export function OverviewTab({ teamPositions }: OverviewTabProps) {
                         teams={Array.from(teamPositions.values())}
                         selectedTeams={selectedTeams}
                         onSelectionChange={setSelectedTeams}
+                        hoveredTeam={hoveredTeam}
+                        onHoverTeam={setHoveredTeam}
                     />
                 </div>
                 <div className="overview-tab__control">
@@ -74,6 +100,8 @@ export function OverviewTab({ teamPositions }: OverviewTabProps) {
                             teams={teamPositions}
                             selectedTeams={selectedTeams}
                             gwRange={gwRange}
+                            hoveredTeam={hoveredTeam}
+                            onHoverTeam={setHoveredTeam}
                         />
                     </div>
                     <div className="overview-tab__panel overview-tab__panel--placeholder" style={{flex: 1}}>
@@ -82,7 +110,13 @@ export function OverviewTab({ teamPositions }: OverviewTabProps) {
                 </div>
                 <div className="overview-tab__panel" style={{flex: '1'}}>
                     {table ? (
-                        <LeagueTableView table={table} />
+                        <LeagueTableView
+                            table={table}
+                            teamColours={teamColours}
+                            selectedTeams={selectedTeams}
+                            hoveredTeam={hoveredTeam}
+                            onHoverTeam={setHoveredTeam}
+                        />
                     ) : (
                         <p>Loading table…</p>
                     )}

@@ -7,34 +7,47 @@ import { HorizontalGrid } from "./shared/HorizontalGrid";
 const MIN_GAMEWEEK = 1;
 const MAX_GAMEWEEK = 38;
 
-//Muted neutral used for the portion of a team's line that falls outside the
-//selected gameweek range - deliberately grey rather than a dimmed version of
+//Muted neutral used for (a) the portion of a team's line that falls outside
+//the selected gameweek range, and (b) any team that is currently neither
+//selected nor hovered - deliberately grey rather than a dimmed version of
 //the team colour, per this project's "state via luminance, hue for identity"
-//convention (see styles/MainHub.css).
-const OUT_OF_RANGE_STROKE = "#999";
+//convention (see styles/MainHub.css): a team's own hue is reserved for
+//saying "this club is part of the current brush".
+const NEUTRAL_STROKE = "#999";
+
+//The shared "currently hovered" brushing accent - mirrors --color-brush-hover
+//in styles/MainHub.css (the tab4 gold). Kept as a static hex here, like
+//NEUTRAL_STROKE, since this chart's strokes don't otherwise react to the
+//dark-mode media query. Deliberately never a club colour, so hovering a team
+//reads as a distinct, transient state from having clicked to select it.
+const HOVER_ACCENT = "#eda100";
 
 interface Props {
     teams: TeamPositionsMap;
     selectedTeams: Set<string>;
     gwRange: [number, number];
+    //Brushing/linking: which club (if any) is currently hovered, lifted up
+    //to the Overview tab so the club selector, this chart and the league
+    //table all read/write the same value.
+    hoveredTeam: string | null;
+    onHoverTeam: (teamCode: string | null) => void;
 }
 
-export function PositionChart({ teams, selectedTeams, gwRange }: Props) {
+export function PositionChart({ teams, selectedTeams, gwRange, hoveredTeam, onHoverTeam }: Props) {
     const svgRef = useRef<SVGSVGElement>(null);
 
     const [rangeStart, rangeEnd] = gwRange;
     const isFullRange = rangeStart === MIN_GAMEWEEK && rangeEnd === MAX_GAMEWEEK;
 
-    //Team hover functionality (driven by the crosshair below, not per-line hover)
-    const [hoveredTeam, setHoveredTeam] = useState<string | null>(null);
-
-    //Crosshair + tooltip functionality
+    //Crosshair + tooltip functionality (stays local - only this chart needs
+    //to know exactly which gameweek/point the pointer is over)
     const [hoveredGameweek, setHoveredGameweek] = useState<number | null>(null);
     const [pointerPosition, setPointerPosition] = useState<{ x: number; y: number } | null>(null);
 
-    const visibleTeams = Array.from(teams.values()).filter(team => {
-        return selectedTeams.has(team.teamCode);
-    });
+    //Every team is always drawn now - "not selected" means greyed out, not
+    //removed, so the brush/hover state per team (below) controls colour and
+    //opacity, never which lines are present.
+    const allTeams = Array.from(teams.values());
 
     //D3 mechanics
     const width = 1200;
@@ -99,7 +112,7 @@ export function PositionChart({ teams, selectedTeams, gwRange }: Props) {
         let nearestTeam: string | null = null;
         let nearestDistance = Infinity;
 
-        for (const team of visibleTeams) {
+        for (const team of allTeams) {
             const point = team.positions.find(p => p.gameweek === snappedGameweek);
             if (!point) {
                 continue;
@@ -113,13 +126,13 @@ export function PositionChart({ teams, selectedTeams, gwRange }: Props) {
         }
 
         setHoveredGameweek(snappedGameweek);
-        setHoveredTeam(nearestTeam);
+        onHoverTeam(nearestTeam);
         setPointerPosition({ x: event.clientX, y: event.clientY });
     }
 
     function handlePointerLeave() {
         setHoveredGameweek(null);
-        setHoveredTeam(null);
+        onHoverTeam(null);
         setPointerPosition(null);
     }
 
@@ -128,7 +141,7 @@ export function PositionChart({ teams, selectedTeams, gwRange }: Props) {
         hoveredTeam === null || hoveredGameweek === null
             ? null
             : (() => {
-                const team = visibleTeams.find(t => t.teamCode === hoveredTeam);
+                const team = allTeams.find(t => t.teamCode === hoveredTeam);
                 const point = team?.positions.find(p => p.gameweek === hoveredGameweek);
                 return team && point ? { team, point } : null;
             })();
@@ -188,7 +201,7 @@ export function PositionChart({ teams, selectedTeams, gwRange }: Props) {
                 </text>
 
 
-                {visibleTeams.map(team => {
+                {allTeams.map(team => {
                     //Slice by index rather than filtering, since positions[i]
                     //is always gameweek i+1 (one dense row per gameweek).
                     const inRangePositions = team.positions.slice(
@@ -200,11 +213,35 @@ export function PositionChart({ teams, selectedTeams, gwRange }: Props) {
                         inRangePositions[inRangePositions.length - 1] ??
                         team.positions[team.positions.length - 1];
 
+                    const isSelected = selectedTeams.has(team.teamCode);
                     const isHovered = hoveredTeam === team.teamCode;
+                    const isBrushed = isSelected || isHovered;
 
-                    const isFaded =
-                        hoveredTeam !== null &&
-                        hoveredTeam !== team.teamCode;
+                    //Someone ELSE is hovered - fade this team back so the
+                    //hovered one pops, same behaviour the crosshair always had.
+                    const isEclipsed = hoveredTeam !== null && !isHovered;
+
+                    const lineStroke = isBrushed ? team.primaryColour : NEUTRAL_STROKE;
+                    const lineWidth = isHovered ? (isSelected ? 4 : 3.5) : isSelected ? 2.5 : 1.5;
+                    const lineOpacity = isHovered
+                        ? 1
+                        : isEclipsed
+                        ? (isSelected ? 0.5 : 0.12)
+                        : isBrushed
+                        ? 1
+                        : 0.35;
+
+                    const outOfRangeWidth = isHovered ? 3 : 1.5;
+                    const outOfRangeOpacity = isEclipsed
+                        ? 0.1
+                        : isBrushed
+                        ? 0.55
+                        : 0.4;
+
+                    const imageOpacity = isEclipsed ? 0.15 : 1;
+
+                    const logoCx = xScale(referencePosition.gameweek) + 8 + 12;
+                    const logoCy = yScale(referencePosition.position) - 12 + 12;
 
                     return(
                         <g key={team.teamCode}>
@@ -215,24 +252,53 @@ export function PositionChart({ teams, selectedTeams, gwRange }: Props) {
                             {!isFullRange && (
                                 <path
                                     d={lineGenerator(team.positions) ?? ""}
-                                    stroke={OUT_OF_RANGE_STROKE}
-                                    strokeWidth={isHovered ? 3 : 1.5}
-                                    opacity={isFaded ? 0.12 : 0.45}
+                                    stroke={NEUTRAL_STROKE}
+                                    strokeWidth={outOfRangeWidth}
+                                    opacity={outOfRangeOpacity}
                                     fill="none"
                                     pointerEvents="none"
                                 />
                             )}
 
-                            {/* Selected-range path, highlighted in the team's
-                                own colour exactly like the full line used to
-                                render before the gameweek selector existed. */}
+                            {/* Hover halo: a soft, wider accent-coloured stroke
+                                behind the team's own line - flags "this is the
+                                one under the pointer right now" using a colour
+                                that's never a club colour, so it reads as a
+                                different state from a click-selected club. */}
+                            {isHovered && (
+                                <path
+                                    d={lineGenerator(inRangePositions) ?? ""}
+                                    stroke={HOVER_ACCENT}
+                                    strokeWidth={lineWidth + 6}
+                                    strokeLinecap="round"
+                                    opacity={0.35}
+                                    fill="none"
+                                    pointerEvents="none"
+                                />
+                            )}
+
+                            {/* Selected-range path: the team's own colour once
+                                it's part of the current brush (selected by
+                                click, or currently hovered for a quick look);
+                                neutral grey otherwise. */}
                             <path
                                 d={lineGenerator(inRangePositions) ?? ""}
-                                stroke={team.primaryColour}
-                                strokeWidth={isHovered ? 4 : 2}
-                                opacity={isFaded ? 0.15 : 1}
+                                stroke={lineStroke}
+                                strokeWidth={lineWidth}
+                                opacity={lineOpacity}
                                 fill="none"
                             />
+
+                            {isBrushed && (
+                                <circle
+                                    cx={logoCx}
+                                    cy={logoCy}
+                                    r={16}
+                                    fill={isHovered ? HOVER_ACCENT : team.primaryColour}
+                                    opacity={isHovered ? 0.3 : 0.18}
+                                    pointerEvents="none"
+                                />
+                            )}
 
                             <image
                                 href={`/svg-logos/clubs/${team.teamName}.svg`}
@@ -244,9 +310,9 @@ export function PositionChart({ teams, selectedTeams, gwRange }: Props) {
                                 }
                                 width={24}
                                 height={24}
-                                opacity={isFaded ? 0.15 : 1}
-                                onMouseEnter={() => setHoveredTeam(team.teamCode)}
-                                onMouseLeave={() => setHoveredTeam(null)}
+                                opacity={imageOpacity}
+                                onMouseEnter={() => onHoverTeam(team.teamCode)}
+                                onMouseLeave={() => onHoverTeam(null)}
                             />
                         </g>
                     );

@@ -1,4 +1,6 @@
+import type { CSSProperties } from "react";
 import type { Team } from "../../../types/Team";
+import { hexToRgbString } from "./colorUtils";
 import "./ClubSelector.css";
 
 interface Preset {
@@ -40,9 +42,19 @@ interface Props {
     teams: Team[];
     selectedTeams: Set<string>;
     onSelectionChange: (next: Set<string>) => void;
+    //Brushing/linking: whichever club is currently hovered anywhere in the
+    //Overview tab, and the setter to report a hover starting/ending here.
+    hoveredTeam: string | null;
+    onHoverTeam: (teamCode: string | null) => void;
 }
 
-export function ClubSelector({ teams, selectedTeams, onSelectionChange }: Props) {
+export function ClubSelector({
+    teams,
+    selectedTeams,
+    onSelectionChange,
+    hoveredTeam,
+    onHoverTeam,
+}: Props) {
     function toggleTeam(teamCode: string) {
         const next = new Set(selectedTeams);
 
@@ -69,6 +81,16 @@ export function ClubSelector({ teams, selectedTeams, onSelectionChange }: Props)
                 {teams.map(team => {
                     const selected =
                         selectedTeams.has(team.teamCode);
+                    const hovered = hoveredTeam === team.teamCode;
+
+                    const classNames = ["club-selector__club"];
+                    if (selected) classNames.push("selected");
+                    if (hovered) classNames.push("hovered");
+
+                    const style = {
+                        "--club-colour": team.primaryColour,
+                        "--club-colour-rgb": hexToRgbString(team.primaryColour),
+                    } as CSSProperties;
 
                     return (
                         <button
@@ -76,12 +98,11 @@ export function ClubSelector({ teams, selectedTeams, onSelectionChange }: Props)
                             onClick={() =>
                                 toggleTeam(team.teamCode)
                             }
+                            onMouseEnter={() => onHoverTeam(team.teamCode)}
+                            onMouseLeave={() => onHoverTeam(null)}
                             title={team.teamName}
-                            className={
-                                selected
-                                    ? "club-selector__club selected"
-                                    : "club-selector__club"
-                            }
+                            className={classNames.join(" ")}
+                            style={style}
                         >
                             <img
                                 src={`/svg-logos/clubs/${team.teamName}.svg`}
