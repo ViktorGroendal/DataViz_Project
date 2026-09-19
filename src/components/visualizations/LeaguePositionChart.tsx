@@ -29,7 +29,7 @@ export function PositionChart({ teams, selectedTeams }: Props) {
 
     const margin = {
         top: 30,
-        right: 150,
+        right: 50,
         bottom: 50,
         left: 50,
     };
@@ -61,8 +61,20 @@ export function PositionChart({ teams, selectedTeams }: Props) {
         }
 
         const svgBounds = svgRef.current.getBoundingClientRect();
-        const localX = event.clientX - svgBounds.left;
-        const localY = event.clientY - svgBounds.top;
+
+        //The chart keeps its aspect ratio and is centered (letterboxed) inside
+        //the SVG's box, so convert screen pixels back into the chart's own
+        //coordinate space by undoing that same uniform scale + centering offset.
+        const scale = Math.min(
+            svgBounds.width / width,
+            svgBounds.height / height
+        );
+        const renderedWidth = width * scale;
+        const renderedHeight = height * scale;
+        const offsetX = (svgBounds.width - renderedWidth) / 2;
+        const offsetY = (svgBounds.height - renderedHeight) / 2;
+        const localX = (event.clientX - svgBounds.left - offsetX) / scale;
+        const localY = (event.clientY - svgBounds.top - offsetY) / scale;
 
         //Snap to the nearest gameweek rather than requiring pixel-perfect aim.
         const snappedGameweek = Math.min(
@@ -110,7 +122,12 @@ export function PositionChart({ teams, selectedTeams }: Props) {
 
     return (
         <>
-            <svg ref={svgRef} width={width} height={height}>
+            <svg
+                ref={svgRef}
+                viewBox={`0 0 ${width} ${height}`}
+                preserveAspectRatio="xMidYMid meet"
+                style={{ width: "100%", height: "100%", display: "block" }}
+            >
                 <HorizontalGrid
                     scale={yScale}
                     values={d3.range(1, 21)}

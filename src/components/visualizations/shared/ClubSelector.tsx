@@ -1,21 +1,68 @@
 import type { Team } from "../../../types/Team";
 import "./ClubSelector.css";
 
+interface Preset {
+    label: string;
+    teamNames: string[];
+}
+
+const PRESETS: Preset[] = [
+    {
+        label: "Big Six",
+        teamNames: [
+            "Liverpool",
+            "Manchester United",
+            "Manchester City",
+            "Chelsea",
+            "Arsenal",
+            "Tottenham Hotspur",
+        ],
+    },
+    {
+        label: "London Clubs",
+        teamNames: [
+            "Arsenal",
+            "Chelsea",
+            "Crystal Palace",
+            "Fulham",
+            "Tottenham Hotspur",
+            "West Ham United",
+            "Brentford",
+        ],
+    },
+    {
+        label: "Newly Promoted",
+        teamNames: ["Leeds United", "Burnley", "Sunderland"],
+    },
+];
+
 interface Props {
     teams: Team[];
     selectedTeams: Set<string>;
-    onToggle: (teamCode: string) => void;
-    onSelectAll: () => void;
-    onClear: () => void;
+    onSelectionChange: (next: Set<string>) => void;
 }
 
-export function ClubSelector({
-    teams,
-    selectedTeams,
-    onToggle,
-    onSelectAll,
-    onClear,
-}: Props) {
+export function ClubSelector({ teams, selectedTeams, onSelectionChange }: Props) {
+    function toggleTeam(teamCode: string) {
+        const next = new Set(selectedTeams);
+
+        if (next.has(teamCode)) {
+            next.delete(teamCode);
+        } else {
+            next.add(teamCode);
+        }
+
+        onSelectionChange(next);
+    }
+
+    function applyPreset(teamNames: string[]) {
+        const codes = teams
+            .filter(team => teamNames.includes(team.teamName))
+            .map(team => team.teamCode);
+
+        onSelectionChange(new Set(codes));
+    }
+
     return (
         <div className="club-selector">
             <div className="club-selector__teams">
@@ -27,7 +74,7 @@ export function ClubSelector({
                         <button
                             key={team.teamCode}
                             onClick={() =>
-                                onToggle(team.teamCode)
+                                toggleTeam(team.teamCode)
                             }
                             title={team.teamName}
                             className={
@@ -45,14 +92,23 @@ export function ClubSelector({
                 })}
             </div>
 
-            <div className="club-selector__actions">
-                <button onClick={onSelectAll}>
+            <div className="club-selector__presets">
+                <button onClick={() => onSelectionChange(new Set(teams.map(team => team.teamCode)))}>
                     All
                 </button>
 
-                <button onClick={onClear}>
+                <button onClick={() => onSelectionChange(new Set())}>
                     None
                 </button>
+
+                {PRESETS.map(preset => (
+                    <button
+                        key={preset.label}
+                        onClick={() => applyPreset(preset.teamNames)}
+                    >
+                        {preset.label}
+                    </button>
+                ))}
             </div>
         </div>
     );

@@ -1,0 +1,168 @@
+/*
+ * Color system for the app shell (tab bar + overview layout).
+ *
+ * Sourced from DataViz lecture02 ("Color Coding"):
+ * - Contrast = luminance difference; keep text/background pairs >= 3:1 (WCAG G18).
+ * - Preattentive hierarchy is Position > Color > Size, and luminance dominates
+ *   hue within color, so state (active/inactive) is shown via luminance/opacity,
+ *   not hue alone.
+ * - Hue is reserved for categorical identity (Mackinlay 1986: hue is only
+ *   effective for nominal data) - used here for the four tab identities.
+ * - Text stays in neutral ink tokens; a colored accent beside it carries
+ *   identity (a series/tab color is never used as running text color).
+ * - The four tab hues below are the first four slots of the validated
+ *   categorical palette (perceptually equidistant, colorblind-safe order).
+ */
+
+.main-hub {
+    --color-page-bg: #f9f9f7;
+    --color-surface: #fcfcfb;
+    --color-surface-alt: #f2f1ec;
+    --color-text-primary: #0b0b0b;
+    --color-text-secondary: #52514e;
+    --color-text-muted: #898781;
+    --color-border: rgba(11, 11, 11, 0.10);
+
+    --color-tab-overview: #2a78d6;
+    --color-tab-tab2: #eb6834;
+    --color-tab-tab3: #1baf7a;
+    --color-tab-tab4: #eda100;
+
+    color-scheme: light;
+    width: 100vw;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    background: var(--color-page-bg);
+    color: var(--color-text-primary);
+}
+
+@media (prefers-color-scheme: dark) {
+    .main-hub {
+        --color-page-bg: #0d0d0d;
+        --color-surface: #1a1a19;
+        --color-surface-alt: #232322;
+        --color-text-primary: #ffffff;
+        --color-text-secondary: #c3c2b7;
+        --color-text-muted: #898781;
+        --color-border: rgba(255, 255, 255, 0.10);
+
+        --color-tab-overview: #3987e5;
+        --color-tab-tab2: #d95926;
+        --color-tab-tab3: #199e70;
+        --color-tab-tab4: #c98500;
+
+        color-scheme: dark;
+    }
+}
+
+.main-hub__tabs {
+    display: flex;
+    height: 6.5vh;
+    border-bottom: 1px solid var(--color-border);
+}
+
+.main-hub__tab {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    background: var(--color-surface);
+    color: var(--color-text-secondary);
+    border-bottom: 4px solid transparent;
+    opacity: 0.6;
+    transition: opacity 0.15s ease, color 0.15s ease, border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.main-hub__tab:hover {
+    opacity: 0.85;
+}
+
+.main-hub__tab.is-active {
+    opacity: 1;
+    color: var(--color-text-primary);
+    background: var(--color-surface-alt);
+}
+
+.main-hub__tab h3 {
+    margin: 0;
+    padding: 0;
+}
+
+.main-hub__tab--overview.is-active { border-bottom-color: var(--color-tab-overview); }
+.main-hub__tab--tab2.is-active { border-bottom-color: var(--color-tab-tab2); }
+.main-hub__tab--tab3.is-active { border-bottom-color: var(--color-tab-tab3); }
+.main-hub__tab--tab4.is-active { border-bottom-color: var(--color-tab-tab4); }
+
+.main-hub__content {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+.overview-tab__controls {
+    display: flex;
+    height: 16vh;
+    flex: 0 0 auto;
+    border-bottom: 1px solid var(--color-border);
+}
+
+.overview-tab__control {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    background: var(--color-surface);
+    color: var(--color-text-secondary);
+    padding: 0 16px;
+    overflow: auto;
+}
+
+.overview-tab__control + .overview-tab__control {
+    border-left: 1px solid var(--color-border);
+}
+
+.overview-tab__grid {
+    display: flex;
+    flex-direction: row;
+    flex: 1;
+    min-height: 0;
+    background: var(--color-page-bg);
+}
+
+/* Divider between direct children, regardless of which panel classes they carry -
+   border-left for the row-level grid, border-top for a stacked column inside it. */
+.overview-tab__grid > * + * {
+    border-left: 1px solid var(--color-border);
+}
+
+.overview-tab__column {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.overview-tab__column > * + * {
+    border-top: 1px solid var(--color-border);
+}
+
+.overview-tab__panel {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--color-surface);
+    overflow: auto;
+    min-width: 0;
+    min-height: 0;
+}
+
+.overview-tab__panel--top {
+    align-items: flex-start;
+}
+
+.overview-tab__panel--placeholder {
+    color: var(--color-text-muted);
+    text-align: center;
+    padding: 16px;
+}

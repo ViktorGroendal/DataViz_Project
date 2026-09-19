@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 
 import "./styles/App.css";
+import "./styles/MainHub.css";
 import { LeagueTableAccessor } from "./data/LeagueTableAccessor";
 
 import type { LeagueTable } from "./types/LeagueTable";
@@ -95,33 +96,41 @@ function App() {
         <main>
             
 
-            <div style={{
-                width: '100vw',
-                height: '100vh',
-                backgroundColor: 'orange',
-                display: 'flex',
-                flexDirection: 'column',
-            }}>
-                <div style={{display: 'flex', height: '10vh'}}>
-                    <div style={{backgroundColor: 'green', flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center'}} onClick={() => setActiveTab("overview")} >
-                        <h3 style={{margin: 0, padding: 0}}>Overview</h3>
+            <div className="main-hub">
+                <div className="main-hub__tabs">
+                    <div
+                        className={`main-hub__tab main-hub__tab--overview ${activeTab === "overview" ? "is-active" : ""}`}
+                        onClick={() => setActiveTab("overview")}
+                    >
+                        <h3>Overview</h3>
                     </div>
-                    <div style={{backgroundColor: 'red', flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center'}} onClick={() => setActiveTab("tab2")} >
-                        <h3 style={{margin: 0, padding: 0}}>Tab 2</h3>
+                    <div
+                        className={`main-hub__tab main-hub__tab--tab2 ${activeTab === "tab2" ? "is-active" : ""}`}
+                        onClick={() => setActiveTab("tab2")}
+                    >
+                        <h3>Tab 2</h3>
                     </div>
-                    <div style={{backgroundColor: 'blue', flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center'}} onClick={() => setActiveTab("tab3")} >
-                        <h3 style={{margin: 0, padding: 0}}>Tab 3</h3>
+                    <div
+                        className={`main-hub__tab main-hub__tab--tab3 ${activeTab === "tab3" ? "is-active" : ""}`}
+                        onClick={() => setActiveTab("tab3")}
+                    >
+                        <h3>Tab 3</h3>
                     </div>
-                    <div style={{backgroundColor: 'purple', flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center'}} onClick={() => setActiveTab("tab4")} >
-                        <h3 style={{margin: 0, padding: 0}}>Tab 4</h3>
+                    <div
+                        className={`main-hub__tab main-hub__tab--tab4 ${activeTab === "tab4" ? "is-active" : ""}`}
+                        onClick={() => setActiveTab("tab4")}
+                    >
+                        <h3>Tab 4</h3>
                     </div>
                 </div>
-                {activeTab === "overview" && (
-                    <OverviewTab table={leagueTableGw10} teamPositions={teamPositionsMap} />
-                )}
-                {activeTab === "tab2" && <p>Tab 2 coming soon</p>}
-                {activeTab === "tab3" && <p>Tab 3 coming soon</p>}
-                {activeTab === "tab4" && <p>Tab 4 coming soon</p>}
+                <div className="main-hub__content">
+                    {activeTab === "overview" && (
+                        <OverviewTab table={leagueTableGw10} teamPositions={teamPositionsMap} />
+                    )}
+                    {activeTab === "tab2" && <p>Tab 2 coming soon</p>}
+                    {activeTab === "tab3" && <p>Tab 3 coming soon</p>}
+                    {activeTab === "tab4" && <p>Tab 4 coming soon</p>}
+                </div>
             </div>
 
             {/**     
