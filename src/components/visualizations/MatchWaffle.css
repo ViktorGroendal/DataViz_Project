@@ -1,0 +1,154 @@
+/* Claims the whole panel (same pattern as .league-table-view): heading and
+   caption take their natural height, the SVG gets everything left over and
+   scales itself to fit via its viewBox. */
+.match-waffle {
+    width: 100%;
+    height: 100%;
+    box-sizing: border-box;
+    padding: 12px 16px;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    --waffle-neutral: #d6d5d0;
+}
+
+@media (prefers-color-scheme: dark) {
+    .match-waffle {
+        --waffle-neutral: #3a3a38;
+    }
+}
+
+.match-waffle__heading {
+    flex: 0 0 auto;
+    margin: 0 0 4px;
+    font-size: 1rem;
+    line-height: 1.2;
+}
+
+.match-waffle__caption {
+    flex: 0 0 auto;
+    margin: 0 0 8px;
+    font-size: 0.7rem;
+    line-height: 1.3;
+    color: var(--color-text-secondary);
+}
+
+/* Tiny inline sample of a split head-to-head square for the caption. */
+.match-waffle__legend-h2h {
+    display: inline-block;
+    width: 9px;
+    height: 9px;
+    margin: 0 4px 0 6px;
+    vertical-align: middle;
+    border-radius: 2px;
+    border: 1px solid var(--color-text-primary);
+    background: linear-gradient(
+        135deg,
+        var(--color-text-secondary) 50%,
+        var(--waffle-neutral) 50%
+    );
+}
+
+.match-waffle__svg {
+    flex: 1;
+    min-height: 0;
+    width: 100%;
+    display: block;
+}
+
+.match-waffle__month {
+    font-size: 10px;
+    fill: var(--color-text-secondary);
+}
+
+.match-waffle__cell--neutral {
+    fill: var(--waffle-neutral);
+}
+
+.match-waffle__h2h-divider {
+    stroke: var(--color-surface);
+    stroke-width: 1.5;
+}
+
+.match-waffle__h2h-ring {
+    fill: none;
+    stroke: var(--color-text-primary);
+    stroke-width: 1.5;
+}
+
+.match-waffle__cell-hover-ring {
+    fill: none;
+    stroke: var(--color-text-primary);
+    stroke-width: 1.5;
+}
+
+.match-waffle__tooltip {
+    position: fixed;
+    z-index: 20;
+    pointer-events: none;
+    background: #1f1f1f;
+    color: #fff;
+    border-radius: 6px;
+    padding: 8px 10px;
+    font-size: 12px;
+    line-height: 1.4;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+    min-width: 190px;
+}
+
+.match-waffle__tooltip-meta {
+    color: #c3c2b7;
+    font-size: 11px;
+}
+
+.match-waffle__tooltip-score {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin: 4px 0 2px;
+    font-weight: 600;
+}
+
+.match-waffle__tooltip-team {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.match-waffle__tooltip-team img {
+    width: 18px;
+    height: 18px;
+}
+
+.match-waffle__tooltip-result {
+    font-size: 15px;
+    font-variant-numeric: tabular-nums;
+}
+
+.match-waffle__tooltip-names {
+    color: #c3c2b7;
+    font-size: 11px;
+    text-align: center;
+    margin-bottom: 4px;
+}
+
+.match-waffle__tooltip-stats {
+    width: 100%;
+    border-collapse: collapse;
+    font-variant-numeric: tabular-nums;
+}
+
+.match-waffle__tooltip-stats td,
+.match-waffle__tooltip-stats th {
+    padding: 1px 0;
+}
+
+.match-waffle__tooltip-stats td:first-child { text-align: left; }
+.match-waffle__tooltip-stats td:last-child { text-align: right; }
+
+.match-waffle__tooltip-stats th {
+    font-weight: 400;
+    color: #c3c2b7;
+    text-align: center;
+}

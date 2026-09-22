@@ -7,6 +7,9 @@ import { LeagueTableView } from "../ui/LeagueTableView";
 import { PositionChart } from "../visualizations/LeaguePositionChart";
 import { ClubSelector } from "../visualizations/shared/ClubSelector";
 import { GameWeekSelector } from "../visualizations/shared/GameWeekSelector";
+import { MatchWaffle } from "../visualizations/MatchWaffle";
+import { MatchAccessor } from "../../data/MatchAccessor";
+import type { Match } from "../../types/Match";
 
 const MIN_GAMEWEEK = 1;
 const MAX_GAMEWEEK = 38;
@@ -58,6 +61,21 @@ export function OverviewTab({ teamPositions }: OverviewTabProps) {
             cancelled = true;
         };
     }, [gwRange]);
+
+    //Full season's match list for the waffle chart - static, so loaded once.
+    const [matches, setMatches] = useState<Match[] | null>(null);
+
+    useEffect(() => {
+        let cancelled = false;
+        new MatchAccessor().getMatches().then(result => {
+            if (!cancelled) {
+                setMatches(result);
+            }
+        });
+        return () => {
+            cancelled = true;
+        };
+    }, []);
 
     //Club colours keyed by team code, so the league table can tint a row to
     //match its line in the position chart without re-fetching anything.
@@ -121,8 +139,18 @@ export function OverviewTab({ teamPositions }: OverviewTabProps) {
                         <p>Loading table…</p>
                     )}
                 </div>
-                <div className="overview-tab__panel overview-tab__panel--placeholder" style={{flex: '1'}}>
-                    Make the waffle chart here
+                <div className="overview-tab__panel" style={{flex: '1'}}>
+                    {matches ? (
+                        <MatchWaffle
+                            matches={matches}
+                            teamColours={teamColours}
+                            selectedTeams={selectedTeams}
+                            hoveredTeam={hoveredTeam}
+                            gwRange={gwRange}
+                        />
+                    ) : (
+                        <p>Loading matches…</p>
+                    )}
                 </div>
             </div>
         </>
