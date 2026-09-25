@@ -1,0 +1,87 @@
+/* Claims the whole panel (the panel itself is a centering flexbox), same
+   approach the old league table and PositionChart use. The SVG is drawn at
+   the plot area's measured pixel size, so everything scales to the panel
+   without text shrinking or growing. */
+.points-ladder {
+    width: 100%;
+    height: 100%;
+    box-sizing: border-box;
+    padding: 12px 12px 8px 16px;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    /* See LeagueTableView.css: :root's 145% line-height inherits as a fixed
+       px value, so reset it to a unitless one for this small text. */
+    line-height: 1.3;
+}
+
+.points-ladder__header {
+    flex: 0 0 auto;
+}
+
+.points-ladder__heading {
+    margin: 0 0 4px;
+    font-size: 1rem;
+    line-height: 1.2;
+}
+
+/* Fixed height (3 lines) so the plot below doesn't jump when the text
+   changes as you hover different clubs. */
+.points-ladder__info {
+    margin: 0 0 6px;
+    min-height: 3.9em;
+    max-height: 3.9em;
+    overflow: hidden;
+    font-size: 0.72rem;
+    color: var(--color-text-secondary);
+}
+
+.points-ladder__plot {
+    flex: 1;
+    min-height: 0;
+    position: relative;
+}
+
+.points-ladder__svg {
+    position: absolute;
+    inset: 0;
+    display: block;
+    overflow: visible;
+}
+
+.points-ladder__club {
+    cursor: pointer;
+}
+
+.points-ladder__label {
+    font-size: 12px;
+    fill: var(--color-text-primary);
+    font-variant-numeric: tabular-nums;
+}
+
+.points-ladder__label--strong {
+    font-weight: 600;
+}
+
+.points-ladder__delta {
+    font-size: 11px;
+    fill: var(--color-text-secondary);
+    font-variant-numeric: tabular-nums;
+}
+
+.points-ladder__tick {
+    font-size: 11px;
+    fill: var(--color-text-muted);
+    font-variant-numeric: tabular-nums;
+}
+
+.points-ladder__annotation {
+    font-size: 11px;
+    fill: var(--color-text-secondary);
+    /* Halo in the panel colour so the "max" labels stay readable where they
+       sit on top of the connector curves. */
+    paint-order: stroke;
+    stroke: var(--color-surface);
+    stroke-width: 3px;
+    stroke-linejoin: round;
+}

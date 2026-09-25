@@ -3,7 +3,7 @@ import type { LeagueTable } from "../../types/LeagueTable";
 import type { TeamCode } from "../../types/Team";
 import type { TeamPositionsMap } from "../../types/TeamPosition";
 import { LeagueTableAccessor } from "../../data/LeagueTableAccessor";
-import { LeagueTableView } from "../ui/LeagueTableView";
+import { PointsLadder } from "../visualizations/PointsLadder";
 import { PositionChart } from "../visualizations/LeaguePositionChart";
 import { ClubSelector } from "../visualizations/shared/ClubSelector";
 import { GameWeekSelector } from "../visualizations/shared/GameWeekSelector";
@@ -38,29 +38,26 @@ export function OverviewTab({ teamPositions }: OverviewTabProps) {
         MAX_GAMEWEEK,
     ]);
 
+    //The points ladder ranks clubs by the points won inside the selected
+    //range (both handles); from GW1 that is the normal season table.
+    const [startGw, endGw] = gwRange;
     const [table, setTable] = useState<LeagueTable | null>(null);
 
     useEffect(() => {
         let cancelled = false;
 
-        async function loadTable() {
-            const [startGw, endGw] = gwRange;
-            const nextTable = await new LeagueTableAccessor().getLeagueTableInterval(
-                startGw,
-                endGw
-            );
-
-            if (!cancelled) {
-                setTable(nextTable);
-            }
-        }
-
-        loadTable();
+        new LeagueTableAccessor()
+            .getLeagueTableInterval(startGw, endGw)
+            .then(nextTable => {
+                if (!cancelled) {
+                    setTable(nextTable);
+                }
+            });
 
         return () => {
             cancelled = true;
         };
-    }, [gwRange]);
+    }, [startGw, endGw]);
 
     //Full season's match list for the waffle chart - static, so loaded once.
     const [matches, setMatches] = useState<Match[] | null>(null);
@@ -128,15 +125,16 @@ export function OverviewTab({ teamPositions }: OverviewTabProps) {
                 </div>
                 <div className="overview-tab__panel" style={{flex: '1'}}>
                     {table ? (
-                        <LeagueTableView
+                        <PointsLadder
                             table={table}
                             teamColours={teamColours}
                             selectedTeams={selectedTeams}
+                            onSelectionChange={setSelectedTeams}
                             hoveredTeam={hoveredTeam}
                             onHoverTeam={setHoveredTeam}
                         />
                     ) : (
-                        <p>Loading table…</p>
+                        <p>Loading standings…</p>
                     )}
                 </div>
                 <div className="overview-tab__panel" style={{flex: '1'}}>
