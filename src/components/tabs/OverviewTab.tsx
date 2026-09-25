@@ -5,9 +5,9 @@ import type { TeamPositionsMap } from "../../types/TeamPosition";
 import { LeagueTableAccessor } from "../../data/LeagueTableAccessor";
 import { PointsLadder } from "../visualizations/PointsLadder";
 import { PositionChart } from "../visualizations/LeaguePositionChart";
-import { ClubSelector } from "../visualizations/shared/ClubSelector";
 import { GameWeekSelector } from "../visualizations/shared/GameWeekSelector";
 import { MatchWaffle } from "../visualizations/MatchWaffle";
+import { FormGrid } from "../visualizations/FormGrid";
 import { MatchAccessor } from "../../data/MatchAccessor";
 import type { Match } from "../../types/Match";
 
@@ -89,28 +89,9 @@ export function OverviewTab({ teamPositions }: OverviewTabProps) {
 
     return (
         <>
-            <div className="overview-tab__controls">
-                <div className="overview-tab__control">
-                    <ClubSelector
-                        teams={Array.from(teamPositions.values())}
-                        selectedTeams={selectedTeams}
-                        onSelectionChange={setSelectedTeams}
-                        hoveredTeam={hoveredTeam}
-                        onHoverTeam={setHoveredTeam}
-                    />
-                </div>
-                <div className="overview-tab__control">
-                    <GameWeekSelector
-                        min={MIN_GAMEWEEK}
-                        max={MAX_GAMEWEEK}
-                        range={gwRange}
-                        onChange={setGwRange}
-                    />
-                </div>
-            </div>
             <div className="overview-tab__grid">
-                <div className="overview-tab__column" style={{flex: '2'}}>
-                    <div className="overview-tab__panel" style={{flex: 1}}>
+                <div className="overview-tab__column" style={{flex: '1'}}>
+                    <div className="overview-tab__panel" style={{flex: 18}}>
                         <PositionChart
                             teams={teamPositions}
                             selectedTeams={selectedTeams}
@@ -119,36 +100,69 @@ export function OverviewTab({ teamPositions }: OverviewTabProps) {
                             onHoverTeam={setHoveredTeam}
                         />
                     </div>
-                    <div className="overview-tab__panel overview-tab__panel--placeholder" style={{flex: 1}}>
-                        Make the form chart here
+                    <div className="overview-tab__panel" style={{flex: 14}}>
+                        {matches ? (
+                            <FormGrid
+                                matches={matches}
+                                table={table}
+                                teamColours={teamColours}
+                                selectedTeams={selectedTeams}
+                                onSelectionChange={setSelectedTeams}
+                                hoveredTeam={hoveredTeam}
+                                onHoverTeam={setHoveredTeam}
+                                gwRange={gwRange}
+                            />
+                        ) : (
+                            <p>Loading matches…</p>
+                        )}
+                    </div>
+                    <div className="overview-tab__control" style={{flex: 1}}>
+                        <GameWeekSelector
+                            min={MIN_GAMEWEEK}
+                            max={MAX_GAMEWEEK}
+                            range={gwRange}
+                            onChange={setGwRange}
+                        />
                     </div>
                 </div>
-                <div className="overview-tab__panel" style={{flex: '1'}}>
-                    {table ? (
-                        <PointsLadder
-                            table={table}
-                            teamColours={teamColours}
-                            selectedTeams={selectedTeams}
-                            onSelectionChange={setSelectedTeams}
-                            hoveredTeam={hoveredTeam}
-                            onHoverTeam={setHoveredTeam}
-                        />
-                    ) : (
-                        <p>Loading standings…</p>
-                    )}
-                </div>
-                <div className="overview-tab__panel" style={{flex: '1'}}>
-                    {matches ? (
-                        <MatchWaffle
-                            matches={matches}
-                            teamColours={teamColours}
-                            selectedTeams={selectedTeams}
-                            hoveredTeam={hoveredTeam}
-                            gwRange={gwRange}
-                        />
-                    ) : (
-                        <p>Loading matches…</p>
-                    )}
+                <div className="overview-tab__stack" style={{flex: 1}}>
+                    <div className="overview-tab__row" style={{flex: 3}}>
+                        <div className="overview-tab__panel" style={{flex: 1}}>
+                            {table ? (
+                                <PointsLadder
+                                    table={table}
+                                    teamColours={teamColours}
+                                    selectedTeams={selectedTeams}
+                                    onSelectionChange={setSelectedTeams}
+                                    hoveredTeam={hoveredTeam}
+                                    onHoverTeam={setHoveredTeam}
+                                />
+                            ) : (
+                                <p>Loading standings…</p>
+                            )}
+                        </div>
+                        <div className="overview-tab__panel" style={{flex: 1, flexDirection: 'column', display: 'flex'}}>
+                            <div style={{display: 'flex', flex: 1}}>
+                                <p>Free slot (the waffle chart moved to the bottom panel)</p>
+                            </div>
+                            <div style={{display: 'flex', flex: 1, backgroundColor: '#202929'}}>
+                                <p>Here is a thing</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div className="overview-tab__panel" style={{flex: 1}}>
+                        {matches ? (
+                            <MatchWaffle
+                                matches={matches}
+                                teamColours={teamColours}
+                                selectedTeams={selectedTeams}
+                                hoveredTeam={hoveredTeam}
+                                gwRange={gwRange}
+                            />
+                        ) : (
+                            <p>Loading matches…</p>
+                        )}
+                    </div>
                 </div>
             </div>
         </>

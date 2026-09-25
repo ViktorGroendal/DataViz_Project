@@ -4,17 +4,19 @@ import type { Match, MatchSide } from "../../types/Match";
 import type { TeamCode } from "../../types/Team";
 import "./MatchWaffle.css";
 
-//10 matches per row x 38 rows = the 380-match season. Cells are filled
-//strictly in kickoff order, so a row is "the next 10 matches played", which
-//is USUALLY one gameweek but not always (postponed matches were moved to
-//other gameweeks by the data source). Rows are therefore labelled by month,
+//Laid out horizontally so time reads left to right (Aug -> May), like the
+//other Overview charts: 38 columns x 10 matches = the 380-match season.
+//Cells are filled strictly in kickoff order, top to bottom and then column
+//by column, so a column is "the next 10 matches played", which is USUALLY
+//one gameweek but not always (postponed matches were moved to other
+//gameweeks by the data source). Columns are therefore labelled by month,
 //never by gameweek, and the gameweek-range greying below uses each match's
-//own recorded gameweek instead of assuming row == gameweek.
-const COLUMNS = 10;
+//own recorded gameweek instead of assuming column == gameweek.
+const MATCHES_PER_COLUMN = 10;
 const CELL = 16;
 const GAP = 3;
 const STEP = CELL + GAP;
-const LABEL_WIDTH = 30;
+const LABEL_HEIGHT = 16; //month labels above the grid
 const PAD = 4;
 
 //Same shared hover accent as PositionChart / --color-brush-hover. Static
@@ -47,9 +49,9 @@ export function MatchWaffle({
     const [pointer, setPointer] = useState<{ x: number; y: number } | null>(null);
 
     const [rangeStart, rangeEnd] = gwRange;
-    const rows = Math.ceil(matches.length / COLUMNS);
-    const width = LABEL_WIDTH + COLUMNS * STEP - GAP + PAD;
-    const height = rows * STEP - GAP + PAD * 2;
+    const columns = Math.ceil(matches.length / MATCHES_PER_COLUMN);
+    const width = PAD + columns * STEP - GAP + PAD;
+    const height = LABEL_HEIGHT + MATCHES_PER_COLUMN * STEP - GAP + PAD;
 
     //"Brushed" = part of the current highlight, whether committed (clicked
     //in the selector) or transient (hovered anywhere). Hovering a club while
@@ -59,14 +61,15 @@ export function MatchWaffle({
         brushed.add(hoveredTeam);
     }
 
-    //A month label on the first row whose first match falls in a new month.
-    const monthLabels: { row: number; label: string }[] = [];
+    //A month label above the first column whose first match falls in a new
+    //month.
+    const monthLabels: { column: number; label: string }[] = [];
     let previousMonth = "";
-    for (let row = 0; row < rows; row++) {
-        const first = matches[row * COLUMNS];
+    for (let column = 0; column < columns; column++) {
+        const first = matches[column * MATCHES_PER_COLUMN];
         const month = formatMonth(first.kickoff);
         if (month !== previousMonth) {
-            monthLabels.push({ row, label: month });
+            monthLabels.push({ column, label: month });
             previousMonth = month;
         }
     }
@@ -77,13 +80,6 @@ export function MatchWaffle({
 
     return (
         <section className="match-waffle">
-            <h2 className="match-waffle__heading">Every match, in kickoff order</h2>
-            <p className="match-waffle__caption">
-                One square per match, 10 per row.
-                <span className="match-waffle__legend-h2h" aria-hidden="true" />
-                Split = head-to-head between highlighted clubs.
-            </p>
-
             <svg
                 className="match-waffle__svg"
                 viewBox={`0 0 ${width} ${height}`}
@@ -93,22 +89,21 @@ export function MatchWaffle({
                     setPointer(null);
                 }}
             >
-                {monthLabels.map(({ row, label }) => (
+                {monthLabels.map(({ column, label }) => (
                     <text
-                        key={`${row}-${label}`}
+                        key={`${column}-${label}`}
                         className="match-waffle__month"
-                        x={LABEL_WIDTH - 6}
-                        y={PAD + row * STEP + CELL / 2}
-                        textAnchor="end"
-                        dominantBaseline="central"
+                        x={PAD + column * STEP}
+                        y={LABEL_HEIGHT - 5}
+                        textAnchor="start"
                     >
                         {label}
                     </text>
                 ))}
 
                 {matches.map((match, i) => {
-                    const x = LABEL_WIDTH + (i % COLUMNS) * STEP;
-                    const y = PAD + Math.floor(i / COLUMNS) * STEP;
+                    const x = PAD + Math.floor(i / MATCHES_PER_COLUMN) * STEP;
+                    const y = LABEL_HEIGHT + (i % MATCHES_PER_COLUMN) * STEP;
 
                     const homeBrushed = brushed.has(match.home.teamCode);
                     const awayBrushed = brushed.has(match.away.teamCode);

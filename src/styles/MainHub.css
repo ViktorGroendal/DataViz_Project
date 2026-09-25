@@ -159,6 +159,34 @@
     border-top: 1px solid var(--color-border);
 }
 
+/* Right-hand column: the ladder + waffle row stacked above the panel below.
+   Flex sizes are set inline in OverviewTab.tsx so they are easy to tweak;
+   these classes only hold what must not change: min-height: 0 on every flex
+   level. A flex item's default min-height is its content height, and the
+   waffle's SVG is tall (10 x 38 cells), so without it the row grows past the
+   screen and squashes the panel below. */
+.overview-tab__stack {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+}
+
+.overview-tab__row {
+    display: flex;
+    flex-direction: row;
+    min-width: 0;
+    min-height: 0;
+}
+
+.overview-tab__stack > * + * {
+    border-top: 1px solid var(--color-border);
+}
+
+.overview-tab__row > * + * {
+    border-left: 1px solid var(--color-border);
+}
+
 .overview-tab__panel {
     display: flex;
     align-items: center;

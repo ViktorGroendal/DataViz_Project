@@ -7,13 +7,10 @@ import type { TeamPositionsMap } from "./types/TeamPosition";
 import { PositionAccessor } from "./data/PositionAccessor";
 import { MinuteStatsAccessor } from "./data/MinuteStatsAccessor";
 import type { FullMinuteStats } from "./types/MinuteStats";
-import { MinuteHistogramView } from "./components/visualizations/MinuteHistogramView";
 import { GoalAccessor } from "./data/GoalAccessor";
 import type { FullGoalStats } from "./types/GoalStats";
-import { GoalHeatmapView } from "./components/visualizations/GoalHeatmapView";
 import { PenaltyAccessor } from "./data/PenaltyAccessor";
 import type { FullPenalties } from "./types/Penalty";
-import { PenaltyScatterView } from "./components/visualizations/PenaltyScatterView";
 import { OverviewTab } from "./components/tabs/OverviewTab";
 
 type Tab = "overview" | "tab2" | "tab3" | "tab4";
@@ -80,40 +77,7 @@ function App() {
             
 
             <div className="main-hub">
-                <div className="main-hub__tabs">
-                    <div
-                        className={`main-hub__tab main-hub__tab--overview ${activeTab === "overview" ? "is-active" : ""}`}
-                        onClick={() => setActiveTab("overview")}
-                    >
-                        <h3>Overview</h3>
-                    </div>
-                    <div
-                        className={`main-hub__tab main-hub__tab--tab2 ${activeTab === "tab2" ? "is-active" : ""}`}
-                        onClick={() => setActiveTab("tab2")}
-                    >
-                        <h3>Tab 2</h3>
-                    </div>
-                    <div
-                        className={`main-hub__tab main-hub__tab--tab3 ${activeTab === "tab3" ? "is-active" : ""}`}
-                        onClick={() => setActiveTab("tab3")}
-                    >
-                        <h3>Tab 3</h3>
-                    </div>
-                    <div
-                        className={`main-hub__tab main-hub__tab--tab4 ${activeTab === "tab4" ? "is-active" : ""}`}
-                        onClick={() => setActiveTab("tab4")}
-                    >
-                        <h3>Tab 4</h3>
-                    </div>
-                </div>
-                <div className="main-hub__content">
-                    {activeTab === "overview" && (
-                        <OverviewTab teamPositions={teamPositionsMap} />
-                    )}
-                    {activeTab === "tab2" && <p>Tab 2 coming soon</p>}
-                    {activeTab === "tab3" && <p>Tab 3 coming soon</p>}
-                    {activeTab === "tab4" && <p>Tab 4 coming soon</p>}
-                </div>
+                <OverviewTab teamPositions={teamPositionsMap} />
             </div>
 
             {/**     

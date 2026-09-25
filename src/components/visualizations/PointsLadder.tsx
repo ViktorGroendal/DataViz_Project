@@ -469,38 +469,6 @@ export function PointsLadder({
 
     return (
         <section className="points-ladder">
-            <header className="points-ladder__header">
-                <p className="points-ladder__info">
-                    {/* Text only while a club is hovered - the space stays
-                        reserved (min-height in CSS) so the plot never jumps. */}
-                    {focus && focusIsHover ? (
-                        <>
-                            <strong>{focus.teamName}</strong>: {ordinal(focus.rank)},{" "}
-                            {focus.points} pts
-                            {!isSeason && ` in GW ${table.startGw}–${table.endGw}`}
-                            {focus.rank === 1
-                                ? `, ${focus.points - rows[1].points} clear at the top.`
-                                : `, ${rows[0].points - focus.points} behind the ${isSeason ? "leader" : "best"}.`}{" "}
-                            {isSeason &&
-                                (() => {
-                                    const gap = gapToNextZone(focus, rows);
-                                    return gap ? `${gap}. ` : "";
-                                })()}
-                            {gamesLeft > 0 && (
-                                <>
-                                    {gamesLeft} games left (max {focus.maxPoints} pts):{" "}
-                                    {focus.rank !== 1 &&
-                                        (focus.maxPoints >= rows[0].points
-                                            ? "title still possible, "
-                                            : "title out of reach, ")}
-                                    can finish {ordinal(bestRank)}–{ordinal(worstRank)}.
-                                </>
-                            )}
-                        </>
-                    ) : null}
-                </p>
-            </header>
-
             <div ref={containerRef} className="points-ladder__plot">
                 {ready && (
                     <svg width={width} height={height} className="points-ladder__svg">

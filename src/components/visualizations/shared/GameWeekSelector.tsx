@@ -144,12 +144,6 @@ export function GameWeekSelector({ min = 1, max = 38, range, onChange }: Props) 
 
     return (
         <div className="gw-selector">
-            <div className="gw-selector__label">
-                {startGw === endGw
-                    ? `Gameweek ${startGw}`
-                    : `Gameweek ${startGw}–${endGw}`}
-            </div>
-
             <div className="gw-selector__track" ref={setTrackEl}>
                 <div className="gw-selector__ticks">
                     {allTicks.map(gw => (
