@@ -1,11 +1,11 @@
 import * as d3 from "d3";
 import type { TeamPositionsMap, TeamPosition, TeamPositions } from "../../types/TeamPosition";
-import { useRef, useState } from "react";
+import type { Match } from "../../types/Match";
+import { useState } from "react";
 import { Axis } from "./shared/Axis";
 import { HorizontalGrid } from "./shared/HorizontalGrid";
-
-const MIN_GAMEWEEK = 1;
-const MAX_GAMEWEEK = 38;
+import { useElementSize } from "./shared/useElementSize";
+import { GW_MAX as MAX_GAMEWEEK, GW_MIN as MIN_GAMEWEEK, gameweekLayout } from "./shared/gameweekLayout";
 
 //Muted neutral used for (a) the portion of a team's line that falls outside
 //the selected gameweek range, and (b) any team that is currently neither
@@ -31,10 +31,16 @@ interface Props {
     //table all read/write the same value.
     hoveredTeam: string | null;
     onHoverTeam: (teamCode: string | null) => void;
+    //Linked match hover from the waffle / form chart. Shows both clubs'
+    //positions around that match: the line step from gameweek g-1 ("going
+    //in", hollow ring) to g ("after", filled ring) - see shared/matchStanding.ts.
+    hoveredMatch: Match | null;
 }
 
-export function PositionChart({ teams, selectedTeams, gwRange, hoveredTeam, onHoverTeam }: Props) {
-    const svgRef = useRef<SVGSVGElement>(null);
+export function PositionChart({ teams, selectedTeams, gwRange, hoveredTeam, onHoverTeam, hoveredMatch }: Props) {
+    //Drawn at the panel's real pixel size (not a fixed viewBox), so the
+    //x-axis can line up pixel-for-pixel with the form chart below it.
+    const [containerRef, { width, height }] = useElementSize<HTMLDivElement>();
 
     const [rangeStart, rangeEnd] = gwRange;
     const isFullRange = rangeStart === MIN_GAMEWEEK && rangeEnd === MAX_GAMEWEEK;
@@ -49,24 +55,25 @@ export function PositionChart({ teams, selectedTeams, gwRange, hoveredTeam, onHo
     //opacity, never which lines are present.
     const allTeams = Array.from(teams.values());
 
-    //D3 mechanics
-    const width = 1200;
-    const height = 600;
+    //Clubs playing in the hovered match (if any) - treated like hovered
+    //clubs: coloured, while everyone else fades back.
+    const matchTeams = hoveredMatch
+        ? new Set<string>([hoveredMatch.home.teamCode, hoveredMatch.away.teamCode])
+        : null;
+
+    //D3 mechanics. Horizontal layout is shared with FormGrid (see
+    //shared/gameweekLayout.ts): each gameweek's point sits at the centre of
+    //the same column the form chart draws that gameweek's cell in.
+    const layout = gameweekLayout(width);
 
     const margin = {
-        top: 30,
-        right: 50,
-        bottom: 50,
-        left: 50,
+        top: 16,
+        bottom: 40,
+        left: layout.left,
+        right: width - layout.right,
     };
 
-    const xScale = d3
-        .scaleLinear()
-        .domain([MIN_GAMEWEEK, MAX_GAMEWEEK])
-        .range([
-            margin.left,
-            width - margin.right,
-        ]);
+    const xScale = layout.center;
 
     const yScale = d3
         .scaleLinear()
@@ -82,25 +89,15 @@ export function PositionChart({ teams, selectedTeams, gwRange, hoveredTeam, onHo
         .y(d => yScale(d.position));
 
     function handlePointerMove(event: React.MouseEvent<SVGRectElement>) {
-        if (!svgRef.current) {
+        const svg = event.currentTarget.ownerSVGElement;
+        if (!svg) {
             return;
         }
 
-        const svgBounds = svgRef.current.getBoundingClientRect();
-
-        //The chart keeps its aspect ratio and is centered (letterboxed) inside
-        //the SVG's box, so convert screen pixels back into the chart's own
-        //coordinate space by undoing that same uniform scale + centering offset.
-        const scale = Math.min(
-            svgBounds.width / width,
-            svgBounds.height / height
-        );
-        const renderedWidth = width * scale;
-        const renderedHeight = height * scale;
-        const offsetX = (svgBounds.width - renderedWidth) / 2;
-        const offsetY = (svgBounds.height - renderedHeight) / 2;
-        const localX = (event.clientX - svgBounds.left - offsetX) / scale;
-        const localY = (event.clientY - svgBounds.top - offsetY) / scale;
+        //1 SVG unit = 1 screen pixel now, so no letterbox maths needed.
+        const svgBounds = svg.getBoundingClientRect();
+        const localX = event.clientX - svgBounds.left;
+        const localY = event.clientY - svgBounds.top;
 
         //Snap to the nearest gameweek rather than requiring pixel-perfect aim.
         const snappedGameweek = Math.min(
@@ -146,13 +143,18 @@ export function PositionChart({ teams, selectedTeams, gwRange, hoveredTeam, onHo
                 return team && point ? { team, point } : null;
             })();
 
+    const ready = width > 0 && height > 0;
+
     return (
-        <>
+        <div
+            ref={containerRef}
+            style={{ position: "relative", width: "100%", height: "100%", overflow: "hidden" }}
+        >
+            {ready && (
             <svg
-                ref={svgRef}
-                viewBox={`0 0 ${width} ${height}`}
-                preserveAspectRatio="xMidYMid meet"
-                style={{ width: "100%", height: "100%", display: "block" }}
+                width={width}
+                height={height}
+                style={{ position: "absolute", inset: 0, display: "block" }}
             >
                 <HorizontalGrid
                     scale={yScale}
@@ -171,8 +173,9 @@ export function PositionChart({ teams, selectedTeams, gwRange, hoveredTeam, onHo
 
                 <text
                     x={(margin.left + width - margin.right) / 2}
-                    y={height - 10}
+                    y={height - 6}
                     textAnchor="middle"
+                    fontSize={12}
                 >
                     Gameweek
                 </text>
@@ -189,6 +192,7 @@ export function PositionChart({ teams, selectedTeams, gwRange, hoveredTeam, onHo
                     x={15}
                     y={(margin.top + height - margin.bottom) / 2}
                     textAnchor="middle"
+                    fontSize={12}
                     transform={`
                         rotate(
                             -90,
@@ -215,14 +219,16 @@ export function PositionChart({ teams, selectedTeams, gwRange, hoveredTeam, onHo
 
                     const isSelected = selectedTeams.has(team.teamCode);
                     const isHovered = hoveredTeam === team.teamCode;
-                    const isBrushed = isSelected || isHovered;
+                    const isInMatch = matchTeams?.has(team.teamCode) ?? false;
+                    const isBrushed = isSelected || isHovered || isInMatch;
 
-                    //Someone ELSE is hovered - fade this team back so the
-                    //hovered one pops, same behaviour the crosshair always had.
-                    const isEclipsed = hoveredTeam !== null && !isHovered;
+                    //Someone ELSE is hovered (a club, or a match this club
+                    //isn't in) - fade this team back so the hovered one pops.
+                    const isEclipsed =
+                        (hoveredTeam !== null || matchTeams !== null) && !isHovered && !isInMatch;
 
                     const lineStroke = isBrushed ? team.primaryColour : NEUTRAL_STROKE;
-                    const lineWidth = isHovered ? (isSelected ? 4 : 3.5) : isSelected ? 2.5 : 1.5;
+                    const lineWidth = isHovered ? (isSelected ? 4 : 3.5) : isSelected || isInMatch ? 2.5 : 1.5;
                     const lineOpacity = isHovered
                         ? 1
                         : isEclipsed
@@ -343,7 +349,76 @@ export function PositionChart({ teams, selectedTeams, gwRange, hoveredTeam, onHo
                         pointerEvents="none"
                     />
                 )}
+
+                {/* Hovered match (from the waffle or form chart): a dashed
+                    guide at its gameweek, and for both clubs the line step
+                    that contains the match - hollow ring = position going in
+                    (after GW g-1), filled ring = position after GW g. Dark
+                    rings = "this match", the same cue as in the other two
+                    views; the numbers are in the hovered view's tooltip. */}
+                {hoveredMatch && (() => {
+                    const gameweek = hoveredMatch.gameweek;
+                    const x = xScale(gameweek);
+
+                    return (
+                        <g pointerEvents="none" style={{ color: "var(--color-text-primary)" }}>
+                            <line
+                                x1={x}
+                                x2={x}
+                                y1={margin.top}
+                                y2={height - margin.bottom}
+                                stroke="currentColor"
+                                strokeWidth={1.5}
+                                strokeDasharray="4 3"
+                                opacity={0.6}
+                            />
+                            {[hoveredMatch.home, hoveredMatch.away].map(side => {
+                                const team = teams.get(side.teamCode);
+                                const after = team?.positions[gameweek - 1];
+                                if (!team || !after) {
+                                    return null;
+                                }
+                                const before = gameweek > 1 ? team.positions[gameweek - 2] : undefined;
+
+                                return (
+                                    <g key={side.teamCode}>
+                                        {before && (
+                                            <line
+                                                x1={xScale(before.gameweek)}
+                                                y1={yScale(before.position)}
+                                                x2={x}
+                                                y2={yScale(after.position)}
+                                                stroke={team.primaryColour}
+                                                strokeWidth={4}
+                                                strokeLinecap="round"
+                                            />
+                                        )}
+                                        {before && (
+                                            <circle
+                                                cx={xScale(before.gameweek)}
+                                                cy={yScale(before.position)}
+                                                r={4.5}
+                                                stroke="currentColor"
+                                                strokeWidth={2}
+                                                style={{ fill: "var(--color-surface)" }}
+                                            />
+                                        )}
+                                        <circle
+                                            cx={x}
+                                            cy={yScale(after.position)}
+                                            r={5.5}
+                                            fill={team.primaryColour}
+                                            stroke="currentColor"
+                                            strokeWidth={2}
+                                        />
+                                    </g>
+                                );
+                            })}
+                        </g>
+                    );
+                })()}
             </svg>
+            )}
 
             {pointerPosition && hoveredEntry && (
                 <div
@@ -367,6 +442,6 @@ export function PositionChart({ teams, selectedTeams, gwRange, hoveredTeam, onHo
                     <div>Position {hoveredEntry.point.position}</div>
                 </div>
             )}
-        </>
+        </div>
     );
 }

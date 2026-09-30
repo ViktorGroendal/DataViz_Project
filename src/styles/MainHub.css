@@ -128,7 +128,13 @@
     background: var(--color-surface);
     color: var(--color-text-secondary);
     padding: 0 16px;
-    overflow: auto;
+    /* Never scroll: the gameweek selector's handles and drag bubble are
+       allowed to poke out of this strip (the bubble floats over the chart
+       above), instead of turning into scrollbars. Its height is set inline
+       in OverviewTab.tsx so the selector always fits. */
+    overflow: visible;
+    position: relative;
+    z-index: 1;
 }
 
 .overview-tab__control + .overview-tab__control {

@@ -1,7 +1,12 @@
 import { useState } from "react";
 import "./GameWeekSelector.css";
 
-type Handle = "start" | "end" | "range";
+//"pair" = a handle was grabbed while both handles sat on the same gameweek.
+//Which one should move is only known once the pointer moves: left means
+//the start handle, right means the end handle. Without this the end handle
+//(drawn on top) was the one always grabbed, and at GW 38-38 it can't move
+//left past the start handle - so the selector got stuck at the right edge.
+type Handle = "start" | "end" | "range" | "pair";
 
 interface DragState {
     handle: Handle;
@@ -44,8 +49,10 @@ export function GameWeekSelector({ min = 1, max = 38, range, onChange }: Props) 
         event.preventDefault();
         event.currentTarget.setPointerCapture(event.pointerId);
 
+        const collapsed = handle !== "range" && startGw === endGw;
+
         setDragging({
-            handle,
+            handle: collapsed ? "pair" : handle,
             pointerId: event.pointerId,
             startClientX: event.clientX,
             originStart: startGw,
@@ -58,17 +65,31 @@ export function GameWeekSelector({ min = 1, max = 38, range, onChange }: Props) 
             return;
         }
 
-        if (dragging.handle === "start") {
+        let handle = dragging.handle;
+
+        if (handle === "pair") {
+            const gw = gwAtClientX(event.clientX);
+            if (gw < startGw) {
+                handle = "start";
+            } else if (gw > endGw) {
+                handle = "end";
+            } else {
+                return; //not moved off the shared gameweek yet
+            }
+            setDragging({ ...dragging, handle });
+        }
+
+        if (handle === "start") {
             const gw = Math.min(gwAtClientX(event.clientX), endGw);
             if (gw !== startGw) {
                 onChange([gw, endGw]);
             }
-        } else if (dragging.handle === "end") {
+        } else if (handle === "end") {
             const gw = Math.max(gwAtClientX(event.clientX), startGw);
             if (gw !== endGw) {
                 onChange([startGw, gw]);
             }
-        } else if (dragging.handle === "range" && trackEl) {
+        } else if (handle === "range" && trackEl) {
             const rect = trackEl.getBoundingClientRect();
             const deltaGw = Math.round(
                 ((event.clientX - dragging.startClientX) / rect.width) * span
@@ -100,7 +121,11 @@ export function GameWeekSelector({ min = 1, max = 38, range, onChange }: Props) 
         }
     }
 
-    function nudgeHandle(handle: "start" | "end", delta: number) {
+    function nudgeHandle(focused: "start" | "end", delta: number) {
+        //Same rule as dragging a collapsed pair: the key's direction picks
+        //the handle that can actually move (left = start, right = end).
+        const handle = startGw === endGw ? (delta < 0 ? "start" : "end") : focused;
+
         if (handle === "start") {
             const gw = Math.min(Math.max(startGw + delta, min), endGw);
             if (gw !== startGw) {

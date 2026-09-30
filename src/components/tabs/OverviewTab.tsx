@@ -33,6 +33,12 @@ export function OverviewTab({ teamPositions }: OverviewTabProps) {
     //a hover in one view highlight the same club everywhere else.
     const [hoveredTeam, setHoveredTeam] = useState<string | null>(null);
 
+    //Linked match hover: the match (by its chronological index) under the
+    //pointer in either the waffle or the form chart. The same match is one
+    //cell in the waffle and two cells in the form chart (one per club row),
+    //so both views read this to ring every copy of it at once.
+    const [hoveredMatch, setHoveredMatch] = useState<number | null>(null);
+
     const [gwRange, setGwRange] = useState<[number, number]>([
         MIN_GAMEWEEK,
         MAX_GAMEWEEK,
@@ -74,6 +80,13 @@ export function OverviewTab({ teamPositions }: OverviewTabProps) {
         };
     }, []);
 
+    //The hovered match as an object, for the position chart (which has no
+    //match list of its own).
+    const hoveredMatchObject = useMemo(
+        () => (hoveredMatch === null ? null : matches?.find(match => match.index === hoveredMatch) ?? null),
+        [hoveredMatch, matches]
+    );
+
     //Club colours keyed by team code, so the league table can tint a row to
     //match its line in the position chart without re-fetching anything.
     const teamColours = useMemo<Map<TeamCode, string>>(
@@ -98,6 +111,7 @@ export function OverviewTab({ teamPositions }: OverviewTabProps) {
                             gwRange={gwRange}
                             hoveredTeam={hoveredTeam}
                             onHoverTeam={setHoveredTeam}
+                            hoveredMatch={hoveredMatchObject}
                         />
                     </div>
                     <div className="overview-tab__panel" style={{flex: 14}}>
@@ -110,13 +124,16 @@ export function OverviewTab({ teamPositions }: OverviewTabProps) {
                                 onSelectionChange={setSelectedTeams}
                                 hoveredTeam={hoveredTeam}
                                 onHoverTeam={setHoveredTeam}
+                                hoveredMatch={hoveredMatch}
+                                onHoverMatch={setHoveredMatch}
+                                positions={teamPositions}
                                 gwRange={gwRange}
                             />
                         ) : (
                             <p>Loading matches…</p>
                         )}
                     </div>
-                    <div className="overview-tab__control" style={{flex: 1}}>
+                    <div className="overview-tab__control" style={{flex: '0 0 44px'}}>
                         <GameWeekSelector
                             min={MIN_GAMEWEEK}
                             max={MAX_GAMEWEEK}
@@ -157,6 +174,9 @@ export function OverviewTab({ teamPositions }: OverviewTabProps) {
                                 teamColours={teamColours}
                                 selectedTeams={selectedTeams}
                                 hoveredTeam={hoveredTeam}
+                                hoveredMatch={hoveredMatch}
+                                onHoverMatch={setHoveredMatch}
+                                positions={teamPositions}
                                 gwRange={gwRange}
                             />
                         ) : (

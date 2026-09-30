@@ -4,6 +4,9 @@ import type { LeagueTable } from "../../types/LeagueTable";
 import type { Match, MatchSide } from "../../types/Match";
 import type { TeamCode } from "../../types/Team";
 import { useElementSize } from "./shared/useElementSize";
+import { GW_GUTTER_LEFT, GW_MAX, GW_MIN, gameweekLayout } from "./shared/gameweekLayout";
+import type { TeamPositionsMap } from "../../types/TeamPosition";
+import { formatStanding, matchStanding, standingCaption } from "./shared/matchStanding";
 import "./FormGrid.css";
 
 //Form chart: one row per club, one column per gameweek, each cell the
@@ -22,13 +25,14 @@ import "./FormGrid.css";
 //diagonally, first match top-left - same idea as the waffle's head-to-head
 //cells).
 
-const MIN_GAMEWEEK = 1;
-const MAX_GAMEWEEK = 38;
+const MIN_GAMEWEEK = GW_MIN;
+const MAX_GAMEWEEK = GW_MAX;
 
-const LABEL_WIDTH = 56; //selection marker + crest + 3-letter code
+//Row labels (selection marker + crest + 3-letter code) live in the shared
+//left gutter, so the columns line up with PositionChart above.
+const LABEL_WIDTH = GW_GUTTER_LEFT;
 const AXIS_HEIGHT = 16;
 const PAD_TOP = 2;
-const PAD_RIGHT = 2;
 const GAP = 2;
 
 //Same state conventions as the waffle / position chart.
@@ -72,6 +76,12 @@ interface Props {
     onSelectionChange: (next: Set<string>) => void;
     hoveredTeam: string | null;
     onHoverTeam: (teamCode: string | null) => void;
+    //Linked match hover, shared with the waffle (match index). A match is
+    //two cells here - the home club's row and the away club's row.
+    hoveredMatch: number | null;
+    onHoverMatch: (matchIndex: number | null) => void;
+    //Per-gameweek league positions, for the tooltip's "going in -> after".
+    positions: TeamPositionsMap;
     gwRange: [number, number];
 }
 
@@ -119,6 +129,9 @@ export function FormGrid({
     onSelectionChange,
     hoveredTeam,
     onHoverTeam,
+    hoveredMatch,
+    onHoverMatch,
+    positions,
     gwRange,
 }: Props) {
     const [containerRef, { width, height }] = useElementSize<HTMLDivElement>();
@@ -126,6 +139,19 @@ export function FormGrid({
     const [pointer, setPointer] = useState<{ x: number; y: number } | null>(null);
 
     const form = useMemo(() => buildForm(matches), [matches]);
+
+    const matchByIndex = useMemo(
+        () => new Map(matches.map(match => [match.index, match])),
+        [matches]
+    );
+    const focusedMatch = hoveredMatch !== null ? matchByIndex.get(hoveredMatch) : undefined;
+
+    function isInFocusedMatch(teamCode: TeamCode): boolean {
+        return (
+            focusedMatch !== undefined &&
+            (focusedMatch.home.teamCode === teamCode || focusedMatch.away.teamCode === teamCode)
+        );
+    }
 
     //All clubs, keyed by code, with the names the crest files use.
     const clubs = useMemo(() => {
@@ -155,14 +181,17 @@ export function FormGrid({
     const [rangeStart, rangeEnd] = gwRange;
     const ready = width > 0 && height > 0 && rows.length > 0;
 
-    const columnWidth = (width - LABEL_WIDTH - PAD_RIGHT) / (MAX_GAMEWEEK - MIN_GAMEWEEK + 1);
+    //Same gameweek columns as PositionChart (shared/gameweekLayout.ts): a
+    //cell is centred on the x where the position chart plots that gameweek.
+    const layout = gameweekLayout(width);
+    const columnWidth = layout.step;
     const rowHeight = (height - PAD_TOP - AXIS_HEIGHT) / Math.max(rows.length, 1);
     const cellWidth = Math.max(1, columnWidth - GAP);
     const cellHeight = Math.max(1, rowHeight - GAP);
     const crestSize = Math.min(14, cellHeight);
     const showLettersAtThisSize = cellWidth >= LETTER_MIN_WIDTH && cellHeight >= LETTER_MIN_HEIGHT;
 
-    const xOf = (gameweek: number) => LABEL_WIDTH + (gameweek - MIN_GAMEWEEK) * columnWidth;
+    const xOf = (gameweek: number) => layout.center(gameweek) - cellWidth / 2;
     const yOf = (index: number) => PAD_TOP + index * rowHeight;
 
     function toggleTeam(teamCode: TeamCode) {
@@ -176,13 +205,15 @@ export function FormGrid({
     }
 
     function rowOpacity(teamCode: TeamCode): number {
-        if (teamCode === hoveredTeam) {
+        //Both clubs of the hovered match stay at full strength, so the
+        //opponent's row (where the match's second cell sits) doesn't fade.
+        if (teamCode === hoveredTeam || isInFocusedMatch(teamCode)) {
             return 1;
         }
         if (selectedTeams.size > 0 && !selectedTeams.has(teamCode)) {
             return UNSELECTED_OPACITY;
         }
-        if (hoveredTeam !== null) {
+        if (hoveredTeam !== null || focusedMatch !== undefined) {
             return ECLIPSED_OPACITY;
         }
         return 1;
@@ -195,6 +226,10 @@ export function FormGrid({
 
     const axisTicks = [1, 5, 10, 15, 20, 25, 30, 35, 38];
 
+    //Column to highlight: the hovered cell's gameweek, or - when the match
+    //is hovered in the waffle - the gameweek that match belongs to.
+    const highlightGameweek = hoveredCell?.gameweek ?? focusedMatch?.gameweek ?? null;
+
     return (
         <section
             className="form-grid"
@@ -202,6 +237,7 @@ export function FormGrid({
                 setHoveredCell(null);
                 setPointer(null);
                 onHoverTeam(null);
+                onHoverMatch(null);
             }}
         >
             <div className="form-grid__legend">
@@ -217,10 +253,10 @@ export function FormGrid({
                 {ready && (
                     <svg width={width} height={height} className="form-grid__svg">
                         {/* Hovered gameweek column */}
-                        {hoveredCell && (
+                        {highlightGameweek !== null && (
                             <rect
                                 className="form-grid__column-highlight"
-                                x={xOf(hoveredCell.gameweek) - 1}
+                                x={xOf(highlightGameweek) - 1}
                                 y={PAD_TOP - 1}
                                 width={cellWidth + 2}
                                 height={rows.length * rowHeight - GAP + 2}
@@ -242,7 +278,7 @@ export function FormGrid({
                                             className="form-grid__row-hover"
                                             x={1}
                                             y={y - 1}
-                                            width={width - PAD_RIGHT - 1}
+                                            width={layout.right + 1}
                                             height={cellHeight + 2}
                                             rx={3}
                                         />
@@ -252,7 +288,10 @@ export function FormGrid({
                                     <g
                                         className="form-grid__label"
                                         onClick={() => toggleTeam(club.teamCode)}
-                                        onMouseEnter={() => onHoverTeam(club.teamCode)}
+                                        onMouseEnter={() => {
+                                            onHoverTeam(club.teamCode);
+                                            onHoverMatch(null);
+                                        }}
                                     >
                                         <rect x={0} y={y} width={LABEL_WIDTH - 4} height={cellHeight} fill="transparent" />
                                         {isSelected && (
@@ -296,6 +335,13 @@ export function FormGrid({
                                                     setHoveredCell({ teamCode: club.teamCode, gameweek });
                                                     setPointer({ x: event.clientX, y: event.clientY });
                                                     onHoverTeam(club.teamCode);
+                                                    //A double gameweek sets its match per
+                                                    //triangle (below) instead.
+                                                    if (entries.length === 0) {
+                                                        onHoverMatch(null);
+                                                    } else if (entries.length === 1) {
+                                                        onHoverMatch(entries[0].match.index);
+                                                    }
                                                 }}
                                                 onMouseMove={event => setPointer({ x: event.clientX, y: event.clientY })}
                                                 onClick={() => toggleTeam(club.teamCode)}
@@ -335,11 +381,13 @@ export function FormGrid({
                                                     <>
                                                         <polygon
                                                             className={`form-grid__result--${entries[0].result}`}
-                                                            points={`${x},${y} ${x + cellWidth},${y} ${x},${y + cellHeight}`}
+                                                            points={trianglePoints(0, x, y, cellWidth, cellHeight)}
+                                                            onMouseEnter={() => onHoverMatch(entries[0].match.index)}
                                                         />
                                                         <polygon
                                                             className={`form-grid__result--${entries[1].result}`}
-                                                            points={`${x + cellWidth},${y} ${x + cellWidth},${y + cellHeight} ${x},${y + cellHeight}`}
+                                                            points={trianglePoints(1, x, y, cellWidth, cellHeight)}
+                                                            onMouseEnter={() => onHoverMatch(entries[1].match.index)}
                                                         />
                                                         <line
                                                             className="form-grid__split"
@@ -348,8 +396,6 @@ export function FormGrid({
                                                             x2={x}
                                                             y2={y + cellHeight}
                                                         />
-                                                        {/* Transparent hit area over the whole cell */}
-                                                        <rect x={x} y={y} width={cellWidth} height={cellHeight} fill="transparent" />
                                                     </>
                                                 )}
                                             </g>
@@ -358,6 +404,49 @@ export function FormGrid({
                                 </g>
                             );
                         })}
+
+                        {/* Linked match ring, drawn on top of every row
+                            (outside the rows' own opacity) so both copies of
+                            the hovered match - home row and away row - stand
+                            out even in a faded or out-of-range column. Same
+                            style as the waffle's hovered-cell ring. */}
+                        {focusedMatch && (
+                            <g pointerEvents="none">
+                                {rows.map((club, index) => {
+                                    if (!isInFocusedMatch(club.teamCode)) {
+                                        return null;
+                                    }
+                                    const entries = form.get(club.teamCode)?.get(focusedMatch.gameweek) ?? [];
+                                    const position = entries.findIndex(
+                                        entry => entry.match.index === focusedMatch.index
+                                    );
+                                    if (position < 0) {
+                                        return null;
+                                    }
+                                    const x = xOf(focusedMatch.gameweek);
+                                    const y = yOf(index);
+
+                                    return entries.length === 1 ? (
+                                        <rect
+                                            key={club.teamCode}
+                                            className="form-grid__match-ring"
+                                            x={x - 1.5}
+                                            y={y - 1.5}
+                                            width={cellWidth + 3}
+                                            height={cellHeight + 3}
+                                            rx={3}
+                                        />
+                                    ) : (
+                                        //Double gameweek: ring just this match's triangle.
+                                        <polygon
+                                            key={club.teamCode}
+                                            className="form-grid__match-ring"
+                                            points={trianglePoints(position, x, y, cellWidth, cellHeight)}
+                                        />
+                                    );
+                                })}
+                            </g>
+                        )}
 
                         {/* Gameweek axis */}
                         <g transform={`translate(0, ${PAD_TOP + rows.length * rowHeight})`}>
@@ -387,6 +476,7 @@ export function FormGrid({
                     club={tooltipClub}
                     gameweek={hoveredCell.gameweek}
                     entries={tooltipEntries}
+                    positions={positions}
                     x={pointer.x}
                     y={pointer.y}
                 />
@@ -395,16 +485,26 @@ export function FormGrid({
     );
 }
 
+//Double-gameweek cell halves: 0 = first match (top-left), 1 = second
+//(bottom-right), split along the anti-diagonal.
+function trianglePoints(position: number, x: number, y: number, w: number, h: number): string {
+    return position === 0
+        ? `${x},${y} ${x + w},${y} ${x},${y + h}`
+        : `${x + w},${y} ${x + w},${y + h} ${x},${y + h}`;
+}
+
 function FormTooltip({
     club,
     gameweek,
     entries,
+    positions,
     x,
     y,
 }: {
     club: Club;
     gameweek: number;
     entries: FormEntry[];
+    positions: TeamPositionsMap;
     x: number;
     y: number;
 }) {
@@ -441,9 +541,26 @@ function FormTooltip({
                         <span className="form-grid__tooltip-date">
                             {RESULT_WORD[entry.result]} · {formatKickoff(entry.match.kickoff)}
                         </span>
+                        <StandingLine entry={entry} positions={positions} />
                     </span>
                 </div>
             ))}
+            {entries.length > 0 && (
+                <div className="form-grid__tooltip-meta">{standingCaption(gameweek)}</div>
+            )}
         </div>
+    );
+}
+
+//"ARS 3rd → 1st · BUR 18th → 19th" - this club first, then the opponent.
+function StandingLine({ entry, positions }: { entry: FormEntry; positions: TeamPositionsMap }) {
+    const standing = matchStanding(entry.match, positions);
+    const own = entry.isHome ? standing.home : standing.away;
+    const other = entry.isHome ? standing.away : standing.home;
+
+    return (
+        <span className="form-grid__tooltip-date">
+            {entry.team.shortName} {formatStanding(own)} · {entry.opponent.shortName} {formatStanding(other)}
+        </span>
     );
 }

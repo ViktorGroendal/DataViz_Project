@@ -1,7 +1,9 @@
 import * as d3 from "d3";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import type { Match, MatchSide } from "../../types/Match";
 import type { TeamCode } from "../../types/Team";
+import type { TeamPositionsMap } from "../../types/TeamPosition";
+import { formatStanding, matchStanding, standingCaption } from "./shared/matchStanding";
 import "./MatchWaffle.css";
 
 //Laid out horizontally so time reads left to right (Aug -> May), like the
@@ -35,6 +37,11 @@ interface Props {
     teamColours: Map<TeamCode, string>;
     selectedTeams: Set<string>;
     hoveredTeam: string | null;
+    //Linked match hover, shared with the form chart (match index).
+    hoveredMatch: number | null;
+    onHoverMatch: (matchIndex: number | null) => void;
+    //Per-gameweek league positions, for the tooltip's "going in -> after".
+    positions: TeamPositionsMap;
     gwRange: [number, number];
 }
 
@@ -43,10 +50,22 @@ export function MatchWaffle({
     teamColours,
     selectedTeams,
     hoveredTeam,
+    hoveredMatch,
+    onHoverMatch,
+    positions,
     gwRange,
 }: Props) {
-    const [hoveredMatch, setHoveredMatch] = useState<Match | null>(null);
+    //Pointer position is local on purpose: the tooltip only shows in the
+    //view the pointer is actually in. A match hovered in the form chart
+    //just gets its ring here, no second tooltip.
     const [pointer, setPointer] = useState<{ x: number; y: number } | null>(null);
+
+    const matchByIndex = useMemo(
+        () => new Map(matches.map(match => [match.index, match])),
+        [matches]
+    );
+    const tooltipMatch =
+        hoveredMatch !== null && pointer ? matchByIndex.get(hoveredMatch) : undefined;
 
     const [rangeStart, rangeEnd] = gwRange;
     const columns = Math.ceil(matches.length / MATCHES_PER_COLUMN);
@@ -85,7 +104,7 @@ export function MatchWaffle({
                 viewBox={`0 0 ${width} ${height}`}
                 preserveAspectRatio="xMidYMid meet"
                 onMouseLeave={() => {
-                    setHoveredMatch(null);
+                    onHoverMatch(null);
                     setPointer(null);
                 }}
             >
@@ -114,7 +133,8 @@ export function MatchWaffle({
                             match.away.teamCode === hoveredTeam);
                     const isInRange =
                         match.gameweek >= rangeStart && match.gameweek <= rangeEnd;
-                    const isCellHovered = hoveredMatch?.index === match.index;
+                    //Hovered here OR in the form chart - same ring either way.
+                    const isCellHovered = hoveredMatch === match.index;
 
                     //While a club is hovered, everything not involving it
                     //steps back (same "eclipse" behaviour as PositionChart).
@@ -129,7 +149,7 @@ export function MatchWaffle({
                             key={match.index}
                             opacity={isCellHovered ? 1 : opacity}
                             onMouseEnter={event => {
-                                setHoveredMatch(match);
+                                onHoverMatch(match.index);
                                 setPointer({ x: event.clientX, y: event.clientY });
                             }}
                             onMouseMove={event =>
@@ -219,15 +239,26 @@ export function MatchWaffle({
                 })}
             </svg>
 
-            {hoveredMatch && pointer && (
-                <MatchTooltip match={hoveredMatch} x={pointer.x} y={pointer.y} />
+            {tooltipMatch && pointer && (
+                <MatchTooltip match={tooltipMatch} positions={positions} x={pointer.x} y={pointer.y} />
             )}
         </section>
     );
 }
 
-function MatchTooltip({ match, x, y }: { match: Match; x: number; y: number }) {
+function MatchTooltip({
+    match,
+    positions,
+    x,
+    y,
+}: {
+    match: Match;
+    positions: TeamPositionsMap;
+    x: number;
+    y: number;
+}) {
     const { home, away } = match;
+    const standing = matchStanding(match, positions);
 
     //Flip to the left of the pointer when near the right edge of the window
     //- this panel sits at the far right of the Overview grid.
@@ -237,6 +268,7 @@ function MatchTooltip({ match, x, y }: { match: Match; x: number; y: number }) {
         ["xG", home.xg.toFixed(2), away.xg.toFixed(2)],
         ["Shots", `${home.shots}`, `${away.shots}`],
         ["Possession", `${home.possession}%`, `${away.possession}%`],
+        ["Position", formatStanding(standing.home), formatStanding(standing.away)],
     ];
 
     return (
@@ -278,6 +310,7 @@ function MatchTooltip({ match, x, y }: { match: Match; x: number; y: number }) {
                     ))}
                 </tbody>
             </table>
+            <div className="match-waffle__tooltip-names">{standingCaption(match.gameweek)}</div>
         </div>
     );
 }

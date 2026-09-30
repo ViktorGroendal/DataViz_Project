@@ -76,10 +76,13 @@
     stroke-width: 1.5;
 }
 
+/* "This match" ring - the same style marks the same match in the form
+   chart (.form-grid__match-ring), so a hover in either view reads as one
+   linked item. Amber stays reserved for "involves the hovered club". */
 .match-waffle__cell-hover-ring {
     fill: none;
     stroke: var(--color-text-primary);
-    stroke-width: 1.5;
+    stroke-width: 2;
 }
 
 .match-waffle__tooltip {
