@@ -40,6 +40,8 @@ interface Props {
     //Linked match hover, shared with the form chart (match index).
     hoveredMatch: number | null;
     onHoverMatch: (matchIndex: number | null) => void;
+    //Click on a cell: open that match's pop-up window.
+    onOpenMatch: (matchIndex: number) => void;
     //Per-gameweek league positions, for the tooltip's "going in -> after".
     positions: TeamPositionsMap;
     gwRange: [number, number];
@@ -52,6 +54,7 @@ export function MatchWaffle({
     hoveredTeam,
     hoveredMatch,
     onHoverMatch,
+    onOpenMatch,
     positions,
     gwRange,
 }: Props) {
@@ -155,6 +158,11 @@ export function MatchWaffle({
                             onMouseMove={event =>
                                 setPointer({ x: event.clientX, y: event.clientY })
                             }
+                            onClick={() => {
+                                setPointer(null);
+                                onOpenMatch(match.index);
+                            }}
+                            style={{ cursor: "pointer" }}
                         >
                             {isHeadToHead ? (
                                 <>

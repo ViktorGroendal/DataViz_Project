@@ -1,0 +1,136 @@
+/* Pop-up window (see PopupWindow.tsx). Uses the app's surface / ink tokens
+   from styles/MainHub.css, so it follows light and dark mode. */
+
+.popup-window__backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(0, 0, 0, 0.45);
+    animation: popup-window-fade 120ms ease-out;
+}
+
+/* Inside another window: covers only that window. */
+.popup-window__backdrop--nested {
+    position: absolute;
+    z-index: 5;
+    border-radius: inherit;
+    background: rgba(0, 0, 0, 0.35);
+}
+
+.popup-window {
+    width: min(1100px, 92vw);
+    height: min(780px, 90vh);
+    display: flex;
+    flex-direction: column;
+    background: var(--color-surface, #fcfcfb);
+    color: var(--color-text-primary, #0b0b0b);
+    border: 1px solid var(--color-border, rgba(0, 0, 0, 0.1));
+    border-radius: 10px;
+    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.35);
+    position: relative; /* nested windows are positioned inside this one */
+    overflow: hidden;
+    outline: none;
+    line-height: 1.35;
+    /* #root centres its text (styles/index.css); windows read left-aligned. */
+    text-align: left;
+    animation: popup-window-rise 140ms ease-out;
+}
+
+.popup-window--nested {
+    width: 88%;
+    height: 88%;
+}
+
+.popup-window__titlebar {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 8px 10px 8px 16px;
+    border-bottom: 1px solid var(--color-border, rgba(0, 0, 0, 0.1));
+    background: var(--color-surface-alt, #f2f1ec);
+}
+
+.popup-window__crumbs {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 2px 6px;
+    font-size: 0.8rem;
+    color: var(--color-text-secondary, #52514e);
+    min-width: 0;
+}
+
+.popup-window__crumb {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.popup-window__crumb-current {
+    color: var(--color-text-primary, #0b0b0b);
+    font-weight: 600;
+}
+
+.popup-window__crumb-link {
+    font: inherit;
+    padding: 0;
+    border: none;
+    background: none;
+    color: inherit;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+    cursor: pointer;
+}
+
+.popup-window__crumb-link:hover,
+.popup-window__crumb-link:focus-visible {
+    color: var(--color-text-primary, #0b0b0b);
+}
+
+.popup-window__close {
+    flex: none;
+    width: 28px;
+    height: 28px;
+    font-size: 1.2rem;
+    line-height: 1;
+    border: 1px solid transparent;
+    border-radius: 6px;
+    background: none;
+    color: var(--color-text-secondary, #52514e);
+    cursor: pointer;
+}
+
+.popup-window__close:hover,
+.popup-window__close:focus-visible {
+    border-color: var(--color-border, rgba(0, 0, 0, 0.1));
+    color: var(--color-text-primary, #0b0b0b);
+    outline: none;
+}
+
+.popup-window__body {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+}
+
+@keyframes popup-window-fade {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+@keyframes popup-window-rise {
+    from { opacity: 0; transform: translateY(8px) scale(0.99); }
+    to { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .popup-window__backdrop,
+    .popup-window {
+        animation: none;
+    }
+}

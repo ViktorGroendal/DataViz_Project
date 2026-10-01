@@ -1,0 +1,568 @@
+/* Shot maps, lineups and player window (match pop-up). Ink / surface
+   tokens from styles/MainHub.css, so everything follows light / dark mode. */
+
+/* ---------- pitch ---------- */
+.pitch {
+    fill: none;
+    stroke: var(--color-text-muted);
+    stroke-width: 1;
+    stroke-opacity: 0.55;
+}
+
+.pitch__grass {
+    fill: var(--color-surface-alt);
+    stroke: var(--color-text-muted);
+}
+
+.pitch__spot {
+    fill: var(--color-text-muted);
+    stroke: none;
+}
+
+.pitch__goal {
+    stroke: var(--color-text-primary);
+    stroke-width: 3;
+    stroke-opacity: 0.7;
+}
+
+/* ---------- shared tooltip inside the match window ---------- */
+.match-tooltip {
+    position: fixed;
+    z-index: 70;
+    pointer-events: none;
+    background: #1f1f1f;
+    color: #fff;
+    border-radius: 6px;
+    padding: 8px 10px;
+    font-size: 12px;
+    line-height: 1.4;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+    max-width: 260px;
+}
+
+.match-tooltip__meta {
+    color: #c3c2b7;
+    font-size: 11px;
+}
+
+.match-tooltip__title {
+    font-weight: 600;
+}
+
+.match-tooltip__line {
+    color: #e6e5df;
+    font-size: 11px;
+    font-variant-numeric: tabular-nums;
+}
+
+/* ---------- shots ---------- */
+.shots-section {
+    display: flex;
+    justify-content: center;
+    gap: 32px;
+    flex-wrap: wrap;
+}
+
+.shots-section__team {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.shots-section__head,
+.lineups__head {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.shots-section__head img,
+.lineups__head img {
+    width: 20px;
+    height: 20px;
+}
+
+.shots-section__name,
+.lineups__name {
+    font-weight: 600;
+}
+
+.shots-section__total,
+.lineups__formation {
+    margin-left: auto;
+    font-size: 0.75rem;
+    color: var(--color-text-secondary);
+    font-variant-numeric: tabular-nums;
+}
+
+.shots-section__legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 10px;
+    font-size: 0.72rem;
+    color: var(--color-text-secondary);
+}
+
+.shots-section__legend span {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+}
+
+.shots-section__legend strong {
+    color: var(--color-text-primary);
+    font-variant-numeric: tabular-nums;
+}
+
+.shot-glyph {
+    display: inline-block;
+    vertical-align: middle;
+    overflow: visible;
+}
+
+.shot-map {
+    position: relative;
+}
+
+.shot-map__svg {
+    display: block;
+    overflow: visible;
+}
+
+.shot-map__shot {
+    transition: opacity 150ms ease;
+}
+
+.shot-map__shot.is-clickable {
+    cursor: pointer;
+}
+
+/* Outline in the theme's ink (dark in light mode, light in dark mode), so
+   the dark-blue goal marks stay visible on a dark pitch too. The amber
+   highlight outline (inline, .is-highlighted) is left alone. */
+.shot-map__shot:not(.is-highlighted) path,
+.shot-glyph path {
+    stroke: var(--color-text-primary);
+}
+
+.shot-map__blocked {
+    fill: none;
+    stroke: var(--color-text-secondary);
+    stroke-width: 1.2;
+    stroke-dasharray: 2 1.5;
+}
+
+/* ---------- lineups ---------- */
+.lineups {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.lineups__toggle {
+    display: inline-flex;
+    align-self: center;
+    border: 1px solid var(--color-border);
+    border-radius: 999px;
+    padding: 2px;
+    background: var(--color-surface-alt);
+}
+
+.lineups__toggle button {
+    font: inherit;
+    font-size: 0.78rem;
+    padding: 4px 12px;
+    border: none;
+    border-radius: 999px;
+    background: none;
+    color: var(--color-text-secondary);
+    cursor: pointer;
+}
+
+.lineups__toggle button.is-active {
+    background: var(--color-surface);
+    color: var(--color-text-primary);
+    font-weight: 600;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.15);
+}
+
+.lineups__pitches {
+    display: flex;
+    justify-content: center;
+    gap: 32px;
+    flex-wrap: wrap;
+}
+
+.lineups__team {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.lineups__svg {
+    display: block;
+    overflow: visible;
+}
+
+/* Players slide between formation slot and average position. */
+.lineups__player {
+    transition: transform 650ms cubic-bezier(0.4, 0, 0.2, 1), opacity 300ms ease;
+    cursor: pointer;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .lineups__player {
+        transition: none;
+    }
+}
+
+.lineups__dot {
+    stroke: var(--color-surface);
+    stroke-width: 1.5;
+}
+
+.lineups__dot--sub {
+    stroke: var(--color-text-primary);
+    stroke-dasharray: 2 2;
+}
+
+.lineups__number {
+    font-size: 9.5px;
+    font-weight: 700;
+    pointer-events: none;
+    font-variant-numeric: tabular-nums;
+}
+
+.lineups__label {
+    font-size: 9.5px;
+    fill: var(--color-text-primary);
+    pointer-events: none;
+    paint-order: stroke;
+    stroke: var(--color-surface-alt);
+    stroke-width: 3px;
+    stroke-linejoin: round;
+}
+
+.lineups__bench {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 0.75rem;
+}
+
+.lineups__bench-title {
+    font-weight: 600;
+    color: var(--color-text-secondary);
+    margin-right: 6px;
+}
+
+.lineups__bench-item {
+    font: inherit;
+    display: block;
+    padding: 1px 4px;
+    margin: 0 -4px;
+    border: none;
+    border-radius: 3px;
+    background: none;
+    color: var(--color-text-primary);
+    text-align: left;
+    cursor: pointer;
+    font-variant-numeric: tabular-nums;
+}
+
+.lineups__bench-item:hover,
+.lineups__bench-item.is-highlighted {
+    outline: 2px solid var(--color-brush-hover, #eda100);
+}
+
+.lineups__muted {
+    color: var(--color-text-secondary);
+}
+
+/* ---------- momentum chart additions ---------- */
+.momentum-chart__goal.is-clickable {
+    cursor: pointer;
+}
+
+.momentum-chart__involvement {
+    font-size: 11px;
+    font-weight: 600;
+    fill: var(--color-text-primary);
+    paint-order: stroke;
+    stroke: var(--color-surface);
+    stroke-width: 3px;
+    stroke-linejoin: round;
+}
+
+/* ---------- player window ---------- */
+.player-window {
+    padding: 16px 22px 22px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    font-size: 0.82rem;
+}
+
+.player-window__header {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+}
+
+.player-window__shirt {
+    flex: none;
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.2rem;
+    font-weight: 700;
+    border: 2px solid var(--color-surface);
+    box-shadow: 0 0 0 1px var(--color-border);
+}
+
+.player-window__identity {
+    flex: 1;
+    min-width: 0;
+}
+
+.player-window__name {
+    font-size: 1.2rem;
+    font-weight: 700;
+}
+
+.player-window__meta {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    color: var(--color-text-secondary);
+    font-size: 0.78rem;
+}
+
+.player-window__meta img {
+    width: 16px;
+    height: 16px;
+}
+
+.player-window__rating {
+    flex: none;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 4px 10px;
+    border-radius: 6px;
+    background: var(--color-surface-alt);
+    border: 1px solid var(--color-border);
+}
+
+.player-window__rating span {
+    font-size: 1.2rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+}
+
+.player-window__rating small {
+    font-size: 0.65rem;
+    color: var(--color-text-secondary);
+}
+
+.player-window__columns {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 24px;
+}
+
+.player-window__column {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.player-window__heading {
+    margin: 0 0 6px;
+    font-size: 0.88rem;
+    font-weight: 600;
+}
+
+.player-window__muted {
+    color: var(--color-text-secondary);
+    font-weight: 400;
+}
+
+.player-window__note {
+    margin: 0 0 6px;
+    font-size: 0.75rem;
+    font-style: italic;
+    color: var(--color-text-secondary);
+}
+
+.player-window__events {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+
+.player-window__minute {
+    display: inline-block;
+    min-width: 44px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+
+.player-window__shot-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 10px;
+    font-size: 0.72rem;
+    color: var(--color-text-secondary);
+    margin-bottom: 4px;
+}
+
+.player-window__groups {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px 20px;
+}
+
+.player-window__group-title {
+    font-size: 0.72rem;
+    font-weight: 600;
+    color: var(--color-text-secondary);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    margin-bottom: 2px;
+}
+
+.player-window__stats {
+    margin: 0;
+}
+
+.player-window__stats div {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 1px 0;
+    border-bottom: 1px solid var(--color-border);
+}
+
+.player-window__stats dt {
+    color: var(--color-text-secondary);
+}
+
+.player-window__stats dd {
+    margin: 0;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+
+/* Bullet bars: this match (bar) vs rest of season (tick), per 90 */
+.bullet-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.bullet {
+    display: grid;
+    grid-template-columns: 130px 1fr 92px;
+    align-items: center;
+    gap: 8px;
+}
+
+.bullet__label {
+    color: var(--color-text-secondary);
+    font-size: 0.75rem;
+}
+
+.bullet__track {
+    position: relative;
+    height: 12px;
+    background: var(--color-surface-alt);
+    border-radius: 2px;
+}
+
+.bullet__bar {
+    position: absolute;
+    top: 2px;
+    bottom: 2px;
+    border-radius: 1px;
+    opacity: 0.9;
+}
+
+.bullet__tick {
+    position: absolute;
+    top: -2px;
+    bottom: -2px;
+    width: 2px;
+    margin-left: -1px;
+    background: var(--color-text-primary);
+}
+
+.bullet__zero {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 1px;
+    background: var(--color-text-muted);
+}
+
+.bullet__values {
+    font-size: 0.75rem;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
+.bullet-list__key {
+    display: flex;
+    gap: 14px;
+    font-size: 0.72rem;
+    color: var(--color-text-secondary);
+    margin-top: 4px;
+}
+
+.bullet-list__key-bar {
+    display: inline-block;
+    width: 14px;
+    height: 8px;
+    margin-right: 4px;
+    vertical-align: 0;
+}
+
+.bullet-list__key-tick {
+    display: inline-block;
+    width: 2px;
+    height: 12px;
+    margin-right: 4px;
+    vertical-align: -2px;
+    background: var(--color-text-primary);
+}
+
+/* ---------- shots on goal (goal view) ---------- */
+/* Edge of the fixed view: shots that missed by more are pinned onto it. */
+.shot-map__edge {
+    fill: var(--color-surface-alt);
+    stroke: var(--color-text-muted);
+    stroke-width: 1;
+    stroke-dasharray: 4 3;
+}
+
+/* Posts and bar in secondary ink, so they read in light and dark mode. */
+.shot-map__frame path,
+.shot-map__frame line {
+    stroke: var(--color-text-secondary);
+}
+
+.shot-map__hit.is-clickable {
+    cursor: pointer;
+}
+
+.match-tooltip__block {
+    margin-top: 5px;
+    padding-top: 5px;
+    border-top: 1px solid rgba(255, 255, 255, 0.15);
+}

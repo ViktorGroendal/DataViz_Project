@@ -10,6 +10,7 @@ import { MatchWaffle } from "../visualizations/MatchWaffle";
 import { FormGrid } from "../visualizations/FormGrid";
 import { MatchAccessor } from "../../data/MatchAccessor";
 import type { Match } from "../../types/Match";
+import { MatchWindow } from "../visualizations/match/MatchWindow";
 
 const MIN_GAMEWEEK = 1;
 const MAX_GAMEWEEK = 38;
@@ -38,6 +39,17 @@ export function OverviewTab({ teamPositions }: OverviewTabProps) {
     //cell in the waffle and two cells in the form chart (one per club row),
     //so both views read this to ring every copy of it at once.
     const [hoveredMatch, setHoveredMatch] = useState<number | null>(null);
+
+    //The match whose pop-up window is open (click in the waffle or the form
+    //chart). Hover keeps showing the quick tooltip; click drills down.
+    const [openMatch, setOpenMatch] = useState<number | null>(null);
+
+    function openMatchWindow(matchIndex: number) {
+        //The pointer leaves the charts for the window, so drop their hover state.
+        setHoveredTeam(null);
+        setHoveredMatch(null);
+        setOpenMatch(matchIndex);
+    }
 
     const [gwRange, setGwRange] = useState<[number, number]>([
         MIN_GAMEWEEK,
@@ -126,6 +138,7 @@ export function OverviewTab({ teamPositions }: OverviewTabProps) {
                                 onHoverTeam={setHoveredTeam}
                                 hoveredMatch={hoveredMatch}
                                 onHoverMatch={setHoveredMatch}
+                                onOpenMatch={openMatchWindow}
                                 positions={teamPositions}
                                 gwRange={gwRange}
                             />
@@ -176,6 +189,7 @@ export function OverviewTab({ teamPositions }: OverviewTabProps) {
                                 hoveredTeam={hoveredTeam}
                                 hoveredMatch={hoveredMatch}
                                 onHoverMatch={setHoveredMatch}
+                                onOpenMatch={openMatchWindow}
                                 positions={teamPositions}
                                 gwRange={gwRange}
                             />
@@ -185,6 +199,18 @@ export function OverviewTab({ teamPositions }: OverviewTabProps) {
                     </div>
                 </div>
             </div>
+
+            {openMatch !== null && matchById(matches, openMatch) && (
+                <MatchWindow
+                    match={matchById(matches, openMatch)!}
+                    positions={teamPositions}
+                    onClose={() => setOpenMatch(null)}
+                />
+            )}
         </>
     );
+}
+
+function matchById(matches: Match[] | null, index: number): Match | undefined {
+    return matches?.find(match => match.index === index);
 }

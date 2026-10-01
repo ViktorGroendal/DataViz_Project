@@ -80,6 +80,9 @@ interface Props {
     //two cells here - the home club's row and the away club's row.
     hoveredMatch: number | null;
     onHoverMatch: (matchIndex: number | null) => void;
+    //Click on a match cell: open that match's pop-up window (the row label
+    //still selects the club).
+    onOpenMatch: (matchIndex: number) => void;
     //Per-gameweek league positions, for the tooltip's "going in -> after".
     positions: TeamPositionsMap;
     gwRange: [number, number];
@@ -131,6 +134,7 @@ export function FormGrid({
     onHoverTeam,
     hoveredMatch,
     onHoverMatch,
+    onOpenMatch,
     positions,
     gwRange,
 }: Props) {
@@ -344,7 +348,19 @@ export function FormGrid({
                                                     }
                                                 }}
                                                 onMouseMove={event => setPointer({ x: event.clientX, y: event.clientY })}
-                                                onClick={() => toggleTeam(club.teamCode)}
+                                                onClick={() => {
+                                                    //Double gameweek: the triangle under the
+                                                    //pointer (the hovered match).
+                                                    const target =
+                                                        entries.length === 1
+                                                            ? entries[0].match.index
+                                                            : entries.find(entry => entry.match.index === hoveredMatch)?.match.index;
+                                                    if (target !== undefined) {
+                                                        setHoveredCell(null);
+                                                        setPointer(null);
+                                                        onOpenMatch(target);
+                                                    }
+                                                }}
                                             >
                                                 {entries.length === 0 ? (
                                                     <rect

@@ -1,0 +1,243 @@
+/* Match pop-up window. Ink / surface tokens from styles/MainHub.css. */
+
+.match-window {
+    padding: 16px 24px 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    font-size: 0.85rem;
+    color: var(--color-text-primary);
+}
+
+.match-window__muted {
+    color: var(--color-text-secondary);
+    font-size: 0.78rem;
+}
+
+.match-window__center {
+    text-align: center;
+}
+
+/* Header: result first, then what it meant for the table */
+.match-window__header {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.match-window__meta {
+    text-align: center;
+    color: var(--color-text-secondary);
+    font-size: 0.78rem;
+}
+
+.match-window__scoreline,
+.match-window__standing {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    gap: 20px;
+}
+
+.match-window__team {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 1.15rem;
+    font-weight: 600;
+    min-width: 0;
+}
+
+.match-window__team--home {
+    justify-content: flex-end;
+    text-align: right;
+}
+
+.match-window__team img {
+    width: 40px;
+    height: 40px;
+    flex: none;
+}
+
+.match-window__team-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.match-window__score {
+    font-size: 2rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.02em;
+}
+
+.match-window__standing {
+    font-variant-numeric: tabular-nums;
+}
+
+.match-window__standing span:first-child {
+    text-align: right;
+}
+
+/* Sections */
+.match-window__section {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.match-window__section-head {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+}
+
+.match-window__section-title {
+    margin: 0;
+    font-size: 0.95rem;
+    font-weight: 600;
+}
+
+.match-window__legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 16px;
+    font-size: 0.75rem;
+    color: var(--color-text-secondary);
+    padding-left: 84px; /* lines up with the chart's plot area */
+}
+
+.match-window__key {
+    display: inline-block;
+    vertical-align: -1px;
+    margin-right: 4px;
+}
+
+.match-window__key--goal {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: var(--color-text-secondary);
+    border: 1.5px solid var(--color-text-primary);
+    box-sizing: border-box;
+}
+
+.match-window__key--red {
+    width: 7px;
+    height: 10px;
+    border-radius: 1px;
+    background: #d03b3b;
+}
+
+.match-window__note {
+    margin: 0;
+    padding-left: 84px;
+    font-size: 0.75rem;
+    color: var(--color-text-secondary);
+    font-style: italic;
+}
+
+/* Momentum chart */
+.momentum-chart {
+    width: 100%;
+    position: relative;
+}
+
+.momentum-chart__svg {
+    display: block;
+    color: var(--color-text-primary);
+}
+
+.momentum-chart__area {
+    opacity: 0.85;
+}
+
+.momentum-chart__zero {
+    stroke: var(--color-text-primary);
+    stroke-width: 1;
+}
+
+.momentum-chart__halftime {
+    stroke: var(--color-text-muted);
+    stroke-width: 1;
+    stroke-dasharray: 3 3;
+}
+
+.momentum-chart__tick {
+    font-size: 10px;
+    fill: var(--color-text-secondary);
+    font-variant-numeric: tabular-nums;
+}
+
+.momentum-chart__side {
+    font-size: 12px;
+    font-weight: 600;
+    fill: var(--color-text-primary);
+}
+
+.momentum-chart__goal-line {
+    stroke: var(--color-text-primary);
+    stroke-width: 1;
+    opacity: 0.55;
+}
+
+.momentum-chart__goal-dot {
+    stroke: var(--color-text-primary);
+    stroke-width: 1.5;
+}
+
+.momentum-chart__goal-label {
+    font-size: 11px;
+    fill: var(--color-text-primary);
+    font-variant-numeric: tabular-nums;
+}
+
+.momentum-chart__red-card {
+    fill: #d03b3b;
+    stroke: var(--color-surface);
+    stroke-width: 1;
+}
+
+.momentum-chart__guide {
+    stroke: var(--color-text-muted);
+    stroke-width: 1;
+    pointer-events: none;
+}
+
+.momentum-chart__empty {
+    color: var(--color-text-secondary);
+    font-size: 0.8rem;
+}
+
+.momentum-chart__tooltip {
+    position: fixed;
+    z-index: 60;
+    pointer-events: none;
+    background: #1f1f1f;
+    color: #fff;
+    border-radius: 6px;
+    padding: 8px 10px;
+    font-size: 12px;
+    line-height: 1.4;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+    max-width: 280px;
+}
+
+.momentum-chart__tooltip-meta {
+    color: #c3c2b7;
+    font-size: 11px;
+}
+
+.momentum-chart__tooltip-title {
+    font-weight: 600;
+}
+
+.momentum-chart__tooltip-line {
+    color: #e6e5df;
+    font-size: 11px;
+}
+
+.match-window__standing span:nth-child(2) {
+    text-align: center;
+}

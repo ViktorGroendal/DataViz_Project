@@ -1,0 +1,222 @@
+import * as d3 from "d3";
+import { useEffect, useState } from "react";
+import type { Match } from "../../../types/Match";
+import type { MatchDetail } from "../../../types/MatchDetail";
+import type { TeamPositionsMap } from "../../../types/TeamPosition";
+import type { ClubColourMap } from "../../../types/ClubColours";
+import { MatchDetailAccessor } from "../../../data/MatchDetailAccessor";
+import { ClubColourAccessor } from "../../../data/ClubColourAccessor";
+import { PopupWindow } from "../shared/PopupWindow";
+import { formatStanding, matchStanding, standingCaption } from "../shared/matchStanding";
+import { matchSideColours } from "../shared/matchColours";
+import { usePrefersDark } from "../shared/usePrefersDark";
+import { MomentumChart } from "./MomentumChart";
+import { ShotsSection } from "./ShotsSection";
+import { LineupPitches, type LineupMode } from "./LineupPitches";
+import { PlayerWindow } from "./PlayerWindow";
+import "./MatchWindow.css";
+import "./MatchParts.css";
+
+//The "zoom" level of the drill-down: Overview -> MATCH -> player.
+//
+//Opens as a pop-up window over the Overview when a match is clicked in the
+//waffle or the form chart (hover there still shows the quick tooltip).
+//Like the Overview, it starts with an overview of its own - who won, what
+//it meant for the table, and how the match unfolded (momentum with goals) -
+//then more detail further down: both teams' shot maps and lineups.
+//
+//Players are linked across the whole window (brushing & linking at the
+//match level): hovering a player - on a lineup pitch, a shot or a goal
+//marker - highlights all of their involvements in every section, and
+//clicking opens their profile in a window inside this one.
+
+const formatKickoff = d3.timeFormat("%A %-d %B %Y, %H:%M");
+
+//Window surface colours from styles/MainHub.css (for the contrast check).
+const SURFACE_LIGHT = "#fcfcfb";
+const SURFACE_DARK = "#1a1a19";
+
+let clubColoursPromise: Promise<ClubColourMap> | null = null;
+
+interface Props {
+    match: Match;
+    positions: TeamPositionsMap;
+    onClose: () => void;
+}
+
+export function MatchWindow({ match, positions, onClose }: Props) {
+    const [detail, setDetail] = useState<{ index: number; data: MatchDetail } | null>(null);
+    const [clubColours, setClubColours] = useState<ClubColourMap | null>(null);
+    const [highlightedPlayerId, setHighlightedPlayerId] = useState<string | null>(null);
+    const [selectedPlayerId, setSelectedPlayerId] = useState<string | null>(null);
+    const [lineupMode, setLineupMode] = useState<LineupMode>("formation");
+
+    function openPlayer(playerId: string) {
+        setHighlightedPlayerId(null);
+        setSelectedPlayerId(playerId);
+    }
+    const prefersDark = usePrefersDark();
+
+    useEffect(() => {
+        let cancelled = false;
+        new MatchDetailAccessor().getMatchDetail(match.index).then(data => {
+            if (!cancelled) {
+                setDetail({ index: match.index, data });
+            }
+        });
+        return () => {
+            cancelled = true;
+        };
+    }, [match.index]);
+
+    useEffect(() => {
+        let cancelled = false;
+        clubColoursPromise ??= new ClubColourAccessor().getPositionsMap();
+        clubColoursPromise.then(map => {
+            if (!cancelled) {
+                setClubColours(map);
+            }
+        });
+        return () => {
+            cancelled = true;
+        };
+    }, []);
+
+    const { home, away } = match;
+    const standing = matchStanding(match, positions);
+    const title = `${home.shortName} ${home.score}–${away.score} ${away.shortName}`;
+
+    const palette = (code: string) => {
+        const club = clubColours?.get(code);
+        const fallback = positions.get(code)?.primaryColour ?? "#8a8a8a";
+        return { primary: club?.primaryColour ?? fallback, secondary: club?.secondaryColour || undefined };
+    };
+    const colours = matchSideColours(palette(home.teamCode), palette(away.teamCode), prefersDark ? SURFACE_DARK : SURFACE_LIGHT);
+
+    const data = detail?.index === match.index ? detail.data : null;
+    const goalsInData = data?.incidents.filter(incident => incident.type === "goal").length ?? 0;
+    const goalsInScore = home.score + away.score;
+    const selectedPlayer = data?.players.find(player => player.playerId === selectedPlayerId) ?? null;
+
+    return (
+        <PopupWindow crumbs={[{ label: "Overview", onSelect: onClose }, { label: title }]} label={`Match: ${title}`} onClose={onClose}>
+            <div className="match-window">
+                <header className="match-window__header">
+                    <div className="match-window__meta">
+                        Gameweek {match.gameweek} · {formatKickoff(match.kickoff)}
+                    </div>
+                    <div className="match-window__scoreline">
+                        <span className="match-window__team match-window__team--home">
+                            <span className="match-window__team-name">{home.teamName}</span>
+                            <img src={`/svg-logos/clubs/${home.teamName}.svg`} alt="" />
+                        </span>
+                        <span className="match-window__score">
+                            {home.score} – {away.score}
+                        </span>
+                        <span className="match-window__team match-window__team--away">
+                            <img src={`/svg-logos/clubs/${away.teamName}.svg`} alt="" />
+                            <span className="match-window__team-name">{away.teamName}</span>
+                        </span>
+                    </div>
+                    <div className="match-window__standing">
+                        <span>{formatStanding(standing.home)}</span>
+                        <span className="match-window__muted">position</span>
+                        <span>{formatStanding(standing.away)}</span>
+                    </div>
+                    <div className="match-window__muted match-window__center">{standingCaption(match.gameweek)}</div>
+                </header>
+
+                <section className="match-window__section">
+                    <div className="match-window__section-head">
+                        <h3 className="match-window__section-title">Momentum</h3>
+                        <span className="match-window__muted">which side was on top, minute by minute</span>
+                    </div>
+                    {data ? (
+                        <>
+                            <MomentumChart
+                                momentum={data.momentum}
+                                incidents={data.incidents}
+                                home={{ shortName: home.shortName, teamName: home.teamName, colour: colours.home }}
+                                away={{ shortName: away.shortName, teamName: away.teamName, colour: colours.away }}
+                                highlightedPlayerId={highlightedPlayerId}
+                                onHoverPlayer={setHighlightedPlayerId}
+                                onSelectPlayer={openPlayer}
+                            />
+                            <div className="match-window__legend">
+                                <span>
+                                    <i className="match-window__key match-window__key--goal" /> Goal (scorer, minute, score after)
+                                </span>
+                                <span>
+                                    <i className="match-window__key match-window__key--red" /> Red card
+                                </span>
+                            </div>
+                            {goalsInData !== goalsInScore && (
+                                <p className="match-window__note">
+                                    The event data for this match lists {goalsInData} goal{goalsInData === 1 ? "" : "s"}, while the
+                                    final score has {goalsInScore}; the markers show what the event data contains.
+                                </p>
+                            )}
+                        </>
+                    ) : (
+                        <p className="match-window__muted">Loading match data…</p>
+                    )}
+                </section>
+
+                {data && (
+                    <>
+                        <section className="match-window__section">
+                            <div className="match-window__section-head">
+                                <h3 className="match-window__section-title">Shots</h3>
+                                <span className="match-window__muted">where each shot crossed the goal line, seen from the shooter · shots further off sit on the dashed edge</span>
+                            </div>
+                            <ShotsSection
+                                shots={data.shots}
+                                home={{ side: "home", shortName: home.shortName, teamName: home.teamName }}
+                                away={{ side: "away", shortName: away.shortName, teamName: away.teamName }}
+                                highlightedPlayerId={highlightedPlayerId}
+                                onHoverPlayer={setHighlightedPlayerId}
+                                onSelectPlayer={openPlayer}
+                            />
+                        </section>
+
+                        <section className="match-window__section">
+                            <div className="match-window__section-head">
+                                <h3 className="match-window__section-title">Lineups</h3>
+                                <span className="match-window__muted">
+                                    {lineupMode === "formation" ? "starting XI in its formation" : "average position of everyone who played"}
+                                </span>
+                            </div>
+                            <LineupPitches
+                                players={data.players}
+                                incidents={data.incidents}
+                                home={{ side: "home", shortName: home.shortName, teamName: home.teamName, colour: colours.home }}
+                                away={{ side: "away", shortName: away.shortName, teamName: away.teamName, colour: colours.away }}
+                                mode={lineupMode}
+                                onModeChange={setLineupMode}
+                                highlightedPlayerId={highlightedPlayerId}
+                                onHoverPlayer={setHighlightedPlayerId}
+                                onSelectPlayer={openPlayer}
+                            />
+                        </section>
+                    </>
+                )}
+            </div>
+
+            {data && selectedPlayer && (
+                <PlayerWindow
+                    player={selectedPlayer}
+                    match={match}
+                    teamName={selectedPlayer.teamSide === "home" ? home.teamName : away.teamName}
+                    colour={selectedPlayer.teamSide === "home" ? colours.home : colours.away}
+                    incidents={data.incidents}
+                    shots={data.shots}
+                    parentCrumbs={[
+                        { label: "Overview", onSelect: onClose },
+                        { label: title, onSelect: () => setSelectedPlayerId(null) },
+                    ]}
+                    onClose={() => setSelectedPlayerId(null)}
+                />
+            )}
+        </PopupWindow>
+    );
+}
