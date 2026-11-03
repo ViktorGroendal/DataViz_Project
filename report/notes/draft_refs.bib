@@ -2,65 +2,68 @@
 % `shorthand` makes the slides print as [L1], [L4], [TA5] etc.
 
 % ---------------- Readings ----------------
+% Rule we follow: a reading is cited as a book ONLY when the lecture slides show
+% which book it is (the cover on a "Weekly reading" slide), and then ONLY with
+% what is visible on that slide. Nothing has been looked up online, and nothing
+% is taken from the PDFs for these entries (so no year, ISBN, DOI or URL).
+% If neither the slides nor the excerpt names the book, we cite the excerpt as
+% the course reading for that week.
 
-% Readings week 1 (Ch. 1), week 2 (Sec. 3.1), week 4 (Ch. 4), week 5 (Ch. 2),
-% week 8 (Sec. 3.2), week 9 (Sec. 3.3), week 10 (Sec. 3.4) and
-% week 11 (Sec. 3.5) are all parts of this book.
+% Readings week 1 (Ch. 1), 2 (Sec. 3.1), 4 (Ch. 4), 5 (Ch. 2), 8 (Sec. 3.2),
+% 9 (Sec. 3.3), 10 (Sec. 3.4) and 11 (Sec. 3.5). Every excerpt has the running
+% header "Interactive Visual Data Analysis"; the cover (title, authors,
+% AK Peters Visualization Series, CRC Press) is on the weekly-reading slide of
+% Lecture 4. Fields below = exactly what that cover shows.
 @book{tominski2020interactive,
   author    = {Christian Tominski and Heidrun Schumann},
   title     = {Interactive Visual Data Analysis},
-  year      = {2020},
   series    = {AK Peters Visualization Series},
   publisher = {CRC Press},
-  isbn      = {9781498753982},
-  doi       = {10.1201/9781315152707},
-  url       = {https://ivda-book.de},
+  note      = {Excerpts provided as course readings, weeks 1, 2, 4, 5 and 8--11}
 }
 
-% Reading week 3 (chart type gallery, Ch. 6, CHRTS categories).
-% IN DOUBT: author/title are not printed in the excerpt. The CHRTS gallery,
-% the figure numbering (6.x) and "Chapter 1 in the first edition of this book"
-% point to Kirk's handbook, 2nd edition -- confirm on the course page.
+% Reading week 3 (chart type gallery, Ch. 6). The cover (2nd edition, title,
+% Andy Kirk) is on the "Weekly reading for next week" slide of Lecture 2,
+% next to pages from this excerpt. Fields below = exactly what that cover shows
+% (it has only a logo, no publisher name in text, so no publisher).
 @book{kirk2019,
   author    = {Andy Kirk},
   title     = {Data Visualisation: A Handbook for Data Driven Design},
   edition   = {2},
-  publisher = {SAGE},
-  year      = {2019}
+  note      = {Excerpt (Ch.~6) provided as course reading, week 3}
 }
 
-% Reading week 6 (Ch. 3, Preparing Data Tables) -- title, authors, edition
-% and publisher are printed in the PDF.
+% Reading week 6 (Ch. 3, Preparing Data Tables). Cover on the weekly-reading
+% slide of Lecture 5. Fields below = exactly what that cover shows
+% ("Second Edition", title, subtitle, both authors, "WILEY").
 @book{myatt2014,
   author    = {Glenn J. Myatt and Wayne P. Johnson},
   title     = {Making Sense of Data I: A Practical Guide to Exploratory Data Analysis and Data Mining},
   edition   = {2},
-  publisher = {John Wiley \& Sons},
-  year      = {2014}
+  publisher = {Wiley},
+  note      = {Excerpt (Ch.~3) provided as course reading, week 6}
 }
 
-% Reading week 12 -- details printed on the first page of the PDF.
-@incollection{marriott2018,
-  author    = {Kim Marriott and Jian Chen and Marcel Hlawatsch and Takayuki Itoh and Miguel A. Nacenta and Guido Reina and Wolfgang Stuerzlinger},
-  title     = {Immersive Analytics: Time to Reconsider the Value of 3D for Information Visualisation},
-  booktitle = {Immersive Analytics},
-  editor    = {Kim Marriott and others},
-  series    = {Lecture Notes in Computer Science},
-  volume    = {11190},
-  pages     = {25--55},
-  publisher = {Springer},
-  year      = {2018},
-  doi       = {10.1007/978-3-030-01388-2_2}
+% Reading week 12. No slide shows the book this chapter comes from (its DOI
+% does not appear on any of our slides), so we cite the excerpt itself as the
+% week 12 reading (prints as [R12]). Title and authors are the ones printed at
+% the top of the excerpt.
+@misc{reading12,
+  author       = {Kim Marriott and Jian Chen and Marcel Hlawatsch and Takayuki Itoh and Miguel A. Nacenta and Guido Reina and Wolfgang Stuerzlinger},
+  title        = {Immersive Analytics: Time to Reconsider the Value of 3D for Information Visualisation},
+  howpublished = {Course reading for week 12, Data Visualization, Aarhus University},
+  shorthand    = {R12}
 }
 
-% Reading week 13 (Ch. 1-2). The PDF names the VisMaster consortium and the
-% chapter authors (Keim, Kohlhammer, ...) but not the book title -- this is
-% our identification; confirm on the course page.
-@book{keim2010,
-  editor    = {Daniel Keim and J{\"o}rn Kohlhammer and Geoffrey Ellis and Florian Mansmann},
-  title     = {Mastering the Information Age: Solving Problems with Visual Analytics},
-  publisher = {Eurographics Association},
-  year      = {2010}
+% Reading week 13 (Ch. 1 Introduction, Ch. 2 Visual Analytics). The excerpt
+% only says it comes from a book by the partners of the VisMaster Coordinated
+% Action; it does not print the book's title, and none of our slides show it.
+% So we cite the excerpt itself as the week 13 reading (prints as [R13]).
+@misc{reading13,
+  title        = {Introduction; Visual Analytics (Chapters 1--2)},
+  howpublished = {Course reading for week 13, Data Visualization, Aarhus University},
+  note         = {Excerpt from a book by the partners of the VisMaster Coordinated Action},
+  shorthand    = {R13}
 }
 
 % ---------------- Slides (Hans-Joerg Schulz, Data Visualization, Fall 2026) ----------------
