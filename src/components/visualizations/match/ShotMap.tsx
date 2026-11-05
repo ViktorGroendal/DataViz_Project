@@ -1,3 +1,4 @@
+import { benchHandlers } from "../shared/benchGesture";
 import { useState } from "react";
 import type { MatchShot, ShotResult } from "../../../types/MatchDetail";
 import { GOAL_HEIGHT_M, GOAL_WIDTH_M, goalYToMetres, goalZToMetres } from "../shared/goalDimensions";
@@ -102,10 +103,12 @@ interface Props {
     highlightedPlayerId: string | null;
     onHoverPlayer?: (playerId: string | null) => void;
     onSelectPlayer?: (playerId: string) => void;
+    //Cmd/Ctrl-click: put the shooter's performance on the bench.
+    onBenchPlayer?: (playerId: string) => void;
     markHeight?: number;
 }
 
-export function ShotMap({ shots, width, highlightedPlayerId, onHoverPlayer, onSelectPlayer, markHeight = 11 }: Props) {
+export function ShotMap({ shots, width, highlightedPlayerId, onHoverPlayer, onSelectPlayer, onBenchPlayer, markHeight = 11 }: Props) {
     const [hovered, setHovered] = useState<{
         cluster: ProximityCluster<PlacedShot>;
         clientX: number;
@@ -189,13 +192,21 @@ export function ShotMap({ shots, width, highlightedPlayerId, onHoverPlayer, onSe
 
                 <g
                     className={onSelectPlayer ? "shot-map__hit is-clickable" : "shot-map__hit"}
-                    onClick={() => {
-                        const playerId = hovered ? playerOf(hovered.cluster) : null;
-                        if (playerId && onSelectPlayer) {
-                            setHovered(null);
-                            onSelectPlayer(playerId);
+                    {...benchHandlers(
+                        () => {
+                            const playerId = hovered ? playerOf(hovered.cluster) : null;
+                            if (playerId && onSelectPlayer) {
+                                setHovered(null);
+                                onSelectPlayer(playerId);
+                            }
+                        },
+                        () => {
+                            const playerId = hovered ? playerOf(hovered.cluster) : null;
+                            if (playerId) {
+                                onBenchPlayer?.(playerId);
+                            }
                         }
-                    }}
+                    )}
                 >
                     <VoronoiHoverOverlay
                         points={clusters.map(cluster => ({ x: cluster.x, y: cluster.y, data: cluster }))}

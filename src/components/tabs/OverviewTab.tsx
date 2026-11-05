@@ -12,6 +12,8 @@ import { MatchAccessor } from "../../data/MatchAccessor";
 import type { Match } from "../../types/Match";
 import { MatchWindow } from "../visualizations/match/MatchWindow";
 import { FilterPanel } from "../visualizations/FilterPanel";
+import { BenchPanel } from "../visualizations/BenchPanel";
+import { EMPTY_BENCH, hasMatch, hasPerformance, loadBench, storeBench, toggleMatch, togglePerformance, type Bench } from "../../data/bench";
 import { MatchDetailAccessor } from "../../data/MatchDetailAccessor";
 import { buildFilterData, evaluateFilters, type FilterData, type FilterRow } from "../../data/matchFilters";
 
@@ -46,13 +48,34 @@ export function OverviewTab({ teamPositions }: OverviewTabProps) {
     //The match whose pop-up window is open (click in the waffle or the form
     //chart). Hover keeps showing the quick tooltip; click drills down.
     const [openMatch, setOpenMatch] = useState<number | null>(null);
+    //Player window to open inside the match window (from the bench).
+    const [openPlayerId, setOpenPlayerId] = useState<string | null>(null);
 
     function openMatchWindow(matchIndex: number) {
         //The pointer leaves the charts for the window, so drop their hover state.
         setHoveredTeam(null);
         setHoveredMatch(null);
+        setOpenPlayerId(null);
         setOpenMatch(matchIndex);
     }
+
+    function openPerformanceWindow(matchIndex: number, playerId: string) {
+        setHoveredTeam(null);
+        setHoveredMatch(null);
+        setOpenPlayerId(playerId);
+        setOpenMatch(matchIndex);
+    }
+
+    //The bench: matches / performances put aside while exploring. Ids only,
+    //kept in localStorage so it survives a reload.
+    const [bench, setBench] = useState<Bench>(loadBench);
+    useEffect(() => {
+        storeBench(bench);
+    }, [bench]);
+    const benchedMatches = useMemo(() => new Set(bench.matches), [bench]);
+    const toggleBenchMatch = (matchIndex: number) => setBench(current => toggleMatch(current, matchIndex));
+    const toggleBenchPerformance = (matchIndex: number, playerId: string) =>
+        setBench(current => togglePerformance(current, matchIndex, playerId));
 
     const [gwRange, setGwRange] = useState<[number, number]>([
         MIN_GAMEWEEK,
@@ -172,6 +195,8 @@ export function OverviewTab({ teamPositions }: OverviewTabProps) {
                                 positions={teamPositions}
                                 gwRange={gwRange}
                                 filter={filterResult}
+                                benchedMatches={benchedMatches}
+                                onToggleBench={toggleBenchMatch}
                             />
                         ) : (
                             <p>Loading matches…</p>
@@ -211,13 +236,19 @@ export function OverviewTab({ teamPositions }: OverviewTabProps) {
                                 <p>Loading standings…</p>
                             )}
                         </div>
-                        <div className="overview-tab__panel" style={{flex: 1, flexDirection: 'column', display: 'flex'}}>
-                            <div style={{display: 'flex', flex: 1}}>
-                                <p>Free slot (the waffle chart moved to the bottom panel)</p>
-                            </div>
-                            <div style={{display: 'flex', flex: 1, backgroundColor: '#202929'}}>
-                                <p>Here is a thing</p>
-                            </div>
+                        <div className="overview-tab__panel overview-tab__panel--top" style={{flex: 1}}>
+                            <BenchPanel
+                                bench={bench}
+                                matches={matches ?? []}
+                                data={filterData}
+                                hoveredMatch={hoveredMatch}
+                                onHoverMatch={setHoveredMatch}
+                                onOpenMatch={openMatchWindow}
+                                onOpenPerformance={openPerformanceWindow}
+                                onRemoveMatch={toggleBenchMatch}
+                                onRemovePerformance={toggleBenchPerformance}
+                                onClear={() => setBench(EMPTY_BENCH)}
+                            />
                         </div>
                     </div>
                     <div className="overview-tab__panel" style={{flex: 1}}>
@@ -233,6 +264,8 @@ export function OverviewTab({ teamPositions }: OverviewTabProps) {
                                 positions={teamPositions}
                                 gwRange={gwRange}
                                 filter={filterResult}
+                                benchedMatches={benchedMatches}
+                                onToggleBench={toggleBenchMatch}
                             />
                         ) : (
                             <p>Loading matches…</p>
@@ -243,10 +276,16 @@ export function OverviewTab({ teamPositions }: OverviewTabProps) {
 
             {openMatch !== null && matchById(matches, openMatch) && (
                 <MatchWindow
+                    key={`${openMatch}-${openPlayerId ?? ""}`}
                     match={matchById(matches, openMatch)!}
                     positions={teamPositions}
                     filter={filterResult}
                     onClose={() => setOpenMatch(null)}
+                    initialPlayerId={openPlayerId}
+                    benched={hasMatch(bench, openMatch)}
+                    onToggleBench={() => toggleBenchMatch(openMatch)}
+                    isPlayerBenched={playerId => hasPerformance(bench, openMatch, playerId)}
+                    onTogglePlayerBench={playerId => toggleBenchPerformance(openMatch, playerId)}
                 />
             )}
         </>

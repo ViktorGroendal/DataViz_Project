@@ -134,3 +134,28 @@
         animation: none;
     }
 }
+
+.popup-window__actions {
+    margin-left: auto;
+    display: flex;
+    gap: 8px;
+    align-items: center;
+}
+
+/* "Put on bench" / "On the bench" in a window's title bar. */
+.popup-window__bench-button {
+    font: inherit;
+    font-size: 12px;
+    color: var(--color-text-primary, #0b0b0b);
+    background: var(--color-surface, #fcfcfb);
+    border: 1px solid var(--color-text-primary, #0b0b0b);
+    border-radius: 4px;
+    padding: 3px 10px;
+    cursor: pointer;
+}
+
+.popup-window__bench-button[aria-pressed="true"] {
+    background: var(--color-text-primary, #0b0b0b);
+    color: var(--color-surface, #fcfcfb);
+    font-weight: 600;
+}

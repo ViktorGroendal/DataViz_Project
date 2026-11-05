@@ -1,3 +1,4 @@
+import { benchHandlers } from "../shared/benchGesture";
 import * as d3 from "d3";
 import { useState } from "react";
 import type { MatchIncident, MomentumPoint } from "../../../types/MatchDetail";
@@ -34,6 +35,8 @@ interface Props {
     highlightedPlayerId?: string | null;
     onHoverPlayer?: (playerId: string | null) => void;
     onSelectPlayer?: (playerId: string) => void;
+    //Cmd/Ctrl-click a goal: put the scorer's performance on the bench.
+    onBenchPlayer?: (playerId: string) => void;
 }
 
 function involvementLabel(incident: MatchIncident, playerId: string): string {
@@ -111,6 +114,7 @@ export function MomentumChart({
     highlightedPlayerId = null,
     onHoverPlayer,
     onSelectPlayer,
+    onBenchPlayer,
 }: Props) {
     const [ref, { width }] = useElementSize<HTMLDivElement>();
     const [hover, setHover] = useState<{ minute: number; clientX: number; clientY: number } | null>(null);
@@ -232,7 +236,10 @@ export function MomentumChart({
                                     opacity={faded ? 0.2 : 1}
                                     onMouseEnter={() => goal.playerId && onHoverPlayer?.(goal.playerId)}
                                     onMouseLeave={() => onHoverPlayer?.(null)}
-                                    onClick={() => goal.playerId && onSelectPlayer?.(goal.playerId)}
+                                    {...benchHandlers(
+                                        () => goal.playerId && onSelectPlayer?.(goal.playerId),
+                                        () => goal.playerId && onBenchPlayer?.(goal.playerId)
+                                    )}
                                 >
                                     <line x1={gx} x2={gx} y1={y(0)} y2={edge} className="momentum-chart__goal-line" />
                                     <circle cx={gx} cy={edge} r={5} fill={colour} className="momentum-chart__goal-dot" />

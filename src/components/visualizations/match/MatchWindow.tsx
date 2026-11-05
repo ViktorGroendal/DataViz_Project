@@ -1,3 +1,4 @@
+import { benchHandlers } from "../shared/benchGesture";
 import * as d3 from "d3";
 import { useEffect, useState } from "react";
 import type { Match } from "../../../types/Match";
@@ -48,13 +49,30 @@ interface Props {
     //the window, click = open the player).
     filter?: FilterResult | null;
     onClose: () => void;
+    //Open straight on this player's window (e.g. from the bench).
+    initialPlayerId?: string | null;
+    //The bench: this match, and the performances in it.
+    benched?: boolean;
+    onToggleBench?: () => void;
+    isPlayerBenched?: (playerId: string) => boolean;
+    onTogglePlayerBench?: (playerId: string) => void;
 }
 
-export function MatchWindow({ match, positions, filter = null, onClose }: Props) {
+export function MatchWindow({
+    match,
+    positions,
+    filter = null,
+    onClose,
+    initialPlayerId = null,
+    benched = false,
+    onToggleBench,
+    isPlayerBenched,
+    onTogglePlayerBench,
+}: Props) {
     const [detail, setDetail] = useState<{ index: number; data: MatchDetail } | null>(null);
     const [clubColours, setClubColours] = useState<ClubColourMap | null>(null);
     const [highlightedPlayerId, setHighlightedPlayerId] = useState<string | null>(null);
-    const [selectedPlayerId, setSelectedPlayerId] = useState<string | null>(null);
+    const [selectedPlayerId, setSelectedPlayerId] = useState<string | null>(initialPlayerId);
     const [lineupMode, setLineupMode] = useState<LineupMode>("formation");
 
     function openPlayer(playerId: string) {
@@ -105,7 +123,24 @@ export function MatchWindow({ match, positions, filter = null, onClose }: Props)
     const selectedPlayer = data?.players.find(player => player.playerId === selectedPlayerId) ?? null;
 
     return (
-        <PopupWindow crumbs={[{ label: "Overview", onSelect: onClose }, { label: title }]} label={`Match: ${title}`} onClose={onClose}>
+        <PopupWindow
+            crumbs={[{ label: "Overview", onSelect: onClose }, { label: title }]}
+            label={`Match: ${title}`}
+            onClose={onClose}
+            actions={
+                onToggleBench && (
+                    <button
+                        type="button"
+                        className="popup-window__bench-button"
+                        aria-pressed={benched}
+                        onClick={onToggleBench}
+                        title="Keep this match on the bench (or Cmd/Ctrl-click it in the form chart / waffle)"
+                    >
+                        {benched ? "On the bench ✓" : "Put on bench"}
+                    </button>
+                )
+            }
+        >
             <div className="match-window">
                 <header className="match-window__header">
                     <div className="match-window__meta">
@@ -144,7 +179,10 @@ export function MatchWindow({ match, positions, filter = null, onClose }: Props)
                                             className="match-window__filter-player"
                                             onMouseEnter={() => setHighlightedPlayerId(performance.player.playerId)}
                                             onMouseLeave={() => setHighlightedPlayerId(null)}
-                                            onClick={() => openPlayer(performance.player.playerId)}
+                                            {...benchHandlers(
+                                                () => openPlayer(performance.player.playerId),
+                                                () => onTogglePlayerBench?.(performance.player.playerId)
+                                            )}
                                         >
                                             {performance.player.name}
                                             {performance.player.rating !== null && ` · ${performance.player.rating.toFixed(1)}`}
@@ -173,6 +211,7 @@ export function MatchWindow({ match, positions, filter = null, onClose }: Props)
                                 highlightedPlayerId={highlightedPlayerId}
                                 onHoverPlayer={setHighlightedPlayerId}
                                 onSelectPlayer={openPlayer}
+                                onBenchPlayer={onTogglePlayerBench}
                             />
                             <div className="match-window__legend">
                                 <span>
@@ -208,6 +247,7 @@ export function MatchWindow({ match, positions, filter = null, onClose }: Props)
                                 highlightedPlayerId={highlightedPlayerId}
                                 onHoverPlayer={setHighlightedPlayerId}
                                 onSelectPlayer={openPlayer}
+                                onBenchPlayer={onTogglePlayerBench}
                             />
                         </section>
 
@@ -228,6 +268,7 @@ export function MatchWindow({ match, positions, filter = null, onClose }: Props)
                                 highlightedPlayerId={highlightedPlayerId}
                                 onHoverPlayer={setHighlightedPlayerId}
                                 onSelectPlayer={openPlayer}
+                                onBenchPlayer={onTogglePlayerBench}
                             />
                         </section>
                     </>
@@ -247,6 +288,8 @@ export function MatchWindow({ match, positions, filter = null, onClose }: Props)
                         { label: title, onSelect: () => setSelectedPlayerId(null) },
                     ]}
                     onClose={() => setSelectedPlayerId(null)}
+                    benched={isPlayerBenched?.(selectedPlayer.playerId) ?? false}
+                    onToggleBench={onTogglePlayerBench && (() => onTogglePlayerBench(selectedPlayer.playerId))}
                 />
             )}
         </PopupWindow>

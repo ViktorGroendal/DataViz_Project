@@ -8,6 +8,7 @@ import { GW_GUTTER_LEFT, GW_MAX, GW_MIN, gameweekLayout } from "./shared/gamewee
 import type { TeamPositionsMap } from "../../types/TeamPosition";
 import { formatStanding, matchStanding, standingCaption } from "./shared/matchStanding";
 import type { FilterResult } from "../../data/matchFilters";
+import { benchHandlers } from "./shared/benchGesture";
 import "./FormGrid.css";
 
 //Form chart: one row per club, one column per gameweek, each cell the
@@ -102,6 +103,10 @@ interface Props {
     gwRange: [number, number];
     //Result of the Overview filters; null / inactive = draw as usual.
     filter?: FilterResult | null;
+    //The bench (OverviewTab): benched matches get a folded corner, and
+    //Cmd/Ctrl-click on a cell puts its match on / takes it off the bench.
+    benchedMatches?: Set<number>;
+    onToggleBench?: (matchIndex: number) => void;
 }
 
 //Shrunk cell: side of the small square, as a share of the cell.
@@ -157,6 +162,8 @@ export function FormGrid({
     positions,
     gwRange,
     filter = null,
+    benchedMatches,
+    onToggleBench,
 }: Props) {
     const filterOn = filter?.active === true;
     const passes = (matchIndex: number, teamCode: TeamCode) =>
@@ -247,6 +254,13 @@ export function FormGrid({
         return 1;
     }
 
+    //Double gameweek: the triangle under the pointer (the hovered match).
+    function clickTarget(entries: FormEntry[]): number | undefined {
+        return entries.length === 1
+            ? entries[0].match.index
+            : entries.find(entry => entry.match.index === hoveredMatch)?.match.index;
+    }
+
     const tooltipEntries = hoveredCell
         ? form.get(hoveredCell.teamCode)?.get(hoveredCell.gameweek) ?? []
         : [];
@@ -275,6 +289,9 @@ export function FormGrid({
                 <span><i className="form-grid__swatch form-grid__swatch--L" />Loss</span>
                 <span><i className="form-grid__swatch form-grid__swatch--blank" />No match</span>
                 <span><i className="form-grid__swatch form-grid__swatch--double" />Two matches</span>
+                {benchedMatches && benchedMatches.size > 0 && (
+                    <span><i className="form-grid__swatch form-grid__swatch--bench" />On the bench</span>
+                )}
                 {filterOn && (
                     <>
                         <span><i className="form-grid__swatch form-grid__swatch--D" />Passes the filter</span>
@@ -378,19 +395,22 @@ export function FormGrid({
                                                     }
                                                 }}
                                                 onMouseMove={event => setPointer({ x: event.clientX, y: event.clientY })}
-                                                onClick={() => {
-                                                    //Double gameweek: the triangle under the
-                                                    //pointer (the hovered match).
-                                                    const target =
-                                                        entries.length === 1
-                                                            ? entries[0].match.index
-                                                            : entries.find(entry => entry.match.index === hoveredMatch)?.match.index;
-                                                    if (target !== undefined) {
-                                                        setHoveredCell(null);
-                                                        setPointer(null);
-                                                        onOpenMatch(target);
+                                                {...benchHandlers(
+                                                    () => {
+                                                        const target = clickTarget(entries);
+                                                        if (target !== undefined) {
+                                                            setHoveredCell(null);
+                                                            setPointer(null);
+                                                            onOpenMatch(target);
+                                                        }
+                                                    },
+                                                    () => {
+                                                        const target = clickTarget(entries);
+                                                        if (target !== undefined) {
+                                                            onToggleBench?.(target);
+                                                        }
                                                     }
-                                                }}
+                                                )}
                                             >
                                                 {entries.length === 0 ? (
                                                     <rect
@@ -518,6 +538,32 @@ export function FormGrid({
                                         />
                                     );
                                 })}
+                            </g>
+                        )}
+
+                        {/* Benched matches: a folded corner on both clubs'
+                            cells, on top of every row (outside the rows'
+                            opacity) so it stays findable. Shape, not colour. */}
+                        {benchedMatches && benchedMatches.size > 0 && (
+                            <g pointerEvents="none">
+                                {rows.map((club, index) =>
+                                    d3.range(MIN_GAMEWEEK, MAX_GAMEWEEK + 1).map(gameweek => {
+                                        const entries = form.get(club.teamCode)?.get(gameweek) ?? [];
+                                        if (!entries.some(entry => benchedMatches.has(entry.match.index))) {
+                                            return null;
+                                        }
+                                        const corner = Math.max(4, Math.min(7, cellHeight * 0.5));
+                                        const x = xOf(gameweek) + cellWidth;
+                                        const y = yOf(index);
+                                        return (
+                                            <path
+                                                key={`${club.teamCode}-${gameweek}`}
+                                                className="form-grid__bench-mark"
+                                                d={`M${x - corner},${y} H${x} V${y + corner} Z`}
+                                            />
+                                        );
+                                    })
+                                )}
                             </g>
                         )}
 

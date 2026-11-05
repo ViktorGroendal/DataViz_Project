@@ -5,6 +5,7 @@ import type { TeamCode } from "../../types/Team";
 import type { TeamPositionsMap } from "../../types/TeamPosition";
 import { formatStanding, matchStanding, standingCaption } from "./shared/matchStanding";
 import type { FilterResult } from "../../data/matchFilters";
+import { benchHandlers } from "./shared/benchGesture";
 import "./MatchWaffle.css";
 
 //Laid out horizontally so time reads left to right (Aug -> May), like the
@@ -53,6 +54,9 @@ interface Props {
     gwRange: [number, number];
     //Result of the Overview filters; null / inactive = draw as usual.
     filter?: FilterResult | null;
+    //The bench: benched matches get a folded corner; Cmd/Ctrl-click toggles.
+    benchedMatches?: Set<number>;
+    onToggleBench?: (matchIndex: number) => void;
 }
 
 export function MatchWaffle({
@@ -66,6 +70,8 @@ export function MatchWaffle({
     positions,
     gwRange,
     filter = null,
+    benchedMatches,
+    onToggleBench,
 }: Props) {
     const filterOn = filter?.active === true;
     //Pointer position is local on purpose: the tooltip only shows in the
@@ -169,10 +175,13 @@ export function MatchWaffle({
                             onMouseMove={event =>
                                 setPointer({ x: event.clientX, y: event.clientY })
                             }
-                            onClick={() => {
-                                setPointer(null);
-                                onOpenMatch(match.index);
-                            }}
+                            {...benchHandlers(
+                                () => {
+                                    setPointer(null);
+                                    onOpenMatch(match.index);
+                                },
+                                () => onToggleBench?.(match.index)
+                            )}
                             style={{ cursor: "pointer" }}
                         >
                             {shrink && <rect x={x} y={y} width={CELL} height={CELL} fill="transparent" />}
@@ -265,6 +274,25 @@ export function MatchWaffle({
                         </g>
                     );
                 })}
+
+                {/* Benched matches: folded corner, on top of the cells'
+                    range / hover opacity so it stays visible. */}
+                {benchedMatches &&
+                    matches.map((match, i) => {
+                        if (!benchedMatches.has(match.index)) {
+                            return null;
+                        }
+                        const x = PAD + Math.floor(i / MATCHES_PER_COLUMN) * STEP + CELL;
+                        const y = LABEL_HEIGHT + (i % MATCHES_PER_COLUMN) * STEP;
+                        return (
+                            <path
+                                key={`bench-${match.index}`}
+                                className="match-waffle__bench-mark"
+                                d={`M${x - 7},${y} H${x} V${y + 7} Z`}
+                                pointerEvents="none"
+                            />
+                        );
+                    })}
             </svg>
 
             {tooltipMatch && pointer && (

@@ -22,9 +22,10 @@ interface Props {
     highlightedPlayerId: string | null;
     onHoverPlayer: (playerId: string | null) => void;
     onSelectPlayer: (playerId: string) => void;
+    onBenchPlayer?: (playerId: string) => void;
 }
 
-export function ShotsSection({ shots, home, away, highlightedPlayerId, onHoverPlayer, onSelectPlayer }: Props) {
+export function ShotsSection({ shots, home, away, highlightedPlayerId, onHoverPlayer, onSelectPlayer, onBenchPlayer }: Props) {
     const [ref, { width }] = useElementSize<HTMLDivElement>();
     const pitchWidth = Math.max(200, Math.min(480, (width - 32) / 2));
 
@@ -58,6 +59,7 @@ export function ShotsSection({ shots, home, away, highlightedPlayerId, onHoverPl
                                 highlightedPlayerId={highlightedPlayerId}
                                 onHoverPlayer={onHoverPlayer}
                                 onSelectPlayer={onSelectPlayer}
+                                onBenchPlayer={onBenchPlayer}
                             />
                         </div>
                     );

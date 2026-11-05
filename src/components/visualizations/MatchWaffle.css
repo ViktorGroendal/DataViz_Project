@@ -161,3 +161,9 @@
     font-size: 11px;
     font-weight: 600;
 }
+
+.match-waffle__bench-mark {
+    fill: var(--color-text-primary);
+    stroke: var(--color-surface);
+    stroke-width: 0.8;
+}

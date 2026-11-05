@@ -1,0 +1,156 @@
+/* The bench (right stack, next to the points ladder). Neutral ink tokens:
+   the bench lists items, it adds no new colour. */
+.bench {
+    width: 100%;
+    height: 100%;
+    box-sizing: border-box;
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    text-align: left;
+    font-size: 12px;
+    line-height: 1.3;
+    color: var(--color-text-primary);
+    overflow: hidden;
+}
+
+.bench__head {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+}
+
+.bench__title {
+    font-weight: 600;
+    font-size: 14px;
+}
+
+.bench__muted {
+    color: var(--color-text-secondary);
+    font-size: 11px;
+}
+
+.bench__clear {
+    margin-left: auto;
+    font: inherit;
+    border: 1px solid var(--color-text-primary);
+    border-radius: 4px;
+    background: var(--color-surface);
+    color: var(--color-text-primary);
+    padding: 1px 8px;
+    cursor: pointer;
+}
+
+.bench__clear:disabled {
+    border-style: dashed;
+    color: var(--color-text-secondary);
+    cursor: default;
+}
+
+.bench__empty {
+    margin: 8px 0;
+}
+
+.bench__lists {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.bench__section-title {
+    font-weight: 600;
+    border-bottom: 1px solid var(--color-border);
+    padding-bottom: 2px;
+    margin-bottom: 2px;
+}
+
+.bench__row {
+    display: flex;
+    align-items: flex-start;
+    gap: 4px;
+    border-radius: 4px;
+    border: 1.5px solid transparent;
+}
+
+/* Hovered here, or the same match hovered in the form chart / waffle. */
+.bench__row.is-hovered {
+    border-color: var(--color-brush-hover);
+}
+
+.bench__open {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    font: inherit;
+    color: inherit;
+    text-align: left;
+    background: none;
+    border: none;
+    padding: 3px 4px;
+    cursor: pointer;
+}
+
+.bench__line {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    white-space: nowrap;
+}
+
+.bench__line img {
+    width: 14px;
+    height: 14px;
+}
+
+.bench__date {
+    color: var(--color-text-secondary);
+    min-width: 42px;
+    font-variant-numeric: tabular-nums;
+}
+
+.bench__score {
+    font-variant-numeric: tabular-nums;
+    padding: 0 2px;
+}
+
+.bench__rating {
+    margin-left: auto;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+}
+
+.bench__sub {
+    color: var(--color-text-secondary);
+    font-size: 11px;
+    padding-left: 46px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.bench__remove {
+    flex: none;
+    font: inherit;
+    font-size: 14px;
+    line-height: 1;
+    color: var(--color-text-secondary);
+    background: none;
+    border: none;
+    padding: 4px 6px;
+    cursor: pointer;
+}
+
+.bench__foot {
+    border-top: 1px solid var(--color-border);
+    padding-top: 4px;
+}
+
+.bench__sub--flush {
+    padding-left: 0;
+}

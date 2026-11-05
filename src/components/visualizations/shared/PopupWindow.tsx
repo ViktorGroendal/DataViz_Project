@@ -30,10 +30,12 @@ interface Props {
     onClose: () => void;
     //Open inside the parent window instead of over the whole page.
     nested?: boolean;
+    //Buttons for the title bar, left of the close button (e.g. "Put on bench").
+    actions?: ReactNode;
     children: ReactNode;
 }
 
-export function PopupWindow({ crumbs, label, onClose, nested = false, children }: Props) {
+export function PopupWindow({ crumbs, label, onClose, nested = false, actions, children }: Props) {
     const id = useId();
     const windowRef = useRef<HTMLDivElement>(null);
     const onCloseRef = useRef(onClose);
@@ -101,6 +103,7 @@ export function PopupWindow({ crumbs, label, onClose, nested = false, children }
                             );
                         })}
                     </nav>
+                    {actions && <div className="popup-window__actions">{actions}</div>}
                     <button type="button" className="popup-window__close" onClick={onClose} aria-label="Close" title="Close (Esc)">
                         ×
                     </button>

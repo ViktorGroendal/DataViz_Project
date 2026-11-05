@@ -1,3 +1,4 @@
+import { benchHandlers } from "../shared/benchGesture";
 import type { MatchIncident, MatchPlayer, Side } from "../../../types/MatchDetail";
 import { useElementSize } from "../shared/useElementSize";
 import { HOVER_ACCENT, inkOn, minuteText, shortName } from "./matchVisuals";
@@ -38,6 +39,8 @@ interface Props {
     highlightedPlayerId: string | null;
     onHoverPlayer: (playerId: string | null) => void;
     onSelectPlayer: (playerId: string) => void;
+    //Cmd/Ctrl-click: put the player's performance on the bench.
+    onBenchPlayer?: (playerId: string) => void;
 }
 
 //Formation slot -> pitch coordinates (depth/across, 0-100).
@@ -64,6 +67,7 @@ export function LineupPitches({
     highlightedPlayerId,
     onHoverPlayer,
     onSelectPlayer,
+    onBenchPlayer,
 }: Props) {
     const [ref, { width }] = useElementSize<HTMLDivElement>();
     const pitchWidth = Math.max(160, Math.min(300, (width - 32) / 2));
@@ -103,6 +107,7 @@ export function LineupPitches({
                             highlightedPlayerId={highlightedPlayerId}
                             onHoverPlayer={onHoverPlayer}
                             onSelectPlayer={onSelectPlayer}
+                            onBenchPlayer={onBenchPlayer}
                         />
                     ))}
             </div>
@@ -119,6 +124,7 @@ function TeamLineup({
     highlightedPlayerId,
     onHoverPlayer,
     onSelectPlayer,
+    onBenchPlayer,
 }: {
     team: Team;
     players: MatchPlayer[];
@@ -128,6 +134,7 @@ function TeamLineup({
     highlightedPlayerId: string | null;
     onHoverPlayer: (playerId: string | null) => void;
     onSelectPlayer: (playerId: string) => void;
+    onBenchPlayer?: (playerId: string) => void;
 }) {
     const scale = pitchScale(width, false);
     const starters = players.filter(player => player.isStarting);
@@ -176,7 +183,10 @@ function TeamLineup({
                             }}
                             onMouseEnter={() => onHoverPlayer(player.playerId)}
                             onMouseLeave={() => onHoverPlayer(null)}
-                            onClick={() => onSelectPlayer(player.playerId)}
+                            {...benchHandlers(
+                                () => onSelectPlayer(player.playerId),
+                                () => onBenchPlayer?.(player.playerId)
+                            )}
                         >
                             <title>{`${player.name}${player.jersey !== null ? ` (#${player.jersey})` : ""}`}</title>
                             {isHighlighted && <circle r={r + 4} fill="none" stroke={HOVER_ACCENT} strokeWidth={3} />}
@@ -207,7 +217,10 @@ function TeamLineup({
                                 className={`lineups__bench-item${sub.playerId === highlightedPlayerId ? " is-highlighted" : ""}`}
                                 onMouseEnter={() => onHoverPlayer(sub.playerId)}
                                 onMouseLeave={() => onHoverPlayer(null)}
-                                onClick={() => sub.playerId && onSelectPlayer(sub.playerId)}
+                                {...benchHandlers(
+                                    () => sub.playerId && onSelectPlayer(sub.playerId),
+                                    () => sub.playerId && onBenchPlayer?.(sub.playerId)
+                                )}
                             >
                                 {minuteText(sub)} {sub.playerName}
                                 {sub.otherPlayerName ? <span className="lineups__muted"> for {sub.otherPlayerName}</span> : null}

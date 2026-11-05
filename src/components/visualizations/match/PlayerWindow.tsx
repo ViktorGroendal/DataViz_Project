@@ -124,9 +124,23 @@ interface Props {
     //Breadcrumb up to (and including) the match window.
     parentCrumbs: Crumb[];
     onClose: () => void;
+    //The bench: is this performance on it, and toggle it.
+    benched?: boolean;
+    onToggleBench?: () => void;
 }
 
-export function PlayerWindow({ player, match, teamName, colour, incidents, shots, parentCrumbs, onClose }: Props) {
+export function PlayerWindow({
+    player,
+    match,
+    teamName,
+    colour,
+    incidents,
+    shots,
+    parentCrumbs,
+    onClose,
+    benched = false,
+    onToggleBench,
+}: Props) {
     const [season, setSeason] = useState<{ id: string; data: PlayerSeason | null } | null>(null);
 
     useEffect(() => {
@@ -168,6 +182,19 @@ export function PlayerWindow({ player, match, teamName, colour, incidents, shots
             crumbs={[...parentCrumbs, { label: player.name }]}
             label={`Player: ${fullName}`}
             onClose={onClose}
+            actions={
+                onToggleBench && (
+                    <button
+                        type="button"
+                        className="popup-window__bench-button"
+                        aria-pressed={benched}
+                        onClick={onToggleBench}
+                        title="Keep this performance on the bench (or Cmd/Ctrl-click the player)"
+                    >
+                        {benched ? "On the bench ✓" : "Put on bench"}
+                    </button>
+                )
+            }
         >
             <div className="player-window">
                 <header className="player-window__header">
