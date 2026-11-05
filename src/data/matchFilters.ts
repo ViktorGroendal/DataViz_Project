@@ -59,6 +59,10 @@ export interface MatchFacts {
     //shared/matchStanding.ts and the position chart). Null in GW1.
     positionGap: number | null;
     pointsGap: number | null;
+    homePositionBefore: number | null;
+    awayPositionBefore: number | null;
+    homePointsBefore: number | null;
+    awayPointsBefore: number | null;
     //Null when the event data's goals don't add up to the final score, so
     //the running score (and with it these two) is not recorded.
     comeback: boolean | null;
@@ -195,6 +199,10 @@ export function buildFilterData(
             redCards: incidents.filter(isRed).length,
             positionGap: homePos !== null && awayPos !== null ? Math.abs(homePos - awayPos) : null,
             pointsGap: homePts !== undefined && awayPts !== undefined ? Math.abs(homePts - awayPts) : null,
+            homePositionBefore: homePos,
+            awayPositionBefore: awayPos,
+            homePointsBefore: homePts ?? null,
+            awayPointsBefore: awayPts ?? null,
             comeback,
             winningGoalPlayerId,
             derby: derbyName(match.home.shortName, match.away.shortName),

@@ -1,7 +1,7 @@
 import * as d3 from "d3";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import type { Match } from "../../types/Match";
-import type { Bench } from "../../data/bench";
+import type { Bench, BenchedPerformance } from "../../data/bench";
 import type { FilterData, MatchFacts, PerformanceFacts } from "../../data/matchFilters";
 import "./BenchPanel.css";
 
@@ -29,6 +29,10 @@ interface Props {
     onRemoveMatch: (matchIndex: number) => void;
     onRemovePerformance: (matchIndex: number, playerId: string) => void;
     onClear: () => void;
+    //Open the comparison window for the ticked items (2 or more).
+    onCompareMatches: (matchIndexes: number[]) => void;
+    onComparePerformances: (items: BenchedPerformance[]) => void;
+    maxCompare: number;
 }
 
 function matchTags(facts: MatchFacts | undefined): string {
@@ -84,7 +88,24 @@ export function BenchPanel({
     onRemoveMatch,
     onRemovePerformance,
     onClear,
+    onCompareMatches,
+    onComparePerformances,
+    maxCompare,
 }: Props) {
+    //Which benched items are ticked for comparison (not stored - a choice
+    //for the moment, the bench itself is what persists).
+    const [tickedMatches, setTickedMatches] = useState<Set<number>>(new Set());
+    const [tickedPerformances, setTickedPerformances] = useState<Set<string>>(new Set());
+    const perfKey = (item: BenchedPerformance) => `${item.matchIndex}:${item.playerId}`;
+    const flip = <T,>(set: Set<T>, value: T) => {
+        const next = new Set(set);
+        if (next.has(value)) {
+            next.delete(value);
+        } else {
+            next.add(value);
+        }
+        return next;
+    };
     const matchByIndex = useMemo(() => new Map(matches.map(match => [match.index, match])), [matches]);
     const factsByIndex = useMemo(
         () => new Map((data?.matches ?? []).map(facts => [facts.match.index, facts])),
@@ -98,6 +119,8 @@ export function BenchPanel({
         .filter(item => matchByIndex.has(item.matchIndex))
         .sort((a, b) => byKickoff(a.matchIndex, b.matchIndex));
     const isEmpty = benchedMatches.length === 0 && benchedPerformances.length === 0;
+    const chosenMatches = benchedMatches.filter(index => tickedMatches.has(index));
+    const chosenPerformances = benchedPerformances.filter(item => tickedPerformances.has(perfKey(item)));
 
     return (
         <section className="bench" onMouseLeave={() => onHoverMatch(null)}>
@@ -129,6 +152,13 @@ export function BenchPanel({
                                     className={`bench__row${hoveredMatch === index ? " is-hovered" : ""}`}
                                     onMouseEnter={() => onHoverMatch(index)}
                                 >
+                                    <input
+                                        type="checkbox"
+                                        className="bench__tick"
+                                        aria-label="Tick for comparison"
+                                        checked={tickedMatches.has(index)}
+                                        onChange={() => setTickedMatches(current => flip(current, index))}
+                                    />
                                     <button type="button" className="bench__open" onClick={() => onOpenMatch(index)}>
                                         <span className="bench__line">
                                             <span className="bench__date">{formatDate(match.kickoff)}</span>
@@ -173,6 +203,13 @@ export function BenchPanel({
                                     className={`bench__row${hoveredMatch === item.matchIndex ? " is-hovered" : ""}`}
                                     onMouseEnter={() => onHoverMatch(item.matchIndex)}
                                 >
+                                    <input
+                                        type="checkbox"
+                                        className="bench__tick"
+                                        aria-label="Tick for comparison"
+                                        checked={tickedPerformances.has(perfKey(item))}
+                                        onChange={() => setTickedPerformances(current => flip(current, perfKey(item)))}
+                                    />
                                     <button
                                         type="button"
                                         className="bench__open"
@@ -206,6 +243,25 @@ export function BenchPanel({
                         })}
                         {benchedPerformances.length === 0 && <div className="bench__muted">No performances yet.</div>}
                     </div>
+                </div>
+            )}
+            {!isEmpty && (
+                <div className="bench__compare">
+                    <button
+                        type="button"
+                        disabled={chosenMatches.length < 2 || chosenMatches.length > maxCompare}
+                        onClick={() => onCompareMatches(chosenMatches)}
+                    >
+                        Compare {chosenMatches.length} match{chosenMatches.length === 1 ? "" : "es"}
+                    </button>
+                    <button
+                        type="button"
+                        disabled={chosenPerformances.length < 2 || chosenPerformances.length > maxCompare}
+                        onClick={() => onComparePerformances(chosenPerformances)}
+                    >
+                        Compare {chosenPerformances.length} performance{chosenPerformances.length === 1 ? "" : "s"}
+                    </button>
+                    <span className="bench__muted">tick 2–{maxCompare}</span>
                 </div>
             )}
             <div className="bench__muted bench__foot">Kept in this browser. Only ids are stored; every number is read from the data.</div>

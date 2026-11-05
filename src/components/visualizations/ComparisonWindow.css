@@ -1,0 +1,272 @@
+/* Comparison window. The app is light mode only, so the window pins its own
+   light ink / surface values: the item colours (comparison/compareItems.ts)
+   were checked for >= 3:1 contrast against exactly this surface. */
+.comparison {
+    --cmp-surface: #fcfcfb;
+    --cmp-ink: #0b0b0b;
+    --cmp-ink-2: #52514e;
+    --cmp-rule: #dedcd5;
+    --cmp-band: #efeee9;
+
+    min-height: 100%;
+    box-sizing: border-box;
+    padding: 16px 24px 28px;
+    font-size: 0.85rem;
+    color: var(--cmp-ink);
+    background: var(--cmp-surface);
+    text-align: left;
+}
+
+.cmp-sections {
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+}
+
+.comparison__heading {
+    margin: 0 0 2px;
+    font-size: 1rem;
+    color: var(--cmp-ink);
+}
+
+.cmp-subhead {
+    margin: 10px 0 2px;
+    font-size: 0.85rem;
+}
+
+.cmp-section-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.comparison__muted {
+    color: var(--cmp-ink-2);
+    font-size: 0.78rem;
+    margin: 0 0 8px;
+    max-width: 90ch;
+}
+
+/* Item header: one button per compared item (opens it). */
+.cmp-items {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 22px;
+}
+
+.cmp-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    vertical-align: middle;
+}
+
+.comparison__open {
+    font: inherit;
+    color: inherit;
+    background: none;
+    border: none;
+    padding: 2px 0;
+    cursor: pointer;
+    text-align: left;
+    display: inline-flex;
+    flex-direction: column;
+    gap: 1px;
+}
+
+.comparison__open:hover b,
+.comparison__open:focus-visible b {
+    text-decoration: underline;
+}
+
+/* Values / Percentiles toggle. */
+.cmp-toggle {
+    display: inline-flex;
+    border: 1px solid var(--cmp-rule);
+    border-radius: 6px;
+    overflow: hidden;
+}
+
+.cmp-toggle button {
+    font: inherit;
+    font-size: 0.78rem;
+    padding: 3px 10px;
+    border: none;
+    background: var(--cmp-surface);
+    color: var(--cmp-ink-2);
+    cursor: pointer;
+}
+
+.cmp-toggle button[aria-pressed="true"] {
+    background: var(--cmp-ink);
+    color: var(--cmp-surface);
+}
+
+/* Context table (compact mode / narrow window). */
+.comparison__table {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+    margin-top: 8px;
+}
+
+.comparison__table th,
+.comparison__table td {
+    vertical-align: top;
+    text-align: left;
+    padding: 4px 8px;
+    border-bottom: 1px solid var(--cmp-rule);
+}
+
+.comparison__table tbody th {
+    width: 170px;
+    font-weight: 500;
+    color: var(--cmp-ink-2);
+}
+
+/* Charts */
+.cmp-chart {
+    width: 100%;
+}
+
+.cmp-chart svg {
+    display: block;
+    overflow: visible;
+    font-family: inherit;
+}
+
+.cmp-dim {
+    opacity: 0.22;
+    transition: opacity 120ms;
+}
+
+.cmp-hit {
+    fill: transparent;
+}
+
+.cmp-caption,
+.cmp-tick,
+.cmp-axis text,
+.cmp-stat-sub,
+.cmp-fact-key,
+.cmp-row-sub,
+.cmp-muted-svg {
+    fill: var(--cmp-ink-2);
+}
+
+.cmp-caption {
+    font-size: 11px;
+}
+
+.cmp-tick,
+.cmp-axis text {
+    font-size: 10px;
+}
+
+.cmp-stat-sub {
+    font-size: 9.5px;
+}
+
+.cmp-row-title,
+.cmp-stat,
+.cmp-group,
+.cmp-label,
+.cmp-fact,
+.cmp-value {
+    fill: var(--cmp-ink);
+}
+
+.cmp-row-title {
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.cmp-row-sub {
+    font-size: 11px;
+}
+
+.cmp-group {
+    font-size: 12.5px;
+    font-weight: 700;
+}
+
+.cmp-stat {
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.cmp-label {
+    font-size: 11px;
+    font-weight: 600;
+}
+
+.cmp-fact-key {
+    font-size: 10.5px;
+}
+
+.cmp-fact {
+    font-size: 11.5px;
+    font-weight: 500;
+}
+
+.cmp-value {
+    font-size: 12px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+
+.cmp-missing {
+    font-size: 10px;
+    font-style: italic;
+    fill: var(--cmp-ink-2);
+}
+
+.cmp-muted-svg {
+    font-size: 11px;
+    font-style: italic;
+}
+
+.cmp-rule {
+    stroke: var(--cmp-rule);
+}
+
+.cmp-grid {
+    stroke: var(--cmp-rule);
+    stroke-width: 0.7;
+}
+
+.cmp-zero {
+    stroke: var(--cmp-ink-2);
+    stroke-width: 1;
+}
+
+.cmp-lane {
+    stroke: var(--cmp-rule);
+    stroke-width: 0.8;
+}
+
+.cmp-band {
+    fill: var(--cmp-band);
+}
+
+.cmp-leader {
+    stroke-width: 0.8;
+    stroke-dasharray: 2 2;
+}
+
+/* Goal-mouth small multiples */
+.cmp-goals {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px 28px;
+}
+
+.cmp-goal-title {
+    font-weight: 700;
+    font-size: 0.85rem;
+    margin-bottom: 4px;
+}

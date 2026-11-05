@@ -154,3 +154,35 @@
 .bench__sub--flush {
     padding-left: 0;
 }
+
+.bench__tick {
+    margin: 5px 0 0 2px;
+    flex: none;
+    accent-color: var(--color-text-primary);
+}
+
+.bench__compare {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+}
+
+.bench__compare button {
+    font: inherit;
+    border: 1px solid var(--color-text-primary);
+    border-radius: 4px;
+    background: var(--color-text-primary);
+    color: var(--color-surface);
+    font-weight: 600;
+    padding: 2px 8px;
+    cursor: pointer;
+}
+
+.bench__compare button:disabled {
+    background: var(--color-surface);
+    color: var(--color-text-secondary);
+    border-style: dashed;
+    font-weight: 400;
+    cursor: default;
+}

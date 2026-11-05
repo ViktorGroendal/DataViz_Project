@@ -13,7 +13,8 @@ import type { Match } from "../../types/Match";
 import { MatchWindow } from "../visualizations/match/MatchWindow";
 import { FilterPanel } from "../visualizations/FilterPanel";
 import { BenchPanel } from "../visualizations/BenchPanel";
-import { EMPTY_BENCH, hasMatch, hasPerformance, loadBench, storeBench, toggleMatch, togglePerformance, type Bench } from "../../data/bench";
+import { ComparisonWindow } from "../visualizations/ComparisonWindow";
+import { EMPTY_BENCH, MAX_COMPARE, hasMatch, hasPerformance, loadBench, storeBench, toggleMatch, togglePerformance, type Bench, type BenchedPerformance } from "../../data/bench";
 import { MatchDetailAccessor } from "../../data/MatchDetailAccessor";
 import { buildFilterData, evaluateFilters, type FilterData, type FilterRow } from "../../data/matchFilters";
 
@@ -73,6 +74,12 @@ export function OverviewTab({ teamPositions }: OverviewTabProps) {
         storeBench(bench);
     }, [bench]);
     const benchedMatches = useMemo(() => new Set(bench.matches), [bench]);
+
+    //Comparison of ticked bench items, in its own pop-up window (the bench
+    //panel is too small to hold it).
+    const [comparison, setComparison] = useState<
+        { kind: "matches"; items: number[] } | { kind: "performances"; items: BenchedPerformance[] } | null
+    >(null);
     const toggleBenchMatch = (matchIndex: number) => setBench(current => toggleMatch(current, matchIndex));
     const toggleBenchPerformance = (matchIndex: number, playerId: string) =>
         setBench(current => togglePerformance(current, matchIndex, playerId));
@@ -248,6 +255,9 @@ export function OverviewTab({ teamPositions }: OverviewTabProps) {
                                 onRemoveMatch={toggleBenchMatch}
                                 onRemovePerformance={toggleBenchPerformance}
                                 onClear={() => setBench(EMPTY_BENCH)}
+                                onCompareMatches={items => setComparison({ kind: "matches", items })}
+                                onComparePerformances={items => setComparison({ kind: "performances", items })}
+                                maxCompare={MAX_COMPARE}
                             />
                         </div>
                     </div>
@@ -273,6 +283,25 @@ export function OverviewTab({ teamPositions }: OverviewTabProps) {
                     </div>
                 </div>
             </div>
+
+            {comparison && matches && filterData && (
+                <ComparisonWindow
+                    kind={comparison.kind}
+                    performances={comparison.kind === "performances" ? comparison.items : []}
+                    matchIndexes={comparison.kind === "matches" ? comparison.items : []}
+                    matches={matches}
+                    data={filterData}
+                    onOpenMatch={matchIndex => {
+                        setComparison(null);
+                        openMatchWindow(matchIndex);
+                    }}
+                    onOpenPerformance={(matchIndex, playerId) => {
+                        setComparison(null);
+                        openPerformanceWindow(matchIndex, playerId);
+                    }}
+                    onClose={() => setComparison(null)}
+                />
+            )}
 
             {openMatch !== null && matchById(matches, openMatch) && (
                 <MatchWindow

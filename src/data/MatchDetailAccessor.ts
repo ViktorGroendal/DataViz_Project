@@ -78,6 +78,11 @@ function stats(row: d3.DSVRowString<string>): Partial<Record<PlayerStatKey, numb
             out[key] = value;
         }
     }
+    //A pass accuracy is undefined without passes; the CSV writes 0 % there, which would read as a real value.
+    //Missing data stays missing (Lecture06 s20, s26), so the percentage is dropped when no pass was made.
+    if (!(out.total_passes !== undefined && out.total_passes > 0)) {
+        delete out.accurate_passes_percent;
+    }
     return out;
 }
 

@@ -17,6 +17,9 @@ export interface Bench {
 
 export const EMPTY_BENCH: Bench = { matches: [], performances: [] };
 
+//At most this many items side by side in the comparison window (A-F).
+export const MAX_COMPARE = 6;
+
 const BENCH_KEY = "pl-explorer.bench.v1";
 
 export function loadBench(): Bench {
