@@ -14,6 +14,7 @@ import { MomentumChart } from "./MomentumChart";
 import { ShotsSection } from "./ShotsSection";
 import { LineupPitches, type LineupMode } from "./LineupPitches";
 import { PlayerWindow } from "./PlayerWindow";
+import type { FilterResult } from "../../../data/matchFilters";
 import "./MatchWindow.css";
 import "./MatchParts.css";
 
@@ -41,10 +42,15 @@ let clubColoursPromise: Promise<ClubColourMap> | null = null;
 interface Props {
     match: Match;
     positions: TeamPositionsMap;
+    //The Overview filters: when this match passed thanks to player filters,
+    //the header lists the players who met them, so the user can find the
+    //performance that made the match pass (hover = highlight everywhere in
+    //the window, click = open the player).
+    filter?: FilterResult | null;
     onClose: () => void;
 }
 
-export function MatchWindow({ match, positions, onClose }: Props) {
+export function MatchWindow({ match, positions, filter = null, onClose }: Props) {
     const [detail, setDetail] = useState<{ index: number; data: MatchDetail } | null>(null);
     const [clubColours, setClubColours] = useState<ClubColourMap | null>(null);
     const [highlightedPlayerId, setHighlightedPlayerId] = useState<string | null>(null);
@@ -124,6 +130,32 @@ export function MatchWindow({ match, positions, onClose }: Props) {
                         <span>{formatStanding(standing.away)}</span>
                     </div>
                     <div className="match-window__muted match-window__center">{standingCaption(match.gameweek)}</div>
+                    {filter?.active && (
+                        <div className="match-window__filter">
+                            {!filter.passing.has(match.index) ? (
+                                <span className="match-window__muted">This match doesn't pass the current filter.</span>
+                            ) : filter.hasPlayerFilters ? (
+                                <>
+                                    <span>Meets the player filters:</span>
+                                    {(filter.players.get(match.index) ?? []).map(performance => (
+                                        <button
+                                            key={performance.player.playerId}
+                                            type="button"
+                                            className="match-window__filter-player"
+                                            onMouseEnter={() => setHighlightedPlayerId(performance.player.playerId)}
+                                            onMouseLeave={() => setHighlightedPlayerId(null)}
+                                            onClick={() => openPlayer(performance.player.playerId)}
+                                        >
+                                            {performance.player.name}
+                                            {performance.player.rating !== null && ` · ${performance.player.rating.toFixed(1)}`}
+                                        </button>
+                                    ))}
+                                </>
+                            ) : (
+                                <span>Passes the current match filters.</span>
+                            )}
+                        </div>
+                    )}
                 </header>
 
                 <section className="match-window__section">

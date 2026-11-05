@@ -155,3 +155,9 @@
     color: #c3c2b7;
     text-align: center;
 }
+
+.match-waffle__tooltip-filter {
+    margin-top: 4px;
+    font-size: 11px;
+    font-weight: 600;
+}

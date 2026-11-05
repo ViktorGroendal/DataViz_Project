@@ -4,6 +4,7 @@ import type { Match, MatchSide } from "../../types/Match";
 import type { TeamCode } from "../../types/Team";
 import type { TeamPositionsMap } from "../../types/TeamPosition";
 import { formatStanding, matchStanding, standingCaption } from "./shared/matchStanding";
+import type { FilterResult } from "../../data/matchFilters";
 import "./MatchWaffle.css";
 
 //Laid out horizontally so time reads left to right (Aug -> May), like the
@@ -29,6 +30,11 @@ const HOVER_ACCENT = "#eda100";
 const OUT_OF_RANGE_OPACITY = 0.18;
 const ECLIPSED_OPACITY = 0.4;
 
+//Filter highlight, same encoding as the form chart (see FormGrid.tsx): a
+//match that doesn't pass shrinks to a small square, one that passes keeps
+//its full cell. One cell per match here, so the whole match is marked.
+const FILTERED_OUT_SCALE = 0.46;
+
 const formatKickoff = d3.timeFormat("%a %-d %b %Y, %H:%M");
 const formatMonth = d3.timeFormat("%b");
 
@@ -45,6 +51,8 @@ interface Props {
     //Per-gameweek league positions, for the tooltip's "going in -> after".
     positions: TeamPositionsMap;
     gwRange: [number, number];
+    //Result of the Overview filters; null / inactive = draw as usual.
+    filter?: FilterResult | null;
 }
 
 export function MatchWaffle({
@@ -57,7 +65,9 @@ export function MatchWaffle({
     onOpenMatch,
     positions,
     gwRange,
+    filter = null,
 }: Props) {
+    const filterOn = filter?.active === true;
     //Pointer position is local on purpose: the tooltip only shows in the
     //view the pointer is actually in. A match hovered in the form chart
     //just gets its ring here, no second tooltip.
@@ -138,6 +148,7 @@ export function MatchWaffle({
                         match.gameweek >= rangeStart && match.gameweek <= rangeEnd;
                     //Hovered here OR in the form chart - same ring either way.
                     const isCellHovered = hoveredMatch === match.index;
+                    const shrink = filterOn && !filter?.passing.has(match.index);
 
                     //While a club is hovered, everything not involving it
                     //steps back (same "eclipse" behaviour as PositionChart).
@@ -164,6 +175,14 @@ export function MatchWaffle({
                             }}
                             style={{ cursor: "pointer" }}
                         >
+                            {shrink && <rect x={x} y={y} width={CELL} height={CELL} fill="transparent" />}
+                            <g
+                                transform={
+                                    shrink
+                                        ? `translate(${x + CELL / 2} ${y + CELL / 2}) scale(${FILTERED_OUT_SCALE}) translate(${-(x + CELL / 2)} ${-(y + CELL / 2)})`
+                                        : undefined
+                                }
+                            >
                             {isHeadToHead ? (
                                 <>
                                     {/* Home club top-left, away club
@@ -216,6 +235,7 @@ export function MatchWaffle({
                                     rx={2}
                                 />
                             )}
+                            </g>
 
                             {involvesHovered && (
                                 <rect
@@ -248,7 +268,13 @@ export function MatchWaffle({
             </svg>
 
             {tooltipMatch && pointer && (
-                <MatchTooltip match={tooltipMatch} positions={positions} x={pointer.x} y={pointer.y} />
+                <MatchTooltip
+                    match={tooltipMatch}
+                    positions={positions}
+                    filter={filterOn ? filter : null}
+                    x={pointer.x}
+                    y={pointer.y}
+                />
             )}
         </section>
     );
@@ -257,14 +283,18 @@ export function MatchWaffle({
 function MatchTooltip({
     match,
     positions,
+    filter,
     x,
     y,
 }: {
     match: Match;
     positions: TeamPositionsMap;
+    filter: FilterResult | null;
     x: number;
     y: number;
 }) {
+    const passes = filter?.passing.has(match.index) === true;
+    const filterPlayers = filter?.players.get(match.index) ?? [];
     const { home, away } = match;
     const standing = matchStanding(match, positions);
 
@@ -319,6 +349,16 @@ function MatchTooltip({
                 </tbody>
             </table>
             <div className="match-waffle__tooltip-names">{standingCaption(match.gameweek)}</div>
+            {filter && (
+                <div className="match-waffle__tooltip-filter">
+                    {passes ? "Passes the filter" : "Doesn't pass the filter"}
+                    {passes &&
+                        filterPlayers.length > 0 &&
+                        `: ${filterPlayers
+                            .map(performance => `${performance.player.name}${performance.player.rating !== null ? ` (${performance.player.rating.toFixed(1)})` : ""}`)
+                            .join(", ")}`}
+                </div>
+            )}
         </div>
     );
 }

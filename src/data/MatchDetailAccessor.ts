@@ -191,6 +191,12 @@ export class MatchDetailAccessor {
         return all.get(matchIndex) ?? { momentum: [], incidents: [], shots: [], players: [] };
     }
 
+    //Every match's detail at once (same cache), for the Overview filters.
+    async getAllMatchDetails(): Promise<Map<number, MatchDetail>> {
+        matchCache ??= loadMatches();
+        return matchCache;
+    }
+
     async getPlayerSeason(playerId: string): Promise<PlayerSeason | null> {
         seasonCache ??= loadSeason();
         const all = await seasonCache;

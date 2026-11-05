@@ -11,6 +11,9 @@ import { FormGrid } from "../visualizations/FormGrid";
 import { MatchAccessor } from "../../data/MatchAccessor";
 import type { Match } from "../../types/Match";
 import { MatchWindow } from "../visualizations/match/MatchWindow";
+import { FilterPanel } from "../visualizations/FilterPanel";
+import { MatchDetailAccessor } from "../../data/MatchDetailAccessor";
+import { buildFilterData, evaluateFilters, type FilterData, type FilterRow } from "../../data/matchFilters";
 
 const MIN_GAMEWEEK = 1;
 const MAX_GAMEWEEK = 38;
@@ -92,6 +95,33 @@ export function OverviewTab({ teamPositions }: OverviewTabProps) {
         };
     }, []);
 
+    //Match / player-performance filters (FilterPanel under the form chart).
+    //The rows are the shared state; the result is derived from them, and
+    //FormGrid, MatchWaffle and MatchWindow all read the same result so the
+    //linked views always agree on which matches pass.
+    const [filters, setFilters] = useState<FilterRow[]>([]);
+    const [filterData, setFilterData] = useState<FilterData | null>(null);
+
+    useEffect(() => {
+        if (!matches) {
+            return;
+        }
+        let cancelled = false;
+        new MatchDetailAccessor().getAllMatchDetails().then(details => {
+            if (!cancelled) {
+                setFilterData(buildFilterData(matches, details, teamPositions));
+            }
+        });
+        return () => {
+            cancelled = true;
+        };
+    }, [matches, teamPositions]);
+
+    const filterResult = useMemo(
+        () => (filterData ? evaluateFilters(filters, filterData) : null),
+        [filters, filterData]
+    );
+
     //The hovered match as an object, for the position chart (which has no
     //match list of its own).
     const hoveredMatchObject = useMemo(
@@ -141,10 +171,20 @@ export function OverviewTab({ teamPositions }: OverviewTabProps) {
                                 onOpenMatch={openMatchWindow}
                                 positions={teamPositions}
                                 gwRange={gwRange}
+                                filter={filterResult}
                             />
                         ) : (
                             <p>Loading matches…</p>
                         )}
+                    </div>
+                    <div className="overview-tab__panel overview-tab__panel--top" style={{flex: '0 0 auto'}}>
+                        <FilterPanel
+                            rows={filters}
+                            onRowsChange={setFilters}
+                            data={filterData}
+                            result={filterResult}
+                            totalMatches={matches?.length ?? 0}
+                        />
                     </div>
                     <div className="overview-tab__control" style={{flex: '0 0 44px'}}>
                         <GameWeekSelector
@@ -192,6 +232,7 @@ export function OverviewTab({ teamPositions }: OverviewTabProps) {
                                 onOpenMatch={openMatchWindow}
                                 positions={teamPositions}
                                 gwRange={gwRange}
+                                filter={filterResult}
                             />
                         ) : (
                             <p>Loading matches…</p>
@@ -204,6 +245,7 @@ export function OverviewTab({ teamPositions }: OverviewTabProps) {
                 <MatchWindow
                     match={matchById(matches, openMatch)!}
                     positions={teamPositions}
+                    filter={filterResult}
                     onClose={() => setOpenMatch(null)}
                 />
             )}

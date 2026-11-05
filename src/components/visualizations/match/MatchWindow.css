@@ -241,3 +241,25 @@
 .match-window__standing span:nth-child(2) {
     text-align: center;
 }
+
+/* Overview filter result, under the scoreline. */
+.match-window__filter {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+    justify-content: center;
+    margin-top: 6px;
+    font-size: 12px;
+}
+
+.match-window__filter-player {
+    font: inherit;
+    font-weight: 600;
+    color: var(--color-text-primary);
+    background: var(--color-surface-alt);
+    border: 1.5px solid var(--color-text-primary);
+    border-radius: 999px;
+    padding: 1px 9px;
+    cursor: pointer;
+}

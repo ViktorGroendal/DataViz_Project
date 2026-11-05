@@ -7,6 +7,7 @@ import { useElementSize } from "./shared/useElementSize";
 import { GW_GUTTER_LEFT, GW_MAX, GW_MIN, gameweekLayout } from "./shared/gameweekLayout";
 import type { TeamPositionsMap } from "../../types/TeamPosition";
 import { formatStanding, matchStanding, standingCaption } from "./shared/matchStanding";
+import type { FilterResult } from "../../data/matchFilters";
 import "./FormGrid.css";
 
 //Form chart: one row per club, one column per gameweek, each cell the
@@ -19,6 +20,19 @@ import "./FormGrid.css";
 //palette was checked with a CVD validator in light and dark mode. Letters
 //are added as a redundant encoding on brushed rows when the cells are big
 //enough (focus+context - letters everywhere would be clutter).
+//
+//Filter highlight (FilterPanel): a match that passes keeps its full cell;
+//one that doesn't shrinks to a small square in its own result colour. Size
+//is the one channel still free here - hue is the result (and club identity
+//elsewhere), amber is hover, the ink ring is "the hovered match", and
+//opacity already means "outside the gameweek range / not selected" - so
+//the filter neither recolours nor fades anything and all four states
+//combine (Baldonado et al.'s Rule of Consistency, Lecture 4 p. 46). It
+//highlights and dims rather than filters (Lecture 4 p. 47): failing
+//matches stay visible as context, the data of interest is shown in full
+//and the rest reduced (focus+context, Tominski & Schumann, Reading02
+//§3.1.2). For player filters only the cell of the club whose player met
+//them stays full, so the passing side is visible too.
 //
 //Gameweeks are the data source's recorded gameweek, so postponed matches
 //leave a BLANK gameweek (dashed cell) and a DOUBLE gameweek (cell split
@@ -86,7 +100,12 @@ interface Props {
     //Per-gameweek league positions, for the tooltip's "going in -> after".
     positions: TeamPositionsMap;
     gwRange: [number, number];
+    //Result of the Overview filters; null / inactive = draw as usual.
+    filter?: FilterResult | null;
 }
+
+//Shrunk cell: side of the small square, as a share of the cell.
+const FILTERED_OUT_SCALE = 0.46;
 
 function resultFor(goalsFor: number, goalsAgainst: number): Result {
     return goalsFor > goalsAgainst ? "W" : goalsFor === goalsAgainst ? "D" : "L";
@@ -137,7 +156,11 @@ export function FormGrid({
     onOpenMatch,
     positions,
     gwRange,
+    filter = null,
 }: Props) {
+    const filterOn = filter?.active === true;
+    const passes = (matchIndex: number, teamCode: TeamCode) =>
+        !filterOn || filter?.passing.get(matchIndex)?.has(teamCode) === true;
     const [containerRef, { width, height }] = useElementSize<HTMLDivElement>();
     const [hoveredCell, setHoveredCell] = useState<{ teamCode: TeamCode; gameweek: number } | null>(null);
     const [pointer, setPointer] = useState<{ x: number; y: number } | null>(null);
@@ -194,6 +217,7 @@ export function FormGrid({
     const cellHeight = Math.max(1, rowHeight - GAP);
     const crestSize = Math.min(14, cellHeight);
     const showLettersAtThisSize = cellWidth >= LETTER_MIN_WIDTH && cellHeight >= LETTER_MIN_HEIGHT;
+    const smallSide = Math.max(2, Math.min(cellWidth, cellHeight) * FILTERED_OUT_SCALE);
 
     const xOf = (gameweek: number) => layout.center(gameweek) - cellWidth / 2;
     const yOf = (index: number) => PAD_TOP + index * rowHeight;
@@ -251,6 +275,12 @@ export function FormGrid({
                 <span><i className="form-grid__swatch form-grid__swatch--L" />Loss</span>
                 <span><i className="form-grid__swatch form-grid__swatch--blank" />No match</span>
                 <span><i className="form-grid__swatch form-grid__swatch--double" />Two matches</span>
+                {filterOn && (
+                    <>
+                        <span><i className="form-grid__swatch form-grid__swatch--D" />Passes the filter</span>
+                        <span><i className="form-grid__swatch form-grid__swatch--small" />Doesn't</span>
+                    </>
+                )}
             </div>
 
             <div ref={containerRef} className="form-grid__plot">
@@ -371,6 +401,19 @@ export function FormGrid({
                                                         height={Math.max(0, cellHeight - 1)}
                                                         rx={2}
                                                     />
+                                                ) : entries.length === 1 && !passes(entries[0].match.index, club.teamCode) ? (
+                                                    <>
+                                                        {/* Full-size hit area, small visible square */}
+                                                        <rect x={x} y={y} width={cellWidth} height={cellHeight} fill="transparent" />
+                                                        <rect
+                                                            className={`form-grid__result--${entries[0].result}`}
+                                                            x={x + (cellWidth - smallSide) / 2}
+                                                            y={y + (cellHeight - smallSide) / 2}
+                                                            width={smallSide}
+                                                            height={smallSide}
+                                                            rx={1}
+                                                        />
+                                                    </>
                                                 ) : entries.length === 1 ? (
                                                     <>
                                                         <rect
@@ -395,16 +438,30 @@ export function FormGrid({
                                                     </>
                                                 ) : (
                                                     <>
-                                                        <polygon
-                                                            className={`form-grid__result--${entries[0].result}`}
-                                                            points={trianglePoints(0, x, y, cellWidth, cellHeight)}
-                                                            onMouseEnter={() => onHoverMatch(entries[0].match.index)}
-                                                        />
-                                                        <polygon
-                                                            className={`form-grid__result--${entries[1].result}`}
-                                                            points={trianglePoints(1, x, y, cellWidth, cellHeight)}
-                                                            onMouseEnter={() => onHoverMatch(entries[1].match.index)}
-                                                        />
+                                                        {entries.slice(0, 2).map((entry, position) => {
+                                                            const shrink = !passes(entry.match.index, club.teamCode);
+                                                            const cx = x + cellWidth / 2;
+                                                            const cy = y + cellHeight / 2;
+                                                            return (
+                                                                <g key={entry.match.index} onMouseEnter={() => onHoverMatch(entry.match.index)}>
+                                                                    {shrink && (
+                                                                        <polygon
+                                                                            points={trianglePoints(position, x, y, cellWidth, cellHeight)}
+                                                                            fill="transparent"
+                                                                        />
+                                                                    )}
+                                                                    <polygon
+                                                                        className={`form-grid__result--${entry.result}`}
+                                                                        points={trianglePoints(position, x, y, cellWidth, cellHeight)}
+                                                                        transform={
+                                                                            shrink
+                                                                                ? `translate(${cx} ${cy}) scale(${FILTERED_OUT_SCALE}) translate(${-cx} ${-cy})`
+                                                                                : undefined
+                                                                        }
+                                                                    />
+                                                                </g>
+                                                            );
+                                                        })}
                                                         <line
                                                             className="form-grid__split"
                                                             x1={x + cellWidth}
@@ -493,6 +550,7 @@ export function FormGrid({
                     gameweek={hoveredCell.gameweek}
                     entries={tooltipEntries}
                     positions={positions}
+                    filter={filterOn ? filter : null}
                     x={pointer.x}
                     y={pointer.y}
                 />
@@ -514,6 +572,7 @@ function FormTooltip({
     gameweek,
     entries,
     positions,
+    filter,
     x,
     y,
 }: {
@@ -521,6 +580,7 @@ function FormTooltip({
     gameweek: number;
     entries: FormEntry[];
     positions: TeamPositionsMap;
+    filter: FilterResult | null;
     x: number;
     y: number;
 }) {
@@ -558,6 +618,7 @@ function FormTooltip({
                             {RESULT_WORD[entry.result]} · {formatKickoff(entry.match.kickoff)}
                         </span>
                         <StandingLine entry={entry} positions={positions} />
+                        {filter && <FilterLine filter={filter} matchIndex={entry.match.index} teamCode={club.teamCode} />}
                     </span>
                 </div>
             ))}
@@ -577,6 +638,24 @@ function StandingLine({ entry, positions }: { entry: FormEntry; positions: TeamP
     return (
         <span className="form-grid__tooltip-date">
             {entry.team.shortName} {formatStanding(own)} · {entry.opponent.shortName} {formatStanding(other)}
+        </span>
+    );
+}
+
+//Why this cell passes (or not): the players who met the player filters.
+function FilterLine({ filter, matchIndex, teamCode }: { filter: FilterResult; matchIndex: number; teamCode: TeamCode }) {
+    const passes = filter.passing.get(matchIndex)?.has(teamCode) === true;
+    if (!passes) {
+        return <span className="form-grid__tooltip-date">Doesn't pass the filter</span>;
+    }
+    const players = (filter.players.get(matchIndex) ?? []).filter(performance => performance.teamCode === teamCode);
+    return (
+        <span className="form-grid__tooltip-filter">
+            Passes the filter
+            {players.length > 0 &&
+                `: ${players
+                    .map(performance => `${performance.player.name}${performance.player.rating !== null ? ` (${performance.player.rating.toFixed(1)})` : ""}`)
+                    .join(", ")}`}
         </span>
     );
 }
