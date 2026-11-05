@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import type { LeagueTable } from "../../types/LeagueTable";
 import type { TeamCode } from "../../types/Team";
 import type { TeamPositionsMap } from "../../types/TeamPosition";
@@ -6,7 +6,6 @@ import { LeagueTableAccessor } from "../../data/LeagueTableAccessor";
 import { PointsLadder } from "../visualizations/PointsLadder";
 import { PositionChart } from "../visualizations/LeaguePositionChart";
 import { GameWeekSelector } from "../visualizations/shared/GameWeekSelector";
-import { MatchWaffle } from "../visualizations/MatchWaffle";
 import { FormGrid } from "../visualizations/FormGrid";
 import { MatchAccessor } from "../../data/MatchAccessor";
 import type { Match } from "../../types/Match";
@@ -17,6 +16,11 @@ import { ComparisonWindow } from "../visualizations/ComparisonWindow";
 import { EMPTY_BENCH, MAX_COMPARE, hasMatch, hasPerformance, loadBench, storeBench, toggleMatch, togglePerformance, type Bench, type BenchedPerformance } from "../../data/bench";
 import { MatchDetailAccessor } from "../../data/MatchDetailAccessor";
 import { buildFilterData, evaluateFilters, type FilterData, type FilterRow } from "../../data/matchFilters";
+import { MiniLeague } from "../visualizations/MiniLeague";
+import { OverviewPanel } from "./OverviewPanel";
+import { OverviewHeader, type HeaderClub } from "./OverviewHeader";
+import { useHistory } from "./useHistory";
+import "./OverviewTab.css";
 
 const MIN_GAMEWEEK = 1;
 const MAX_GAMEWEEK = 38;
@@ -41,12 +45,12 @@ export function OverviewTab({ teamPositions }: OverviewTabProps) {
     const [hoveredTeam, setHoveredTeam] = useState<string | null>(null);
 
     //Linked match hover: the match (by its chronological index) under the
-    //pointer in either the waffle or the form chart. The same match is one
-    //cell in the waffle and two cells in the form chart (one per club row),
-    //so both views read this to ring every copy of it at once.
+    //pointer in the form chart, the mini-league or the bench. The same match
+    //is two cells in the form chart (one per club row),
+    //so every view reads this to ring every copy of it at once.
     const [hoveredMatch, setHoveredMatch] = useState<number | null>(null);
 
-    //The match whose pop-up window is open (click in the waffle or the form
+    //The match whose pop-up window is open (click in the mini-league or the form
     //chart). Hover keeps showing the quick tooltip; click drills down.
     const [openMatch, setOpenMatch] = useState<number | null>(null);
     //Player window to open inside the match window (from the bench).
@@ -110,7 +114,7 @@ export function OverviewTab({ teamPositions }: OverviewTabProps) {
         };
     }, [startGw, endGw]);
 
-    //Full season's match list for the waffle chart - static, so loaded once.
+    //Full season's match list - static, so loaded once.
     const [matches, setMatches] = useState<Match[] | null>(null);
 
     useEffect(() => {
@@ -127,7 +131,7 @@ export function OverviewTab({ teamPositions }: OverviewTabProps) {
 
     //Match / player-performance filters (FilterPanel under the form chart).
     //The rows are the shared state; the result is derived from them, and
-    //FormGrid, MatchWaffle and MatchWindow all read the same result so the
+    //FormGrid, PositionChart, MiniLeague and MatchWindow all read the same result so the
     //linked views always agree on which matches pass.
     const [filters, setFilters] = useState<FilterRow[]>([]);
     const [filterData, setFilterData] = useState<FilterData | null>(null);
@@ -172,11 +176,82 @@ export function OverviewTab({ teamPositions }: OverviewTabProps) {
         [teamPositions]
     );
 
+    //Clubs for the header chips and the mini-league, in ladder order.
+    const clubs = useMemo<HeaderClub[]>(() => {
+        const rows = table?.rows ?? [];
+        return rows
+            .map(row => ({
+                teamCode: row.teamCode,
+                shortName: row.shortName,
+                teamName: row.teamName,
+                colour: teamPositions.get(row.teamCode)?.primaryColour ?? "#52514e",
+            }))
+            .filter(club => teamPositions.has(club.teamCode));
+    }, [table, teamPositions]);
+    const topSix = clubs.slice(0, 6).map(club => club.teamCode);
+
+    //Undo / redo over what the user explores with: selection, range, filters.
+    const historyKey = JSON.stringify({ selected: [...selectedTeams], range: gwRange, filters });
+    const restore = useCallback((state: { selected: string[]; range: [number, number]; filters: FilterRow[] }) => {
+        setSelectedTeams(new Set(state.selected));
+        setGwRange(state.range);
+        setFilters(state.filters);
+    }, []);
+    const history = useHistory(historyKey, restore);
+    const windowOpen = openMatch !== null || comparison !== null;
+    useEffect(() => {
+        function onKeyDown(event: KeyboardEvent) {
+            if (windowOpen || !(event.metaKey || event.ctrlKey) || event.key.toLowerCase() !== "z") {
+                return;
+            }
+            const target = event.target as HTMLElement | null;
+            if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.tagName === "SELECT" || target.isContentEditable)) {
+                return;
+            }
+            event.preventDefault();
+            if (event.shiftKey) {
+                history.redo();
+            } else {
+                history.undo();
+            }
+        }
+        window.addEventListener("keydown", onKeyDown);
+        return () => window.removeEventListener("keydown", onKeyDown);
+    }, [history, windowOpen]);
+
+    const passingCount = filterResult?.active ? filterResult.passing.size : null;
+
     return (
-        <>
-            <div className="overview-tab__grid">
-                <div className="overview-tab__column" style={{flex: '1'}}>
-                    <div className="overview-tab__panel" style={{flex: 18}}>
+        <div className="ov">
+            <OverviewHeader
+                clubs={clubs}
+                selectedTeams={selectedTeams}
+                onSelectionChange={setSelectedTeams}
+                hoveredTeam={hoveredTeam}
+                onHoverTeam={setHoveredTeam}
+                topSix={topSix}
+                gwRange={gwRange}
+                canUndo={history.canUndo}
+                canRedo={history.canRedo}
+                onUndo={history.undo}
+                onRedo={history.redo}
+            />
+            <div className="ov__grid">
+                <div className="ov__column ov__column--left">
+                    <OverviewPanel
+                        style={{ flex: "36 1 0", minHeight: 210 }}
+                        title="League position after each gameweek"
+                        caption={passingCount === null ? "Selected clubs in colour and line pattern." : "○ = a selected club’s match that passes the filter · ▼ = a gameweek with a passing match."}
+                        help={
+                            <>
+                                One line per club: its league position after every gameweek (1 at the top). Selected clubs are drawn in their
+                                colour and in their own line pattern (the chip in the header shows which); everyone else is grey. Outside the
+                                gameweek range lines are greyed. Hover a line for the exact position; hovering a match anywhere shows both
+                                clubs’ step into and out of that gameweek. With a filter on, a ring marks a selected club’s passing match and a
+                                triangle under the plot marks every gameweek that has a passing match.
+                            </>
+                        }
+                    >
                         <PositionChart
                             teams={teamPositions}
                             selectedTeams={selectedTeams}
@@ -184,9 +259,38 @@ export function OverviewTab({ teamPositions }: OverviewTabProps) {
                             hoveredTeam={hoveredTeam}
                             onHoverTeam={setHoveredTeam}
                             hoveredMatch={hoveredMatchObject}
+                            filter={filterResult}
+                            matches={matches ?? []}
                         />
-                    </div>
-                    <div className="overview-tab__panel" style={{flex: 14}}>
+                    </OverviewPanel>
+                    <OverviewPanel
+                        style={{ flex: "0 0 auto" }}
+                        body="auto"
+                        title="Gameweek range"
+                        caption="Drag either end or the bar; every panel follows (the filters always use all 380 matches)."
+                        help={
+                            <>
+                                Sets which gameweeks the position chart, form chart, points ladder and mini-league focus on. Matches outside the
+                                range are greyed, not removed. The filters ignore the range: a passing match outside it is still marked.
+                            </>
+                        }
+                    >
+                        <div className="ov__range">
+                            <GameWeekSelector min={MIN_GAMEWEEK} max={MAX_GAMEWEEK} range={gwRange} onChange={setGwRange} />
+                        </div>
+                    </OverviewPanel>
+                    <OverviewPanel
+                        style={{ flex: "40 1 0", minHeight: 290 }}
+                        title="Form: every result"
+                        caption="Click a club to select it, a cell to open the match; ⌘/Ctrl-click a cell to bench it."
+                        help={
+                            <>
+                                One row per club (in ladder order), one cell per match, in the same gameweek columns as the position chart
+                                above. Blue = win, grey = draw, red = loss. With a filter on, a passing match is a full cell with a dark
+                                outline and every other match shrinks to a small square. A folded corner marks a match on the bench.
+                            </>
+                        }
+                    >
                         {matches ? (
                             <FormGrid
                                 matches={matches}
@@ -206,10 +310,23 @@ export function OverviewTab({ teamPositions }: OverviewTabProps) {
                                 onToggleBench={toggleBenchMatch}
                             />
                         ) : (
-                            <p>Loading matches…</p>
+                            <p className="ov__loading">Loading matches…</p>
                         )}
-                    </div>
-                    <div className="overview-tab__panel overview-tab__panel--top" style={{flex: '0 0 auto'}}>
+                    </OverviewPanel>
+                    <OverviewPanel
+                        style={{ flex: "0 0 auto" }}
+                        body="auto"
+                        title="Filters"
+                        caption="Click a tag to add it; type numbers. Everything combines with AND."
+                        help={
+                            <>
+                                Match filters are about the match (e.g. comeback, total goals); player filters are about one player’s
+                                performance in it (e.g. rating ≥ 8.0), and one single player has to meet all of them. Passing matches are
+                                picked out in the form chart, the position chart and the mini-league. A value the data doesn’t have never
+                                passes. The derby tag comes from our own list, not from the data.
+                            </>
+                        }
+                    >
                         <FilterPanel
                             rows={filters}
                             onRowsChange={setFilters}
@@ -217,70 +334,91 @@ export function OverviewTab({ teamPositions }: OverviewTabProps) {
                             result={filterResult}
                             totalMatches={matches?.length ?? 0}
                         />
-                    </div>
-                    <div className="overview-tab__control" style={{flex: '0 0 44px'}}>
-                        <GameWeekSelector
-                            min={MIN_GAMEWEEK}
-                            max={MAX_GAMEWEEK}
-                            range={gwRange}
-                            onChange={setGwRange}
-                        />
-                    </div>
+                    </OverviewPanel>
                 </div>
-                <div className="overview-tab__stack" style={{flex: 1}}>
-                    <div className="overview-tab__row" style={{flex: 3}}>
-                        <div className="overview-tab__panel" style={{flex: 1}}>
-                            {table ? (
-                                <PointsLadder
-                                    table={table}
-                                    teamColours={teamColours}
-                                    selectedTeams={selectedTeams}
-                                    onSelectionChange={setSelectedTeams}
-                                    hoveredTeam={hoveredTeam}
-                                    onHoverTeam={setHoveredTeam}
-                                />
-                            ) : (
-                                <p>Loading standings…</p>
-                            )}
-                        </div>
-                        <div className="overview-tab__panel overview-tab__panel--top" style={{flex: 1}}>
-                            <BenchPanel
-                                bench={bench}
-                                matches={matches ?? []}
-                                data={filterData}
-                                hoveredMatch={hoveredMatch}
-                                onHoverMatch={setHoveredMatch}
-                                onOpenMatch={openMatchWindow}
-                                onOpenPerformance={openPerformanceWindow}
-                                onRemoveMatch={toggleBenchMatch}
-                                onRemovePerformance={toggleBenchPerformance}
-                                onClear={() => setBench(EMPTY_BENCH)}
-                                onCompareMatches={items => setComparison({ kind: "matches", items })}
-                                onComparePerformances={items => setComparison({ kind: "performances", items })}
-                                maxCompare={MAX_COMPARE}
-                            />
-                        </div>
-                    </div>
-                    <div className="overview-tab__panel" style={{flex: 1}}>
-                        {matches ? (
-                            <MatchWaffle
-                                matches={matches}
+                <div className="ov__column ov__column--right">
+                    <OverviewPanel
+                        style={{ flex: "38 1 0", minHeight: 300 }}
+                        title={`Points ladder · GW ${startGw}–${endGw}`}
+                        caption="Rank (left) joined to points (right); lines that meet = equal points."
+                        help={
+                            <>
+                                The table for the gameweek range: points won inside the range only (from GW1 it is the normal table). Each
+                                club’s rank on the left is joined to its points on the right, so equal points show up as lines meeting. Click
+                                a club to select it.
+                            </>
+                        }
+                    >
+                        {table ? (
+                            <PointsLadder
+                                table={table}
                                 teamColours={teamColours}
                                 selectedTeams={selectedTeams}
+                                onSelectionChange={setSelectedTeams}
                                 hoveredTeam={hoveredTeam}
-                                hoveredMatch={hoveredMatch}
-                                onHoverMatch={setHoveredMatch}
-                                onOpenMatch={openMatchWindow}
-                                positions={teamPositions}
-                                gwRange={gwRange}
-                                filter={filterResult}
-                                benchedMatches={benchedMatches}
-                                onToggleBench={toggleBenchMatch}
+                                onHoverTeam={setHoveredTeam}
                             />
                         ) : (
-                            <p>Loading matches…</p>
+                            <p className="ov__loading">Loading standings…</p>
                         )}
-                    </div>
+                    </OverviewPanel>
+                    <OverviewPanel
+                        style={{ flex: "0 1 auto" }}
+                        body="auto"
+                        title="Selection mini-league"
+                        caption={passingCount === null ? "How the selected clubs did against each other in the range." : "Outlined = passes the filter."}
+                        help={
+                            <>
+                                Only the matches the selected clubs played against each other inside the gameweek range. Bars: points won in
+                                those matches, out of the points available. Grid: the row club’s result against the column club, one letter
+                                per meeting in kick-off order. Hover a letter to find the match in the other views; click it to open it.
+                            </>
+                        }
+                    >
+                        {matches && (
+                            <MiniLeague
+                                matches={matches}
+                                clubs={clubs}
+                                selectedTeams={selectedTeams}
+                                gwRange={gwRange}
+                                filter={filterResult}
+                                hoveredMatch={hoveredMatch}
+                                onHoverMatch={setHoveredMatch}
+                                hoveredTeam={hoveredTeam}
+                                onHoverTeam={setHoveredTeam}
+                                onOpenMatch={openMatchWindow}
+                            />
+                        )}
+                    </OverviewPanel>
+                    <OverviewPanel
+                        style={{ flex: "40 1 0", minHeight: 190 }}
+                        title="The bench"
+                        caption="Sorted by date. ⌘/Ctrl-click a match or a player to bench it."
+                        help={
+                            <>
+                                Matches and player performances you put aside while exploring. Cmd/Ctrl-click a match cell, or a player in a
+                                match window (or use “Put on bench” there); do it again to take it off. Click a row to open it, hover it to find
+                                the match in the other views. Tick 2–{MAX_COMPARE} items of one kind and press Compare. Only ids are kept, in
+                                this browser; every number is read from the data when it is drawn.
+                            </>
+                        }
+                    >
+                        <BenchPanel
+                            bench={bench}
+                            matches={matches ?? []}
+                            data={filterData}
+                            hoveredMatch={hoveredMatch}
+                            onHoverMatch={setHoveredMatch}
+                            onOpenMatch={openMatchWindow}
+                            onOpenPerformance={openPerformanceWindow}
+                            onRemoveMatch={toggleBenchMatch}
+                            onRemovePerformance={toggleBenchPerformance}
+                            onClear={() => setBench(EMPTY_BENCH)}
+                            onCompareMatches={items => setComparison({ kind: "matches", items })}
+                            onComparePerformances={items => setComparison({ kind: "performances", items })}
+                            maxCompare={MAX_COMPARE}
+                        />
+                    </OverviewPanel>
                 </div>
             </div>
 
@@ -317,7 +455,7 @@ export function OverviewTab({ teamPositions }: OverviewTabProps) {
                     onTogglePlayerBench={playerId => toggleBenchPerformance(openMatch, playerId)}
                 />
             )}
-        </>
+        </div>
     );
 }
 

@@ -11,9 +11,12 @@ import "./BenchPanel.css";
 //user doesn't have to remember them (reduce short-term memory load,
 //Shneiderman & Plaisant's golden rules, §4.2.3).
 //
+//Matches and performances sit side by side, each list with its own
+//compare button under it.
+//
 //Rows are sorted by kickoff, so the list keeps the order of time (never
 //take an ordered axis out of its order). A click opens the match / player
-//window; hovering a row links to the match in the form chart and the waffle
+//window; hovering a row links to the match in the form chart and the mini-league
 //exactly like hovering a cell there.
 
 const formatDate = d3.timeFormat("%-d %b");
@@ -125,7 +128,6 @@ export function BenchPanel({
     return (
         <section className="bench" onMouseLeave={() => onHoverMatch(null)}>
             <div className="bench__head">
-                <span className="bench__title">The bench</span>
                 <span className="bench__muted">
                     {benchedMatches.length} match{benchedMatches.length === 1 ? "" : "es"} · {benchedPerformances.length}{" "}
                     performance{benchedPerformances.length === 1 ? "" : "s"}
@@ -137,13 +139,14 @@ export function BenchPanel({
 
             {isEmpty ? (
                 <p className="bench__muted bench__empty">
-                    Nothing here yet. Cmd/Ctrl-click a match in the form chart or the waffle, or a player in a match
+                    Nothing here yet. Cmd/Ctrl-click a match in the form chart, or a player in a match
                     window - or use “Put on bench” in a match or player window. Click again to take it off.
                 </p>
             ) : (
                 <div className="bench__lists">
                     <div className="bench__section">
                         <div className="bench__section-title">Matches ({benchedMatches.length})</div>
+                        <div className="bench__items">
                         {benchedMatches.map(index => {
                             const match = matchByIndex.get(index)!;
                             return (
@@ -185,10 +188,22 @@ export function BenchPanel({
                             );
                         })}
                         {benchedMatches.length === 0 && <div className="bench__muted">No matches yet.</div>}
+                        </div>
+                        <div className="bench__compare">
+                            <button
+                                type="button"
+                                disabled={chosenMatches.length < 2 || chosenMatches.length > maxCompare}
+                                onClick={() => onCompareMatches(chosenMatches)}
+                            >
+                                Compare {chosenMatches.length} match{chosenMatches.length === 1 ? "" : "es"}
+                            </button>
+                            <span className="bench__muted">tick 2–{maxCompare}</span>
+                        </div>
                     </div>
 
                     <div className="bench__section">
                         <div className="bench__section-title">Performances ({benchedPerformances.length})</div>
+                        <div className="bench__items">
                         {benchedPerformances.map(item => {
                             const match = matchByIndex.get(item.matchIndex)!;
                             const performance = data?.performances
@@ -242,26 +257,18 @@ export function BenchPanel({
                             );
                         })}
                         {benchedPerformances.length === 0 && <div className="bench__muted">No performances yet.</div>}
+                        </div>
+                        <div className="bench__compare">
+                            <button
+                                type="button"
+                                disabled={chosenPerformances.length < 2 || chosenPerformances.length > maxCompare}
+                                onClick={() => onComparePerformances(chosenPerformances)}
+                            >
+                                Compare {chosenPerformances.length} performance{chosenPerformances.length === 1 ? "" : "s"}
+                            </button>
+                            <span className="bench__muted">tick 2–{maxCompare}</span>
+                        </div>
                     </div>
-                </div>
-            )}
-            {!isEmpty && (
-                <div className="bench__compare">
-                    <button
-                        type="button"
-                        disabled={chosenMatches.length < 2 || chosenMatches.length > maxCompare}
-                        onClick={() => onCompareMatches(chosenMatches)}
-                    >
-                        Compare {chosenMatches.length} match{chosenMatches.length === 1 ? "" : "es"}
-                    </button>
-                    <button
-                        type="button"
-                        disabled={chosenPerformances.length < 2 || chosenPerformances.length > maxCompare}
-                        onClick={() => onComparePerformances(chosenPerformances)}
-                    >
-                        Compare {chosenPerformances.length} performance{chosenPerformances.length === 1 ? "" : "s"}
-                    </button>
-                    <span className="bench__muted">tick 2–{maxCompare}</span>
                 </div>
             )}
             <div className="bench__muted bench__foot">Kept in this browser. Only ids are stored; every number is read from the data.</div>

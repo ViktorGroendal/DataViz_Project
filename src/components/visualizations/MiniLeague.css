@@ -1,0 +1,106 @@
+/* Selection mini-league. Neutral ink only: the club is identified by its
+   line swatch (colour + pattern, as in the position chart); bars are ink
+   grey; a passing meeting gets the same dark outline as in the form chart. */
+.mini-league {
+    width: 100%;
+    line-height: 1.3;
+    overflow: auto;
+    font-size: 12px;
+    color: var(--color-text-primary);
+}
+
+.mini-league__empty {
+    margin: 4px 0;
+    line-height: 1.35;
+    font-size: 12px;
+    color: var(--color-text-secondary);
+    text-align: left;
+}
+
+.mini-league__table {
+    border-collapse: collapse;
+    width: 100%;
+}
+
+.mini-league__table th,
+.mini-league__table td {
+    padding: 1px 2px;
+    white-space: nowrap;
+    font-weight: 400;
+    text-align: center;
+}
+
+.mini-league__caption {
+    text-align: left !important;
+    font-size: 11px;
+    color: var(--color-text-secondary);
+}
+
+.mini-league__v,
+.mini-league__col {
+    font-size: 11px;
+    color: var(--color-text-secondary);
+}
+
+.mini-league__col.is-hovered,
+tr.is-hovered .mini-league__club {
+    color: var(--color-text-primary);
+    font-weight: 600;
+}
+
+.mini-league__club {
+    text-align: right !important;
+    font-weight: 500 !important;
+}
+
+.mini-league__club svg {
+    margin-right: 4px;
+    vertical-align: 1px;
+}
+
+.mini-league__bar-cell {
+    width: 24%;
+    min-width: 50px;
+    text-align: left !important;
+}
+
+.mini-league__bar {
+    display: block;
+    height: 12px;
+    min-width: 1px;
+    background: #6b6a66;
+}
+
+.mini-league__points {
+    text-align: left !important;
+    font-variant-numeric: tabular-nums;
+}
+
+.mini-league__self,
+.mini-league__none {
+    color: var(--color-text-secondary);
+}
+
+.mini-league__result {
+    font: inherit;
+    font-weight: 600;
+    min-width: 15px;
+    padding: 0 2px;
+    margin: 0;
+    border: 1.5px solid transparent;
+    border-radius: 3px;
+    background: none;
+    color: var(--color-text-primary);
+    cursor: pointer;
+}
+
+/* Passes the Overview filter: dark outline (the form chart's "passes" cue). */
+.mini-league__result.passes {
+    border-color: var(--color-text-primary);
+}
+
+/* The same match hovered here or in another view. */
+.mini-league__result.is-hovered {
+    border-color: var(--color-brush-hover);
+    box-shadow: 0 0 0 1.5px var(--color-brush-hover);
+}

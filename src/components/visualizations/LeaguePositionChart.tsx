@@ -6,6 +6,8 @@ import { Axis } from "./shared/Axis";
 import { HorizontalGrid } from "./shared/HorizontalGrid";
 import { useElementSize } from "./shared/useElementSize";
 import { GW_MAX as MAX_GAMEWEEK, GW_MIN as MIN_GAMEWEEK, gameweekLayout } from "./shared/gameweekLayout";
+import { dashFor, selectionOrder } from "./shared/selectionStyle";
+import type { FilterResult } from "../../data/matchFilters";
 
 //Muted neutral used for (a) the portion of a team's line that falls outside
 //the selected gameweek range, and (b) any team that is currently neither
@@ -31,13 +33,20 @@ interface Props {
     //table all read/write the same value.
     hoveredTeam: string | null;
     onHoverTeam: (teamCode: string | null) => void;
-    //Linked match hover from the waffle / form chart. Shows both clubs'
+    //Linked match hover from the form chart / mini-league / bench. Shows both clubs'
     //positions around that match: the line step from gameweek g-1 ("going
     //in", hollow ring) to g ("after", filled ring) - see shared/matchStanding.ts.
     hoveredMatch: Match | null;
+    //Overview filter (all 380 matches, whatever the range): a ring where a
+    //selected club's passing match sits on its line, and a small triangle
+    //under the plot for every gameweek with a passing match - the same
+    //"passes" cue as the form chart, so the linked views agree
+    //(consistency, Lecture04 s44/46).
+    filter?: FilterResult | null;
+    matches?: Match[];
 }
 
-export function PositionChart({ teams, selectedTeams, gwRange, hoveredTeam, onHoverTeam, hoveredMatch }: Props) {
+export function PositionChart({ teams, selectedTeams, gwRange, hoveredTeam, onHoverTeam, hoveredMatch, filter = null, matches = [] }: Props) {
     //Drawn at the panel's real pixel size (not a fixed viewBox), so the
     //x-axis can line up pixel-for-pixel with the form chart below it.
     const [containerRef, { width, height }] = useElementSize<HTMLDivElement>();
@@ -54,6 +63,15 @@ export function PositionChart({ teams, selectedTeams, gwRange, hoveredTeam, onHo
     //removed, so the brush/hover state per team (below) controls colour and
     //opacity, never which lines are present.
     const allTeams = Array.from(teams.values());
+    //Selected clubs also differ by line pattern, in selection order (see
+    //shared/selectionStyle.ts), so colour is never the only channel.
+    const order = selectionOrder(selectedTeams);
+    const filterOn = filter?.active === true;
+    const matchByIndex = new Map(matches.map(match => [match.index, match]));
+    const passingMatches = filterOn
+        ? [...filter!.passing.entries()].map(([index, clubs]) => ({ match: matchByIndex.get(index), clubs })).filter(entry => entry.match !== undefined)
+        : [];
+    const passingGameweeks = [...new Set(passingMatches.map(entry => entry.match!.gameweek))];
 
     //Clubs playing in the hovered match (if any) - treated like hovered
     //clubs: coloured, while everyone else fades back.
@@ -184,7 +202,8 @@ export function PositionChart({ teams, selectedTeams, gwRange, hoveredTeam, onHo
                     scale={yScale}
                     orientation="left"
                     transform={`translate(${margin.left}, 0)`}
-                    tickValues={d3.range(1, 21)}
+                    //Every position when there is room for 20 labels, otherwise 1, 5, 10, 15, 20.
+                    tickValues={height - margin.top - margin.bottom >= 20 * 13 ? d3.range(1, 21) : [1, 5, 10, 15, 20]}
                     tickFormat={value => `${value}`}
                 />
 
@@ -291,6 +310,7 @@ export function PositionChart({ teams, selectedTeams, gwRange, hoveredTeam, onHo
                                 d={lineGenerator(inRangePositions) ?? ""}
                                 stroke={lineStroke}
                                 strokeWidth={lineWidth}
+                                strokeDasharray={isSelected ? dashFor(order.get(team.teamCode) ?? 0) : undefined}
                                 opacity={lineOpacity}
                                 fill="none"
                             />
@@ -324,6 +344,38 @@ export function PositionChart({ teams, selectedTeams, gwRange, hoveredTeam, onHo
                     );
                 })}
 
+                {/* Filter: triangles under the plot at every gameweek with
+                    a passing match; rings on the selected clubs' lines. */}
+                {filterOn && (
+                    <g pointerEvents="none" style={{ color: "var(--color-text-primary)" }}>
+                        {passingGameweeks.map(gameweek => (
+                            <path
+                                key={gameweek}
+                                d={`M${xScale(gameweek)},${height - margin.bottom - 1}l-4,-7h8z`}
+                                fill="currentColor"
+                            />
+                        ))}
+                        {passingMatches.flatMap(({ match, clubs }) =>
+                            [...clubs]
+                                .filter(code => selectedTeams.has(code))
+                                .map(code => {
+                                    const point = teams.get(code)?.positions[match!.gameweek - 1];
+                                    if (!point) {
+                                        return null;
+                                    }
+                                    const cx = xScale(point.gameweek);
+                                    const cy = yScale(point.position);
+                                    return (
+                                        <g key={`${match!.index}-${code}`}>
+                                            <circle cx={cx} cy={cy} r={5.4} style={{ fill: "none", stroke: "var(--color-surface)" }} strokeWidth={4} />
+                                            <circle cx={cx} cy={cy} r={5.4} fill="none" stroke="currentColor" strokeWidth={2} />
+                                        </g>
+                                    );
+                                })
+                        )}
+                    </g>
+                )}
+
                 {/* Transparent hit-area for the crosshair + tooltip, kept on top so it
                     catches pointer events across the whole plot regardless of which
                     lines happen to be underneath it. */}
@@ -350,7 +402,7 @@ export function PositionChart({ teams, selectedTeams, gwRange, hoveredTeam, onHo
                     />
                 )}
 
-                {/* Hovered match (from the waffle or form chart): a dashed
+                {/* Hovered match (from the form chart, mini-league or bench): a dashed
                     guide at its gameweek, and for both clubs the line step
                     that contains the match - hollow ring = position going in
                     (after GW g-1), filled ring = position after GW g. Dark

@@ -25,7 +25,8 @@ import "./FilterPanel.css";
 //Tags are one chip each (click to add, x to remove); numbers are a row of
 //variable, operator and a typed value. The panel only sets the filter and
 //reports how many matches / performances meet it - the matches themselves
-//are picked out in the form chart and the waffle. Filter sets can be saved
+//are picked out in the form chart, the position chart and the mini-league.
+//Filter sets can be saved
 //(kept in this browser's localStorage) and loaded again with one click.
 
 const PRESET_KEY = "pl-explorer.filter-presets.v1";

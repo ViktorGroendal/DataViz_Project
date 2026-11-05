@@ -1,4 +1,4 @@
-/* The bench (right stack, next to the points ladder). Neutral ink tokens:
+/* The bench (bottom of the right column, matches | performances). Neutral ink tokens:
    the bench lists items, it adds no new colour. */
 .bench {
     width: 100%;
@@ -55,10 +55,23 @@
 .bench__lists {
     flex: 1;
     min-height: 0;
-    overflow: auto;
+    display: flex;
+    flex-direction: row;
+    gap: 14px;
+}
+
+.bench__section {
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 0;
     display: flex;
     flex-direction: column;
-    gap: 10px;
+}
+
+.bench__items {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
 }
 
 .bench__section-title {
@@ -162,6 +175,7 @@
 }
 
 .bench__compare {
+    padding-top: 4px;
     display: flex;
     flex-wrap: wrap;
     gap: 6px;
