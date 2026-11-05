@@ -17,9 +17,9 @@ export const GW_MAX = 38;
 //Left gutter: FormGrid's row labels (selection marker + crest + 3-letter
 //code) and PositionChart's y-axis ticks + "Position" title.
 export const GW_GUTTER_LEFT = 56;
-//Right gutter: room for PositionChart's club crest at the end of each line
-//(drawn 8-32px right of the last point).
-export const GW_GUTTER_RIGHT = 30;
+//Right gutter: room for PositionChart's direct labels ("ARS") at the end
+//of each selected club's line.
+export const GW_GUTTER_RIGHT = 40;
 
 export interface GameweekLayout {
     //Width of one gameweek column.

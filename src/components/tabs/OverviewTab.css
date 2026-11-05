@@ -16,21 +16,10 @@
 .ov-header {
     flex: 0 0 auto;
     display: flex;
-    align-items: center;
-    gap: 10px;
-    padding: 6px 10px;
+    flex-direction: column;
     border-bottom: 1px solid var(--color-border);
     background: var(--color-surface);
     min-width: 0;
-}
-
-.ov-header__title {
-    margin: 0;
-    font-size: 15px;
-    font-weight: 700;
-    letter-spacing: 0;
-    white-space: nowrap;
-    color: var(--color-text-primary);
 }
 
 .ov-header__muted {
@@ -40,15 +29,20 @@
 }
 
 .ov-header__clubs {
-    flex: 1;
-    min-width: 0;
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: 3px;
+    padding: 6px 12px;
+    min-width: 0;
+}
+
+.ov-header__clubs > .ov-header__muted {
+    margin-right: 4px;
 }
 
 .ov-header__range {
+    margin-left: auto;
     font-size: 12px;
     color: var(--color-text-secondary);
     white-space: nowrap;
@@ -58,6 +52,7 @@
 .ov-header__history {
     display: flex;
     gap: 4px;
+    margin-left: 8px;
 }
 
 .ov-chip,
@@ -134,7 +129,7 @@
 
 .ov__range {
     position: relative;
-    height: 34px;
+    height: 26px;
     display: flex;
     align-items: center;
     padding: 0 8px;
@@ -259,10 +254,24 @@
     padding: 0 10px 8px;
 }
 
-/* The panel title replaces the components' own titles. */
-.ov-panel .form-grid__title {
+/* The panel title and caption replace the form chart's own title and
+   legend (the legend moves into the caption, the rest into the "?"). */
+.ov-panel .form-grid__legend {
     display: none;
 }
+
+.ov-swatch {
+    display: inline-block;
+    width: 9px;
+    height: 9px;
+    border-radius: 2px;
+    margin: 0 2px 0 0;
+    vertical-align: -1px;
+}
+
+.ov-swatch--W { background: #08347e; }
+.ov-swatch--D { background: #5d5d5d; }
+.ov-swatch--L { background: #cd7126; }
 
 .ov-panel .bench {
     padding: 0 10px 8px;
@@ -271,4 +280,63 @@
 /* The range selector's drag bubble may poke out of its panel. */
 .ov-panel__body--auto:has(.ov__range) {
     overflow: visible;
+}
+
+/* Gameweek range in the Overview: "GW" [track] "20–38"; a plain track
+   with the chosen span as a dark bar (the selector's own blue accent is
+   kept for other uses). */
+.ov__range {
+    gap: 10px;
+}
+
+.ov__range-label,
+.ov__range-value {
+    font-size: 12px;
+    color: var(--color-text-secondary);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.ov__range-value {
+    color: var(--color-text-primary);
+    font-weight: 600;
+    min-width: 38px;
+}
+
+.ov__range .gw-selector {
+    --gw-accent: #3f3e3b;
+    --gw-accent-soft: #52514e;
+    --gw-accent-soft-strong: #3f3e3b;
+    flex: 1;
+}
+
+.ov__range .gw-selector__track::before {
+    height: 2px;
+    border: none;
+    background: #b4b2a9;
+}
+
+.ov__range .gw-selector__ticks {
+    display: none;
+}
+
+.ov__range .gw-selector__range {
+    height: 10px;
+    border: none;
+}
+
+.ov__range .gw-selector__grip {
+    display: none;
+}
+
+.ov__range .gw-selector__handle {
+    width: 11px;
+    height: 22px;
+    border-radius: 3px;
+    border-width: 1.5px;
+}
+
+.ov__range .gw-selector__handle::before {
+    height: 10px;
+    width: 1.5px;
 }

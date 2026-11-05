@@ -6,7 +6,7 @@ import type { ShotOutcomeCategory } from "../shared/outcomeEncoding";
 //The Overview's hover accent (--color-brush-hover in styles/MainHub.css):
 //"currently under the pointer". Used here for the hovered player, so a
 //transient highlight looks the same at every level of the drill-down.
-export const HOVER_ACCENT = "#eda100";
+export { HOVER_ACCENT } from "../shared/stateColours";
 
 //--- shot outcome encoding: the penalty scatterplot's goal / save / miss
 //categories (shared/outcomeEncoding.ts) - off target includes the woodwork.

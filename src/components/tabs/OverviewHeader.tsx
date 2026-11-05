@@ -1,8 +1,8 @@
 import { dashFor, selectionOrder } from "../visualizations/shared/selectionStyle";
 
-//Header of the Overview: the club selection (one chip per club, which is
-//also the legend for the selected clubs' colour + line pattern), the
-//gameweek range in words, and undo / redo.
+//Header of the Overview: one row with the club selection (one chip per
+//club, which is also the legend for the selected clubs' colour + line
+//pattern), the gameweek range in words, and undo / redo.
 //
 //Selected clubs come first, in the order they were picked (that order
 //gives each its line pattern); the rest follow in ladder order.
@@ -70,10 +70,8 @@ export function OverviewHeader({
 
     return (
         <header className="ov-header">
-            <h1 className="ov-header__title">
-                PL Explorer <span className="ov-header__muted">· PL 2025–26</span>
-            </h1>
             <div className="ov-header__clubs" role="group" aria-label="Select clubs" onMouseLeave={() => onHoverTeam(null)}>
+                <span className="ov-header__muted">Clubs</span>
                 {sorted.map(club => {
                     const selected = selectedTeams.has(club.teamCode);
                     return (
@@ -99,17 +97,17 @@ export function OverviewHeader({
                 <button type="button" className="ov-button" disabled={selectedTeams.size === 0} onClick={() => onSelectionChange(new Set())}>
                     Clear
                 </button>
-            </div>
-            <span className="ov-header__range">
-                GW {gwRange[0]}–{gwRange[1]}
-            </span>
-            <div className="ov-header__history">
-                <button type="button" className="ov-button" disabled={!canUndo} onClick={onUndo} title="Undo (⌘/Ctrl Z)">
-                    ↶ Undo
-                </button>
-                <button type="button" className="ov-button" disabled={!canRedo} onClick={onRedo} title="Redo (⇧⌘/Ctrl Z)">
-                    ↷ Redo
-                </button>
+                <span className="ov-header__range">
+                    GW {gwRange[0]}–{gwRange[1]}
+                </span>
+                <div className="ov-header__history">
+                    <button type="button" className="ov-button" disabled={!canUndo} onClick={onUndo} title="Undo (⌘/Ctrl Z)">
+                        ↶ Undo
+                    </button>
+                    <button type="button" className="ov-button" disabled={!canRedo} onClick={onRedo} title="Redo (⇧⌘/Ctrl Z)">
+                        ↷ Redo
+                    </button>
+                </div>
             </div>
         </header>
     );

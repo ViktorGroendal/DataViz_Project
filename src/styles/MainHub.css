@@ -29,13 +29,12 @@
     --color-tab-tab4: #eda100;
 
     /* Brushing/linking accent: the shared "currently hovered" colour used
-       across the club selector, position chart and league table. Reuses
-       tab4's gold rather than inventing a new hue - selection state still
-       uses each club's own colour (identity), this is purely the
-       interaction-state channel, kept a single fixed accent on purpose so
-       it never collides with "this is a club's own colour". */
-    --color-brush-hover: var(--color-tab-tab4);
-    --color-brush-hover-rgb: 237, 161, 0;
+       across every linked view. A violet no club uses, kept apart from the
+       W / D / L result colours (see components/visualizations/shared/
+       stateColours.ts) - selection state still uses each club's own colour
+       (identity), this is purely the interaction-state channel. */
+    --color-brush-hover: #8a21fc;
+    --color-brush-hover-rgb: 138, 33, 252;
 
     color-scheme: light;
     width: 100vw;
@@ -61,8 +60,8 @@
         --color-tab-tab3: #199e70;
         --color-tab-tab4: #c98500;
 
-        --color-brush-hover: var(--color-tab-tab4);
-        --color-brush-hover-rgb: 201, 133, 0;
+        --color-brush-hover: #8a21fc;
+        --color-brush-hover-rgb: 138, 33, 252;
 
         color-scheme: dark;
     }

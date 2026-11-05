@@ -189,6 +189,7 @@ export function OverviewTab({ teamPositions }: OverviewTabProps) {
             .filter(club => teamPositions.has(club.teamCode));
     }, [table, teamPositions]);
     const topSix = clubs.slice(0, 6).map(club => club.teamCode);
+    const clubLabels = useMemo(() => new Map(clubs.map(club => [club.teamCode, club.shortName])), [clubs]);
 
     //Undo / redo over what the user explores with: selection, range, filters.
     const historyKey = JSON.stringify({ selected: [...selectedTeams], range: gwRange, filters });
@@ -239,9 +240,9 @@ export function OverviewTab({ teamPositions }: OverviewTabProps) {
             <div className="ov__grid">
                 <div className="ov__column ov__column--left">
                     <OverviewPanel
-                        style={{ flex: "36 1 0", minHeight: 210 }}
+                        style={{ flex: "30 1 0", minHeight: 200 }}
                         title="League position after each gameweek"
-                        caption={passingCount === null ? "Selected clubs in colour and line pattern." : "○ = a selected club’s match that passes the filter · ▼ = a gameweek with a passing match."}
+                        caption={passingCount === null ? "Step line: a position holds until the next gameweek. Selected clubs in colour and line pattern." : "○ = a match that passes the filter · ▼ = a gameweek with a passing match."}
                         help={
                             <>
                                 One line per club: its league position after every gameweek (1 at the top). Selected clubs are drawn in their
@@ -261,13 +262,13 @@ export function OverviewTab({ teamPositions }: OverviewTabProps) {
                             hoveredMatch={hoveredMatchObject}
                             filter={filterResult}
                             matches={matches ?? []}
+                            labels={clubLabels}
                         />
                     </OverviewPanel>
                     <OverviewPanel
                         style={{ flex: "0 0 auto" }}
                         body="auto"
                         title="Gameweek range"
-                        caption="Drag either end or the bar; every panel follows (the filters always use all 380 matches)."
                         help={
                             <>
                                 Sets which gameweeks the position chart, form chart, points ladder and mini-league focus on. Matches outside the
@@ -276,18 +277,32 @@ export function OverviewTab({ teamPositions }: OverviewTabProps) {
                         }
                     >
                         <div className="ov__range">
+                            <span className="ov__range-label">GW</span>
                             <GameWeekSelector min={MIN_GAMEWEEK} max={MAX_GAMEWEEK} range={gwRange} onChange={setGwRange} />
+                            <span className="ov__range-value">
+                                {gwRange[0]}–{gwRange[1]}
+                            </span>
                         </div>
                     </OverviewPanel>
                     <OverviewPanel
-                        style={{ flex: "40 1 0", minHeight: 290 }}
+                        style={{ flex: "46 1 0", minHeight: 300 }}
                         title="Form: every result"
-                        caption="Click a club to select it, a cell to open the match; ⌘/Ctrl-click a cell to bench it."
+                        caption={
+                            <>
+                                <i className="ov-swatch ov-swatch--W" />W <i className="ov-swatch ov-swatch--D" />D{" "}
+                                <i className="ov-swatch ov-swatch--L" />L ·{" "}
+                                {passingCount === null
+                                    ? "click a club to select it, a cell to open the match; ⌘/Ctrl-click a cell to bench it."
+                                    : "full cell with outline = passes · small square = doesn’t · ◥ = on the bench · dashed = range."}
+                            </>
+                        }
                         help={
                             <>
                                 One row per club (in ladder order), one cell per match, in the same gameweek columns as the position chart
-                                above. Blue = win, grey = draw, red = loss. With a filter on, a passing match is a full cell with a dark
-                                outline and every other match shrinks to a small square. A folded corner marks a match on the bench.
+                                above. Navy = win, grey = draw, orange = loss. With a filter on, a passing match is a full, outlined cell
+                                with its letter and every other match shrinks to a small square. A folded corner marks a match on the
+                                bench; a dashed cell is a gameweek without a match, a split cell a gameweek with two. The dashed frame is
+                                the gameweek range.
                             </>
                         }
                     >

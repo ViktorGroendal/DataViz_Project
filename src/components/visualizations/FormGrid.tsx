@@ -15,20 +15,21 @@ import "./FormGrid.css";
 //club's result that gameweek (W/D/L).
 //
 //Encoding (see course notes, week 2 + lecture 2): W/D/L is ORDINAL data
-//(order, no distance), so it gets a diverging scale - blue (win) / neutral
-//grey (draw) / red (loss) - whose ends also differ in lightness, rather than
-//three unrelated hues. No red-green pair (colour-vision deficiency); the
-//palette was checked with a CVD validator in light and dark mode. Letters
-//are added as a redundant encoding on brushed rows when the cells are big
-//enough (focus+context - letters everywhere would be clutter).
+//(order, no distance), so it gets a diverging scale - navy (win) / grey
+//(draw) / orange (loss) - whose ends also differ in lightness, rather than
+//three unrelated hues. No red-green pair (colour-vision deficiency); every
+//colour keeps >= 3:1 on the surface in normal vision and the three CVD
+//simulations (shared/stateColours.ts). Letters
+//are added as a redundant encoding on brushed rows and on passing cells
+//when the cells are big enough (letters everywhere would be clutter).
 //
-//Filter highlight (FilterPanel): a match that passes keeps its full cell;
-//one that doesn't shrinks to a small square in its own result colour. Size
-//is the one channel still free here - hue is the result (and club identity
-//elsewhere), amber is hover, the ink ring is "the hovered match", and
-//opacity already means "outside the gameweek range / not selected" - so
-//the filter neither recolours nor fades anything and all four states
-//combine (Baldonado et al.'s Rule of Consistency, Lecture 4 p. 46). It
+//Filter highlight (FilterPanel): a match that passes keeps its full cell
+//with a dark outline; one that doesn't shrinks to a small square in its
+//own result colour. Size is the one channel still free here - hue is the
+//result (and club identity elsewhere), violet is hover, the ink ring is
+//"the hovered match", the gameweek range is a dashed frame and selected
+//clubs are listed first in bold - so the filter neither recolours nor
+//fades anything and all states combine (Baldonado et al.'s Rule of Consistency, Lecture 4 p. 46). It
 //highlights and dims rather than filters (Lecture 4 p. 47): failing
 //matches stay visible as context, the data of interest is shown in full
 //and the rest reduced (focus+context, Tominski & Schumann, Reading02
@@ -51,12 +52,14 @@ const PAD_TOP = 2;
 const GAP = 2;
 
 //Same state conventions as the waffle / position chart.
-const OUT_OF_RANGE_OPACITY = 0.18;
-const UNSELECTED_OPACITY = 0.25;
+//Outside the range nothing fades any more: the range is a dashed frame.
+const OUT_OF_RANGE_OPACITY = 1;
+//Selected clubs are listed first in bold; the others stay readable.
+const UNSELECTED_OPACITY = 1;
 const ECLIPSED_OPACITY = 0.4;
 
 const LETTER_MIN_WIDTH = 13;
-const LETTER_MIN_HEIGHT = 11;
+const LETTER_MIN_HEIGHT = 10;
 
 const formatKickoff = d3.timeFormat("%a %-d %b");
 
@@ -86,7 +89,8 @@ interface Props {
     //so a club sits at the same rank in both views. Falls back to
     //alphabetical until the table has loaded.
     table: LeagueTable | null;
-    teamColours: Map<TeamCode, string>;
+    //Kept for callers; the rows no longer show club colour (bold = selected).
+    teamColours?: Map<TeamCode, string>;
     selectedTeams: Set<string>;
     onSelectionChange: (next: Set<string>) => void;
     hoveredTeam: string | null;
@@ -110,7 +114,7 @@ interface Props {
 }
 
 //Shrunk cell: side of the small square, as a share of the cell.
-const FILTERED_OUT_SCALE = 0.46;
+const FILTERED_OUT_SCALE = 0.55;
 
 function resultFor(goalsFor: number, goalsAgainst: number): Result {
     return goalsFor > goalsAgainst ? "W" : goalsFor === goalsAgainst ? "D" : "L";
@@ -151,7 +155,6 @@ function buildForm(matches: Match[]): Map<TeamCode, Map<number, FormEntry[]>> {
 export function FormGrid({
     matches,
     table,
-    teamColours,
     selectedTeams,
     onSelectionChange,
     hoveredTeam,
@@ -220,10 +223,12 @@ export function FormGrid({
     const layout = gameweekLayout(width);
     const columnWidth = layout.step;
     const rowHeight = (height - PAD_TOP - AXIS_HEIGHT) / Math.max(rows.length, 1);
-    const cellWidth = Math.max(1, columnWidth - GAP);
+    //Square cells (as in the design); a passing match with a filter on gets
+    //the full column width, so it stands out by size and holds its letter.
+    const fullWidth = Math.max(1, columnWidth - GAP);
     const cellHeight = Math.max(1, rowHeight - GAP);
-    const crestSize = Math.min(14, cellHeight);
-    const showLettersAtThisSize = cellWidth >= LETTER_MIN_WIDTH && cellHeight >= LETTER_MIN_HEIGHT;
+    const cellWidth = Math.min(fullWidth, cellHeight);
+    const showLettersAtThisSize = fullWidth >= LETTER_MIN_WIDTH && cellHeight >= LETTER_MIN_HEIGHT;
     const smallSide = Math.max(2, Math.min(cellWidth, cellHeight) * FILTERED_OUT_SCALE);
 
     const xOf = (gameweek: number) => layout.center(gameweek) - cellWidth / 2;
@@ -292,9 +297,12 @@ export function FormGrid({
                 {benchedMatches && benchedMatches.size > 0 && (
                     <span><i className="form-grid__swatch form-grid__swatch--bench" />On the bench</span>
                 )}
+                {(rangeStart > MIN_GAMEWEEK || rangeEnd < MAX_GAMEWEEK) && (
+                    <span><i className="form-grid__swatch form-grid__swatch--range" />Gameweek range</span>
+                )}
                 {filterOn && (
                     <>
-                        <span><i className="form-grid__swatch form-grid__swatch--D" />Passes the filter</span>
+                        <span><i className="form-grid__swatch form-grid__swatch--D form-grid__swatch--outlined" />Passes the filter</span>
                         <span><i className="form-grid__swatch form-grid__swatch--small" />Doesn't</span>
                     </>
                 )}
@@ -319,7 +327,7 @@ export function FormGrid({
                             const y = yOf(index);
                             const isSelected = selectedTeams.has(club.teamCode);
                             const isHovered = hoveredTeam === club.teamCode;
-                            const showLetters = showLettersAtThisSize && (isSelected || isHovered);
+                            const showLetters = showLettersAtThisSize && (isSelected || isHovered || filterOn);
                             const byGameweek = form.get(club.teamCode);
 
                             return (
@@ -345,26 +353,9 @@ export function FormGrid({
                                         }}
                                     >
                                         <rect x={0} y={y} width={LABEL_WIDTH - 4} height={cellHeight} fill="transparent" />
-                                        {isSelected && (
-                                            <rect
-                                                x={2}
-                                                y={y}
-                                                width={3}
-                                                height={cellHeight}
-                                                rx={1}
-                                                fill={teamColours.get(club.teamCode) ?? "#999"}
-                                            />
-                                        )}
-                                        <image
-                                            href={`/svg-logos/clubs/${club.teamName}.svg`}
-                                            x={9}
-                                            y={y + (cellHeight - crestSize) / 2}
-                                            width={crestSize}
-                                            height={crestSize}
-                                        />
                                         <text
                                             className={`form-grid__code${isSelected || isHovered ? " form-grid__code--strong" : ""}`}
-                                            x={9 + crestSize + 4}
+                                            x={6}
                                             y={y + cellHeight / 2}
                                             dominantBaseline="central"
                                         >
@@ -438,13 +429,23 @@ export function FormGrid({
                                                     <>
                                                         <rect
                                                             className={`form-grid__result--${entries[0].result}`}
-                                                            x={x}
+                                                            x={filterOn ? x + cellWidth / 2 - fullWidth / 2 : x}
                                                             y={y}
-                                                            width={cellWidth}
+                                                            width={filterOn ? fullWidth : cellWidth}
                                                             height={cellHeight}
                                                             rx={2}
                                                         />
-                                                        {showLetters && (
+                                                        {filterOn && (
+                                                            <rect
+                                                                className="form-grid__passes"
+                                                                x={x + cellWidth / 2 - fullWidth / 2 - 0.8}
+                                                                y={y - 0.8}
+                                                                width={fullWidth + 1.6}
+                                                                height={cellHeight + 1.6}
+                                                                rx={2.5}
+                                                            />
+                                                        )}
+                                                        {showLetters && (filterOn || cellWidth >= LETTER_MIN_WIDTH) && (
                                                             <text
                                                                 className={`form-grid__letter form-grid__letter--${entries[0].result}`}
                                                                 x={x + cellWidth / 2}
@@ -497,6 +498,18 @@ export function FormGrid({
                                 </g>
                             );
                         })}
+
+                        {/* Gameweek range: dashed frame around its columns. */}
+                        {(rangeStart > MIN_GAMEWEEK || rangeEnd < MAX_GAMEWEEK) && (
+                            <rect
+                                className="form-grid__range-frame"
+                                x={xOf(rangeStart) - GAP / 2 - 1}
+                                y={PAD_TOP - 2}
+                                width={xOf(rangeEnd) - xOf(rangeStart) + cellWidth + GAP + 2}
+                                height={rows.length * rowHeight - GAP + 4}
+                                rx={3}
+                            />
+                        )}
 
                         {/* Linked match ring, drawn on top of every row
                             (outside the rows' own opacity) so both copies of

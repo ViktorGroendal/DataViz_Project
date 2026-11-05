@@ -138,7 +138,7 @@
 }
 
 /* Outline in the theme's ink (dark in light mode, light in dark mode), so
-   the dark-blue goal marks stay visible on a dark pitch too. The amber
+   the dark-blue goal marks stay visible on a dark pitch too. The hover-accent
    highlight outline (inline, .is-highlighted) is left alone. */
 .shot-map__shot:not(.is-highlighted) path,
 .shot-glyph path {
@@ -272,7 +272,7 @@
 
 .lineups__bench-item:hover,
 .lineups__bench-item.is-highlighted {
-    outline: 2px solid var(--color-brush-hover, #eda100);
+    outline: 2px solid var(--color-brush-hover, #8a21fc);
 }
 
 .lineups__muted {

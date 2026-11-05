@@ -1,4 +1,6 @@
 import * as d3 from "d3";
+import { HOVER_ACCENT } from "./shared/stateColours";
+import { dashFor, selectionOrder } from "./shared/selectionStyle";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { LeagueTable, LeagueTableRow } from "../../types/LeagueTable";
 import type { TeamCode } from "../../types/Team";
@@ -11,7 +13,8 @@ import "./PointsLadder.css";
  * apart clubs actually are in points (a ratio scale). This view puts BOTH on
  * position, the most effective visual variable for ordinal and quantitative
  * data alike (Mackinlay's ranking, lecture/reading week 2):
- *   - left:  rank 1-20, evenly spaced, with qualification zones + logos
+ *   - left:  rank 1-20, evenly spaced, with the top-six cut-off (and
+ *            relegation for the season table), as in the position chart
  *   - right: a linear points axis
  *   - curves connect each club's rank to its points, so a tight pack shows
  *     up as converging lines and a big gap as lines fanning apart.
@@ -102,21 +105,17 @@ const POINTS_PER_WIN = 3;
 
 //Same neutral / hover accent as PositionChart and MatchWaffle (mirrors
 //--color-brush-hover in MainHub.css) so all linked views speak one language:
-//grey = not part of the brush, club colour = selected, gold = hovered.
+//grey = not part of the brush, club colour = selected, violet = hovered.
 const NEUTRAL_STROKE = "#999";
-const HOVER_ACCENT = "#eda100";
+
 
 //Horizontal layout, in px (the SVG is drawn at the panel's real pixel size,
 //so text stays a fixed readable size instead of scaling with the panel).
-const LOGO_X = 8;
-const LOGO_SIZE = 18;
-const RANK_X = 46; //right edge of the rank number
-const CREST_X = 52;
-const CREST_SIZE = 14;
-const NAME_X = 70;
-const POINTS_X = 124; //right edge of the points number
-const DELTA_X = 158; //right edge of the "+3 / -7" label (focus only)
-const CURVE_START = 164;
+const RANK_X = 22; //right edge of the rank number
+const NAME_X = 28;
+const POINTS_X = 82; //right edge of the points number
+const DELTA_X = 114; //right edge of the "+3 / -7" label (focus only)
+const CURVE_START = 120;
 const TRANSITION_MS = 350;
 //Reach-bar overlap: opacity of the grey for 2, 3, 4+ clubs (index 0 unused,
 //a single club uses its own colour). Discrete steps, not a continuous ramp,
@@ -181,22 +180,6 @@ function useElementSize<T extends HTMLElement>() {
     }, []);
 
     return [ref, size] as const;
-}
-
-function usePrefersDark(): boolean {
-    const query = "(prefers-color-scheme: dark)";
-    const [dark, setDark] = useState(
-        () => typeof window !== "undefined" && window.matchMedia(query).matches
-    );
-
-    useEffect(() => {
-        const media = window.matchMedia(query);
-        const onChange = (event: MediaQueryListEvent) => setDark(event.matches);
-        media.addEventListener("change", onChange);
-        return () => media.removeEventListener("change", onChange);
-    }, []);
-
-    return dark;
 }
 
 function usePrefersReducedMotion(): boolean {
@@ -315,7 +298,6 @@ export function PointsLadder({
     onHoverTeam,
 }: Props) {
     const [containerRef, { width, height }] = useElementSize<HTMLDivElement>();
-    const prefersDark = usePrefersDark();
     const reducedMotion = usePrefersReducedMotion();
 
     //Full-season table (range starts at GW1) vs. points won only inside a
@@ -346,14 +328,25 @@ export function PointsLadder({
     const maxAvailable =
         POINTS_PER_WIN *
         (isSeason ? TOTAL_GAMEWEEKS : table.endGw - table.startGw + 1);
+    //The 0 -> max axis is only needed while games are left (the reach bars
+    //below). Otherwise the axis spans the clubs' own points, so the gaps
+    //between them get the whole height (a position axis need not start at
+    //zero, Lecture03 s36).
+    const reachShown = isSeason && rows.some(row => row.maxPoints > row.points);
+    const tightDomain = useMemo<[number, number]>(() => {
+        const points = rows.map(row => row.points);
+        const lo = Math.min(...points);
+        const hi = Math.max(...points);
+        return [lo, hi === lo ? lo + 1 : hi];
+    }, [rows]);
 
     const targetLayout: LadderLayout = useMemo(() => {
         const clubs = new Map<TeamCode, ClubLayout>();
         for (const row of rows) {
             clubs.set(row.teamCode, { rank: row.rank, points: row.points });
         }
-        return { clubs, domain: [0, maxAvailable] };
-    }, [rows, maxAvailable]);
+        return { clubs, domain: reachShown ? [0, maxAvailable] : tightDomain };
+    }, [rows, maxAvailable, reachShown, tightDomain]);
 
     const layout = useTweenedLayout(targetLayout, reducedMotion ? 0 : TRANSITION_MS);
     const shownOf = (code: TeamCode): ClubLayout =>
@@ -376,13 +369,16 @@ export function PointsLadder({
     const pointsScale = d3.scaleLinear().domain(layout.domain).range([plotBottom, plotTop]);
     //Ticks come from the TARGET domain so the labels don't flicker through
     //in-between values while the axis animates; their positions still move.
-    const pointTicks = d3
-        .scaleLinear()
-        .domain(targetLayout.domain)
-        .ticks(Math.max(3, Math.floor((plotBottom - plotTop) / 45)))
-        //Drop a nice tick that would sit right under the "max" tick label.
-        .filter(tick => maxAvailable - tick >= maxAvailable * 0.06)
-        .concat(maxAvailable);
+    const pointTicks = reachShown
+        ? d3
+              .scaleLinear()
+              .domain(targetLayout.domain)
+              .ticks(Math.max(3, Math.floor((plotBottom - plotTop) / 45)))
+              //Drop a nice tick that would sit right under the "max" tick label.
+              .filter(tick => maxAvailable - tick >= maxAvailable * 0.06)
+              .concat(maxAvailable)
+        : [tightDomain[0], tightDomain[1]];
+    const order = selectionOrder(selectedTeams);
 
     const [bestRank, worstRank] = focus ? reachableRanks(focus, rows) : [0, 0];
     const gamesLeft =
@@ -477,7 +473,7 @@ export function PointsLadder({
                             <g key={tick} transform={`translate(${axisX}, ${pointsScale(tick)})`}>
                                 <line x2={4} stroke={NEUTRAL_STROKE} />
                                 <text x={7} dy="0.32em" className="points-ladder__tick">
-                                    {tick}
+                                    {reachShown ? tick : `${tick} pts`}
                                 </text>
                             </g>
                         ))}
@@ -502,61 +498,34 @@ export function PointsLadder({
                                 : `pts in GW ${table.startGw}–${table.endGw}`}
                         </text>
 
-                        {/* Zone cut-offs: each boundary between two zones is
-                            carried from its gap in the rank column to the
-                            point halfway between those two clubs' points, so
-                            you can read what a zone "costs" in points. */}
-                        {isSeason && ZONES.map(zone => {
-                            const isRelegation = zone.key === "rel";
-                            const above = isRelegation ? zone.from - 1 : zone.to;
-                            const below = above + 1;
-                            if (above < 1 || below > rows.length) {
+                        {/* Reference cut-offs, as in the position chart: the
+                            top six (and, for the season table, relegation).
+                            Each is carried from its gap in the rank column to
+                            the point halfway between those two clubs' points,
+                            so you can read what the line "costs" in points. */}
+                        {[
+                            { key: "top", above: 6, label: "top six" },
+                            ...(isSeason ? [{ key: "rel", above: 17, label: "relegation" }] : []),
+                        ].map(cut => {
+                            const below = cut.above + 1;
+                            if (cut.above < 1 || below > rows.length) {
                                 return null;
                             }
-                            const y1 = (rankScale(above) + rankScale(below)) / 2;
+                            const y1 = (rankScale(cut.above) + rankScale(below)) / 2;
                             const y2 = pointsScale(
-                                (shownOf(rows[above - 1].teamCode).points +
-                                    shownOf(rows[below - 1].teamCode).points) /
-                                    2
+                                (shownOf(rows[cut.above - 1].teamCode).points + shownOf(rows[below - 1].teamCode).points) / 2
                             );
                             return (
-                                <path
-                                    key={`cut-${zone.key}`}
-                                    d={`M0,${y1} H${CURVE_START} ${curveSegment(y1, y2)}`}
-                                    fill="none"
-                                    stroke={zone.colour}
-                                    strokeDasharray="3 3"
-                                    opacity={0.8}
-                                    pointerEvents="none"
-                                />
-                            );
-                        })}
-
-                        {/* Zone stripes + competition logos */}
-                        {isSeason && ZONES.map(zone => {
-                            const top = rankScale(zone.from) - rowHeight / 2 + 2;
-                            const bottom = rankScale(zone.to) + rowHeight / 2 - 2;
-                            const logoSize = Math.min(LOGO_SIZE, bottom - top);
-                            return (
-                                <g key={zone.key}>
-                                    <rect
-                                        x={0}
-                                        y={top}
-                                        width={4}
-                                        height={bottom - top}
-                                        rx={1}
-                                        fill={zone.colour}
+                                <g key={`cut-${cut.key}`} pointerEvents="none">
+                                    <path
+                                        d={`M0,${y1} H${CURVE_START} ${curveSegment(y1, y2)}`}
+                                        fill="none"
+                                        stroke="#8a8984"
+                                        strokeDasharray="3 3"
                                     />
-                                    <image
-                                        href={prefersDark && zone.logoDark ? zone.logoDark : zone.logo}
-                                        x={LOGO_X}
-                                        y={(top + bottom) / 2 - logoSize / 2}
-                                        width={logoSize}
-                                        height={logoSize}
-                                        preserveAspectRatio="xMidYMid meet"
-                                    >
-                                        <title>{zone.label}</title>
-                                    </image>
+                                    <text x={CURVE_START + 4} y={y1 - 3} className="points-ladder__annotation">
+                                        {cut.label}
+                                    </text>
                                 </g>
                             );
                         })}
@@ -642,14 +611,13 @@ export function PointsLadder({
                             const isHovered = hoveredTeam === row.teamCode;
                             const isFocus = focus?.teamCode === row.teamCode;
                             const clubColour = teamColours.get(row.teamCode) ?? NEUTRAL_STROKE;
-                            const zone = isSeason ? zoneOf(row.rank) : undefined;
 
                             const stroke = isHovered
                                 ? HOVER_ACCENT
                                 : isSelected
                                 ? clubColour
                                 : NEUTRAL_STROKE;
-                            const strokeWidth = isHovered ? 3 : isSelected ? 2.25 : 1;
+                            const strokeWidth = isHovered ? 3 : isSelected ? 2.5 : 1;
                             const lineOpacity =
                                 isHovered || isSelected ? 1 : focus ? 0.35 : 0.6;
 
@@ -667,8 +635,7 @@ export function PointsLadder({
                                         y={y - rowHeight / 2}
                                         width={CURVE_START}
                                         height={rowHeight}
-                                        fill={isSelected ? clubColour : "transparent"}
-                                        opacity={isSelected ? 0.14 : 1}
+                                        fill="transparent"
                                     />
                                     {isHovered && (
                                         <rect
@@ -683,19 +650,12 @@ export function PointsLadder({
                                         />
                                     )}
 
-                                    <image
-                                        href={`/svg-logos/clubs/${row.teamName}.svg`}
-                                        x={CREST_X}
-                                        y={y - CREST_SIZE / 2}
-                                        width={CREST_SIZE}
-                                        height={CREST_SIZE}
-                                    />
                                     <text
                                         x={NAME_X}
                                         y={y}
                                         dy="0.32em"
                                         className={
-                                            isFocus
+                                            isFocus || isSelected
                                                 ? "points-ladder__label points-ladder__label--strong"
                                                 : "points-ladder__label"
                                         }
@@ -731,6 +691,7 @@ export function PointsLadder({
                                         fill="none"
                                         stroke={stroke}
                                         strokeWidth={strokeWidth}
+                                        strokeDasharray={isSelected && !isHovered ? dashFor(order.get(row.teamCode) ?? 0) : undefined}
                                         opacity={lineOpacity}
                                     />
                                     {/* Wider invisible stroke so the thin
@@ -746,7 +707,7 @@ export function PointsLadder({
                                         cx={axisX}
                                         cy={yPoints}
                                         r={isFocus ? 5 : 3.5}
-                                        fill={zone?.colour ?? NEUTRAL_STROKE}
+                                        fill={isSelected ? clubColour : NEUTRAL_STROKE}
                                         stroke={isHovered ? HOVER_ACCENT : isSelected ? clubColour : "none"}
                                         strokeWidth={2}
                                     />

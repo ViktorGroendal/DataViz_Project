@@ -156,23 +156,24 @@ export function FilterPanel({ rows, onRowsChange, data, result, totalMatches }: 
                                                     </option>
                                                 ))}
                                             </select>
+                                            <span className="filter-panel__value">
                                             <input
                                                 type="text"
                                                 inputMode="decimal"
                                                 value={row.value}
-                                                placeholder="value"
+                                                placeholder="number"
                                                 aria-label={`Value for ${numberDef(row)?.label ?? row.key}`}
                                                 aria-invalid={row.value.trim() !== "" && !isValidRow(row)}
                                                 onChange={event => update(row.id, { value: event.target.value })}
                                             />
-                                            {!isValidRow(row) && (
-                                                <span className="filter-panel__muted">
-                                                    {row.value.trim() === "" ? "type a number" : "not a number"}
-                                                </span>
-                                            )}
+
                                             <button type="button" aria-label="Remove filter" onClick={() => remove(row.id)}>
                                                 ×
                                             </button>
+                                            </span>
+                                            {row.value.trim() !== "" && !isValidRow(row) && (
+                                                <span className="filter-panel__muted filter-panel__hint">not a number</span>
+                                            )}
                                         </span>
                                     )
                                 )}

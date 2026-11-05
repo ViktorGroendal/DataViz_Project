@@ -5,14 +5,16 @@ import * as d3 from "d3";
 //Fixed item colours, not club colours: two benched performances are often
 //from the same club, and club colour already means "selected club" in the
 //Overview. The six hues are kept apart from every state colour in the app
-//(win / draw / loss, the hover accent, the tab hues and the context grey).
-//Every item colour keeps at least 3:1 contrast against the window surface
-//in normal vision and in simulated deuteranopia, protanopia and tritanopia.
+//(win / draw / loss and the hover violet from shared/stateColours.ts, the
+//match window's amber and the context grey): at least ΔE 20 in normal
+//vision and in simulated deuteranopia, protanopia and tritanopia, and at
+//least ΔE 22 from each other. Every item colour keeps at least 3:1
+//contrast against the window surface in all four views; A and B also
+//differ in lightness (2.4:1), so the main pair survives greyscale.
 //
 //Colour is never the only channel: each item also has its own SHAPE and its
 //LETTER, so items stay apart in greyscale and when two hues look alike to a
-//viewer (Lecture02: hue alone is only effective for a handful of nominal
-//categories; redundant encoding with shape).
+//viewer (redundant 1-to-n mapping onto colour and shape, Reading02 p.9).
 //
 //Text stays in the ink colour; the item colour sits in the mark next to it
 //(the house rule in styles/MainHub.css).
@@ -26,12 +28,12 @@ export interface CompareItem {
 }
 
 export const COMPARE_ITEMS: CompareItem[] = [
-    { letter: "A", colour: "#332288", shape: "circle" },
-    { letter: "B", colour: "#aa4499", shape: "square" },
-    { letter: "C", colour: "#381703", shape: "diamond" },
-    { letter: "D", colour: "#5a4d0d", shape: "triangle" },
-    { letter: "E", colour: "#7a1f3d", shape: "cross" },
-    { letter: "F", colour: "#2a1540", shape: "star" },
+    { letter: "A", colour: "#4d66cc", shape: "circle" },
+    { letter: "B", colour: "#6d0d06", shape: "square" },
+    { letter: "C", colour: "#2a043b", shape: "diamond" },
+    { letter: "D", colour: "#a37e58", shape: "triangle" },
+    { letter: "E", colour: "#af4c9b", shape: "cross" },
+    { letter: "F", colour: "#510e2a", shape: "star" },
 ];
 
 //Grey for the season context behind the compared items (3.4:1 on the

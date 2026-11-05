@@ -31,7 +31,7 @@ interface Props {
     home: { shortName: string; teamName: string; colour: string };
     away: { shortName: string; teamName: string; colour: string };
     //Player highlighted in the match window: their involvements (goals,
-    //assists, cards, substitutions) get amber markers, other goals fade.
+    //assists, cards, substitutions) get hover-accent markers, other goals fade.
     highlightedPlayerId?: string | null;
     onHoverPlayer?: (playerId: string | null) => void;
     onSelectPlayer?: (playerId: string) => void;

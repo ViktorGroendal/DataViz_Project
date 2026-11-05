@@ -1,4 +1,5 @@
 import * as d3 from "d3";
+import { HOVER_ACCENT } from "./shared/stateColours";
 import { useMemo, useState } from "react";
 import type { Match, MatchSide } from "../../types/Match";
 import type { TeamCode } from "../../types/Team";
@@ -26,7 +27,7 @@ const PAD = 4;
 //Same shared hover accent as PositionChart / --color-brush-hover. Static
 //hex for the same reason as there: never a club colour, so "hovered" reads
 //as a different state from "click-selected".
-const HOVER_ACCENT = "#eda100";
+
 
 const OUT_OF_RANGE_OPACITY = 0.18;
 const ECLIPSED_OPACITY = 0.4;

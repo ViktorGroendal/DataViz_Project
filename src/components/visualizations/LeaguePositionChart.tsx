@@ -1,4 +1,5 @@
 import * as d3 from "d3";
+import { HOVER_ACCENT } from "./shared/stateColours";
 import type { TeamPositionsMap, TeamPosition, TeamPositions } from "../../types/TeamPosition";
 import type { Match } from "../../types/Match";
 import { useState } from "react";
@@ -18,11 +19,10 @@ import type { FilterResult } from "../../data/matchFilters";
 const NEUTRAL_STROKE = "#999";
 
 //The shared "currently hovered" brushing accent - mirrors --color-brush-hover
-//in styles/MainHub.css (the tab4 gold). Kept as a static hex here, like
-//NEUTRAL_STROKE, since this chart's strokes don't otherwise react to the
-//dark-mode media query. Deliberately never a club colour, so hovering a team
-//reads as a distinct, transient state from having clicked to select it.
-const HOVER_ACCENT = "#eda100";
+//in styles/MainHub.css (HOVER_ACCENT, shared/stateColours.ts). Deliberately
+//never a club colour, so hovering a team reads as a distinct, transient
+//state from having clicked to select it.
+
 
 interface Props {
     teams: TeamPositionsMap;
@@ -44,9 +44,11 @@ interface Props {
     //(consistency, Lecture04 s44/46).
     filter?: FilterResult | null;
     matches?: Match[];
+    //Short names for the direct labels at the line ends (team code -> "ARS").
+    labels?: Map<string, string>;
 }
 
-export function PositionChart({ teams, selectedTeams, gwRange, hoveredTeam, onHoverTeam, hoveredMatch, filter = null, matches = [] }: Props) {
+export function PositionChart({ teams, selectedTeams, gwRange, hoveredTeam, onHoverTeam, hoveredMatch, filter = null, matches = [], labels }: Props) {
     //Drawn at the panel's real pixel size (not a fixed viewBox), so the
     //x-axis can line up pixel-for-pixel with the form chart below it.
     const [containerRef, { width, height }] = useElementSize<HTMLDivElement>();
@@ -85,8 +87,8 @@ export function PositionChart({ teams, selectedTeams, gwRange, hoveredTeam, onHo
     const layout = gameweekLayout(width);
 
     const margin = {
-        top: 16,
-        bottom: 40,
+        top: 10,
+        bottom: 20,
         left: layout.left,
         right: width - layout.right,
     };
@@ -101,10 +103,31 @@ export function PositionChart({ teams, selectedTeams, gwRange, hoveredTeam, onHo
             height - margin.bottom,
         ]);
 
+    //Step line: a position holds from one gameweek until the next is played
+    //(it is a state after each gameweek, not a quantity that changes
+    //gradually in between - Lecture03 s5, stepped line charts).
     const lineGenerator = d3
         .line<TeamPosition>()
         .x(d => xScale(d.gameweek))
-        .y(d => yScale(d.position));
+        .y(d => yScale(d.position))
+        .curve(d3.curveStepAfter);
+
+    //Direct labels for the brushed clubs at their last in-range point,
+    //nudged apart so they never overlap (direct labelling over a legend,
+    //Lecture02 s52). They replace the crests, which crowded the right edge.
+    const LABEL_GAP = 11;
+    const labelled = Array.from(teams.values())
+        .filter(team => selectedTeams.has(team.teamCode) || team.teamCode === hoveredTeam)
+        .map(team => {
+            const point = team.positions[Math.min(rangeEnd, team.positions.length) - 1];
+            return { team, y: point ? yScale(point.position) : 0 };
+        })
+        .sort((a, b) => a.y - b.y)
+        .reduce<{ team: TeamPositions; y: number }[]>((placed, entry) => {
+            const previous = placed[placed.length - 1];
+            placed.push({ ...entry, y: previous ? Math.max(entry.y, previous.y + LABEL_GAP) : entry.y });
+            return placed;
+        }, []);
 
     function handlePointerMove(event: React.MouseEvent<SVGRectElement>) {
         const svg = event.currentTarget.ownerSVGElement;
@@ -174,9 +197,21 @@ export function PositionChart({ teams, selectedTeams, gwRange, hoveredTeam, onHo
                 height={height}
                 style={{ position: "absolute", inset: 0, display: "block" }}
             >
+                {/* Outside the gameweek range: a light band behind the lines. */}
+                {!isFullRange && (
+                    <g pointerEvents="none" style={{ fill: "var(--color-surface-alt)" }}>
+                        {rangeStart > MIN_GAMEWEEK && (
+                            <rect x={margin.left} y={margin.top} width={xScale(rangeStart) - layout.step / 2 - margin.left} height={height - margin.bottom - margin.top} />
+                        )}
+                        {rangeEnd < MAX_GAMEWEEK && (
+                            <rect x={xScale(rangeEnd) + layout.step / 2} y={margin.top} width={width - margin.right - (xScale(rangeEnd) + layout.step / 2)} height={height - margin.bottom - margin.top} />
+                        )}
+                    </g>
+                )}
+
                 <HorizontalGrid
                     scale={yScale}
-                    values={d3.range(1, 21)}
+                    values={[1, 5, 10, 15, 20]}
                     x1={margin.left}
                     x2={width - margin.right}
                 />
@@ -185,43 +220,41 @@ export function PositionChart({ teams, selectedTeams, gwRange, hoveredTeam, onHo
                     scale={xScale}
                     orientation="bottom"
                     transform={`translate(0, ${height - margin.bottom})`}
-                    tickValues={d3.range(MIN_GAMEWEEK, MAX_GAMEWEEK + 1)}
+                    tickValues={[1, 5, 10, 15, 20, 25, 30, 35, 38] as number[]}
                     tickFormat={value => `${value}`}
                 />
-
-                <text
-                    x={(margin.left + width - margin.right) / 2}
-                    y={height - 6}
-                    textAnchor="middle"
-                    fontSize={12}
-                >
-                    Gameweek
-                </text>
 
                 <Axis
                     scale={yScale}
                     orientation="left"
                     transform={`translate(${margin.left}, 0)`}
                     //Every position when there is room for 20 labels, otherwise 1, 5, 10, 15, 20.
-                    tickValues={height - margin.top - margin.bottom >= 20 * 13 ? d3.range(1, 21) : [1, 5, 10, 15, 20]}
+                    tickValues={[1, 5, 10, 15, 20] as number[]}
                     tickFormat={value => `${value}`}
                 />
 
-                <text
-                    x={15}
-                    y={(margin.top + height - margin.bottom) / 2}
-                    textAnchor="middle"
-                    fontSize={12}
-                    transform={`
-                        rotate(
-                            -90,
-                            15,
-                            ${(margin.top + height - margin.bottom) / 2}
-                        )
-                    `}
-                >
-                    Position
-                </text>
+                {/* Reference lines: the top six and the relegation zone. */}
+                <g pointerEvents="none" className="position-chart__reference">
+                    {[
+                        { at: 6.5, label: "top six ↑" },
+                        { at: 17.5, label: "relegation ↓" },
+                    ].map(line => (
+                        <g key={line.label}>
+                            <line
+                                x1={margin.left}
+                                x2={width - margin.right}
+                                y1={yScale(line.at)}
+                                y2={yScale(line.at)}
+                                stroke="#8a8984"
+                                strokeWidth={1}
+                                strokeDasharray="3 3"
+                            />
+                            <text x={width - margin.right - 2} y={yScale(line.at) - 3} textAnchor="end" fontSize={10} fill="#52514e">
+                                {line.label}
+                            </text>
+                        </g>
+                    ))}
+                </g>
 
 
                 {allTeams.map(team => {
@@ -231,10 +264,6 @@ export function PositionChart({ teams, selectedTeams, gwRange, hoveredTeam, onHo
                         rangeStart - 1,
                         rangeEnd
                     );
-
-                    const referencePosition =
-                        inRangePositions[inRangePositions.length - 1] ??
-                        team.positions[team.positions.length - 1];
 
                     const isSelected = selectedTeams.has(team.teamCode);
                     const isHovered = hoveredTeam === team.teamCode;
@@ -247,26 +276,26 @@ export function PositionChart({ teams, selectedTeams, gwRange, hoveredTeam, onHo
                         (hoveredTeam !== null || matchTeams !== null) && !isHovered && !isInMatch;
 
                     const lineStroke = isBrushed ? team.primaryColour : NEUTRAL_STROKE;
-                    const lineWidth = isHovered ? (isSelected ? 4 : 3.5) : isSelected || isInMatch ? 2.5 : 1.5;
+                    const lineWidth = isHovered ? (isSelected ? 4 : 3.5) : isSelected || isInMatch ? 2.5 : selectedTeams.size > 0 ? 1 : 1.5;
                     const lineOpacity = isHovered
                         ? 1
                         : isEclipsed
                         ? (isSelected ? 0.5 : 0.12)
                         : isBrushed
                         ? 1
+                        : selectedTeams.size > 0
+                        ? 0.18
                         : 0.35;
 
-                    const outOfRangeWidth = isHovered ? 3 : 1.5;
+                    const outOfRangeWidth = isHovered ? 3 : isSelected ? 2 : 1;
                     const outOfRangeOpacity = isEclipsed
-                        ? 0.1
+                        ? 0.08
                         : isBrushed
-                        ? 0.55
-                        : 0.4;
+                        ? 0.5
+                        : selectedTeams.size > 0
+                        ? 0.12
+                        : 0.3;
 
-                    const imageOpacity = isEclipsed ? 0.15 : 1;
-
-                    const logoCx = xScale(referencePosition.gameweek) + 8 + 12;
-                    const logoCy = yScale(referencePosition.position) - 12 + 12;
 
                     return(
                         <g key={team.teamCode}>
@@ -277,7 +306,8 @@ export function PositionChart({ teams, selectedTeams, gwRange, hoveredTeam, onHo
                             {!isFullRange && (
                                 <path
                                     d={lineGenerator(team.positions) ?? ""}
-                                    stroke={NEUTRAL_STROKE}
+                                    stroke={isBrushed ? team.primaryColour : NEUTRAL_STROKE}
+                                    strokeDasharray={isSelected ? dashFor(order.get(team.teamCode) ?? 0) : undefined}
                                     strokeWidth={outOfRangeWidth}
                                     opacity={outOfRangeOpacity}
                                     fill="none"
@@ -315,31 +345,7 @@ export function PositionChart({ teams, selectedTeams, gwRange, hoveredTeam, onHo
                                 fill="none"
                             />
 
-                            {isBrushed && (
-                                <circle
-                                    cx={logoCx}
-                                    cy={logoCy}
-                                    r={16}
-                                    fill={isHovered ? HOVER_ACCENT : team.primaryColour}
-                                    opacity={isHovered ? 0.3 : 0.18}
-                                    pointerEvents="none"
-                                />
-                            )}
 
-                            <image
-                                href={`/svg-logos/clubs/${team.teamName}.svg`}
-                                x={
-                                    xScale(referencePosition.gameweek) + 8
-                                }
-                                y={
-                                    yScale(referencePosition.position) - 12
-                                }
-                                width={24}
-                                height={24}
-                                opacity={imageOpacity}
-                                onMouseEnter={() => onHoverTeam(team.teamCode)}
-                                onMouseLeave={() => onHoverTeam(null)}
-                            />
                         </g>
                     );
                 })}
@@ -375,6 +381,25 @@ export function PositionChart({ teams, selectedTeams, gwRange, hoveredTeam, onHo
                         )}
                     </g>
                 )}
+
+                {/* Direct labels for the selected (and hovered) clubs. */}
+                <g>
+                    {labelled.map(({ team, y }) => (
+                        <text
+                            key={team.teamCode}
+                            x={width - margin.right + 6}
+                            y={y}
+                            dy="0.32em"
+                            fontSize={11}
+                            fontWeight={600}
+                            fill="#0b0b0b"
+                            onMouseEnter={() => onHoverTeam(team.teamCode)}
+                            onMouseLeave={() => onHoverTeam(null)}
+                        >
+                            {labels?.get(team.teamCode) ?? team.teamCode}
+                        </text>
+                    ))}
+                </g>
 
                 {/* Transparent hit-area for the crosshair + tooltip, kept on top so it
                     catches pointer events across the whole plot regardless of which
@@ -435,11 +460,9 @@ export function PositionChart({ teams, selectedTeams, gwRange, hoveredTeam, onHo
                                 return (
                                     <g key={side.teamCode}>
                                         {before && (
-                                            <line
-                                                x1={xScale(before.gameweek)}
-                                                y1={yScale(before.position)}
-                                                x2={x}
-                                                y2={yScale(after.position)}
+                                            <path
+                                                d={`M${xScale(before.gameweek)},${yScale(before.position)} H${x} V${yScale(after.position)}`}
+                                                fill="none"
                                                 stroke={team.primaryColour}
                                                 strokeWidth={4}
                                                 strokeLinecap="round"

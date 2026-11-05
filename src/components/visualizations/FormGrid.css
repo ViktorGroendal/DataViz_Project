@@ -5,9 +5,10 @@
    W / D / L scale (ends differ in lightness too, no red-green pair).
    Checked with a colour-vision-deficiency validator in both modes. */
 .form-grid {
-    --form-win: #2a78d6;
-    --form-draw: #b4b2a9;
-    --form-loss: #d03b3b;
+    /* Mirrors RESULT_COLOUR in shared/stateColours.ts. */
+    --form-win: #08347e;
+    --form-draw: #5d5d5d;
+    --form-loss: #cd7126;
 
     width: 100%;
     height: 100%;
@@ -23,9 +24,10 @@
 
 @media (prefers-color-scheme: dark) {
     .form-grid {
-        --form-win: #3987e5;
-        --form-draw: #5f5e5a;
-        --form-loss: #e66767;
+        /* Light mode only: same values. */
+        --form-win: #08347e;
+        --form-draw: #5d5d5d;
+        --form-loss: #cd7126;
     }
 }
 
@@ -109,8 +111,9 @@
     fill: #ffffff;
 }
 
-.form-grid__letter--D {
-    fill: var(--color-text-primary);
+/* Letter ink per result (>= 4.5:1, RESULT_INK in shared/stateColours.ts). */
+.form-grid__letter--L {
+    fill: #0b0b0b;
 }
 
 .form-grid__code {
@@ -242,4 +245,35 @@
 
 .form-grid__swatch--bench {
     background: linear-gradient(225deg, var(--color-text-primary) 45%, var(--form-draw) 45%);
+}
+
+/* With a filter on: a passing match is a full cell with a dark outline
+   (and its letter, where the cell is large enough). */
+.form-grid__passes {
+    fill: none;
+    stroke: var(--color-text-primary);
+    stroke-width: 1.6;
+    pointer-events: none;
+}
+
+/* The gameweek range: a dashed frame around its columns (nothing outside
+   it is faded, so the whole season stays readable). */
+.form-grid__range-frame {
+    fill: none;
+    stroke: var(--color-text-primary);
+    stroke-width: 1.3;
+    stroke-dasharray: 5 3;
+    pointer-events: none;
+}
+
+.form-grid__swatch--range {
+    box-sizing: border-box;
+    border: 1.5px dashed var(--color-text-primary);
+    background: none;
+}
+
+.form-grid__swatch--outlined {
+    box-shadow: inset 0 0 0 1.5px var(--color-text-primary);
+    outline: 1px solid var(--color-surface);
+    outline-offset: -2.5px;
 }
