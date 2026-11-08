@@ -1,24 +1,24 @@
 import { benchHandlers } from "../shared/benchGesture";
 import { useState } from "react";
-import type { MatchShot, ShotResult } from "../../../types/MatchDetail";
+import type { MatchShot } from "../../../types/MatchDetail";
 import { GOAL_HEIGHT_M, GOAL_WIDTH_M, goalYToMetres, goalZToMetres } from "../shared/goalDimensions";
 import { GoalFrame } from "../shared/GoalFrame";
-import { ShapeMark } from "../shared/ShapeMark";
-import { OUTCOME_COLOR, OUTCOME_SHAPE } from "../shared/outcomeEncoding";
 import { clusterByProximity, type ProximityCluster } from "../shared/clusterPoints";
 import { VoronoiHoverOverlay } from "../shared/VoronoiHoverOverlay";
-import { BODY_PART, HOVER_ACCENT, SHOT_CATEGORY, SHOT_LABEL, SITUATION, minuteText } from "./matchVisuals";
+import { BODY_PART, SHOT_LABEL, SITUATION, minuteText } from "./matchVisuals";
+import { ShotCircle } from "./shotMarks";
 
 //One team's shots, shown where they crossed (or would have crossed) the goal
 //line - the goal seen from the shooter's point of view, like the penalty
 //scatterplot (same GoalFrame, same goal dimensions, same colour + shape
 //outcome encoding, same clustered Voronoi hover).
 //
-//- Goal = blue circle, saved (on target) = yellow triangle, off target
-//  (wide / over / post) = red square (Tol's colour-blind-safe scheme,
-//  redundant with shape - see shared/outcomeEncoding.ts).
+//- One circle per shot: area = xG, outcome = colour + fill (goal filled
+//  blue, saved filled yellow, off target open red ring) - see shotMarks.tsx.
 //- Blocked shots never reached the goal (their goal-mouth point in the data
-//  is a placeholder), so they are counted but not drawn.
+//  is a placeholder), so they are not drawn here, only in the pitch view.
+//- Linked with the pitch view (ShotPitch): hovering a shot rings it in both,
+//  and shots outside the current brush / shot type are faded in both.
 //- The view is a FIXED area around the frame (3.5 m either side of the
 //  posts, 3.66 m over the bar), not fitted to each match, so every goal in
 //  the window is drawn at the same scale. Most misses miss by a lot - over a
@@ -35,8 +35,6 @@ const PAD_BOTTOM_M = 0.3;
 const X_DOMAIN_M: [number, number] = [-PAD_SIDE_M, GOAL_WIDTH_M + PAD_SIDE_M];
 const Z_DOMAIN_M: [number, number] = [-PAD_BOTTOM_M, GOAL_HEIGHT_M + PAD_TOP_M];
 
-const BASE_FILL_OPACITY = 0.8;
-const EMPHASIS_SCALE = 1.5;
 const CLUSTER_TOLERANCE_PX = 10;
 const FADED_OPACITY = 0.15;
 
@@ -74,28 +72,6 @@ function missDistance(placed: PlacedShot): string | null {
     return parts.length > 0 ? parts.join(", ") : null;
 }
 
-//Legend glyph for one result, as a tiny inline SVG.
-export function ShotGlyph({ result, size = 11 }: { result: ShotResult; size?: number }) {
-    const category = SHOT_CATEGORY[result];
-    const box = size + 4;
-    return (
-        <svg width={box} height={box} className="shot-glyph" aria-hidden="true">
-            {category ? (
-                <ShapeMark
-                    shape={OUTCOME_SHAPE[category]}
-                    color={OUTCOME_COLOR[category]}
-                    x={box / 2}
-                    y={box / 2}
-                    height={size}
-                    fillOpacity={BASE_FILL_OPACITY}
-                />
-            ) : (
-                <circle cx={box / 2} cy={box / 2} r={size / 2} className="shot-map__blocked" />
-            )}
-        </svg>
-    );
-}
-
 interface Props {
     shots: MatchShot[];
     width: number;
@@ -105,10 +81,24 @@ interface Props {
     onSelectPlayer?: (playerId: string) => void;
     //Cmd/Ctrl-click: put the shooter's performance on the bench.
     onBenchPlayer?: (playerId: string) => void;
-    markHeight?: number;
+    //Linked with the pitch view.
+    hoveredShot?: MatchShot | null;
+    onHoverShot?: (shot: MatchShot | null) => void;
+    //False = outside the current brush / shot-type selection (faded).
+    isActive?: (shot: MatchShot) => boolean;
 }
 
-export function ShotMap({ shots, width, highlightedPlayerId, onHoverPlayer, onSelectPlayer, onBenchPlayer, markHeight = 11 }: Props) {
+export function ShotMap({
+    shots,
+    width,
+    highlightedPlayerId,
+    onHoverPlayer,
+    onSelectPlayer,
+    onBenchPlayer,
+    hoveredShot = null,
+    onHoverShot,
+    isActive = () => true,
+}: Props) {
     const [hovered, setHovered] = useState<{
         cluster: ProximityCluster<PlacedShot>;
         clientX: number;
@@ -121,9 +111,8 @@ export function ShotMap({ shots, width, highlightedPlayerId, onHoverPlayer, onSe
     const zPx = (m: number) => (Z_DOMAIN_M[1] - Math.min(Z_DOMAIN_M[1], Math.max(Z_DOMAIN_M[0], m))) * scale;
 
     const placed = shots.map(place).filter((p): p is PlacedShot => p !== null);
-    //Goals on top, then saves, then misses; within that, later shots on top.
-    const order: Record<string, number> = { off_target: 0, on_target: 1, goal: 2 };
-    const ordered = [...placed].sort((a, b) => order[a.shot.result] - order[b.shot.result]);
+    //Big chances first, so small circles are never hidden under them.
+    const ordered = [...placed].sort((a, b) => b.shot.xg - a.shot.xg);
 
     const clusters = clusterByProximity(
         ordered.map(p => ({ x: xPx(p.xM), y: zPx(p.zM), data: p })),
@@ -141,24 +130,18 @@ export function ShotMap({ shots, width, highlightedPlayerId, onHoverPlayer, onSe
     function hover(cluster: ProximityCluster<PlacedShot> | null, event: React.MouseEvent | null) {
         setHovered(cluster && event ? { cluster, clientX: event.clientX, clientY: event.clientY } : null);
         onHoverPlayer?.(cluster ? playerOf(cluster) : null);
+        onHoverShot?.(cluster ? cluster.items[0].data.shot : null);
     }
 
-    const renderMark = (p: PlacedShot, x: number, y: number, emphasis = false) => {
-        const category = SHOT_CATEGORY[p.shot.result]!;
-        const isHighlighted = highlightedPlayerId !== null && p.shot.playerId === highlightedPlayerId;
-        return (
-            <ShapeMark
-                shape={OUTCOME_SHAPE[category]}
-                color={OUTCOME_COLOR[category]}
-                x={x}
-                y={y}
-                height={emphasis ? markHeight * EMPHASIS_SCALE : markHeight}
-                fillOpacity={emphasis ? 1 : BASE_FILL_OPACITY}
-                stroke={isHighlighted ? HOVER_ACCENT : undefined}
-                strokeWidth={isHighlighted ? 2.5 : emphasis ? 2 : 1}
-            />
-        );
-    };
+    const renderMark = (p: PlacedShot, x: number, y: number) => (
+        <ShotCircle
+            shot={p.shot}
+            x={x}
+            y={y}
+            linked={hoveredShot === p.shot}
+            highlighted={highlightedPlayerId !== null && p.shot.playerId === highlightedPlayerId}
+        />
+    );
 
     const tooltipItems = hovered
         ? [...hovered.cluster.items].sort((a, b) => a.data.shot.minute - b.data.shot.minute)
@@ -175,7 +158,9 @@ export function ShotMap({ shots, width, highlightedPlayerId, onHoverPlayer, onSe
 
                 {clusters.flatMap(cluster =>
                     cluster.items.map((item, i) => {
-                        const faded = highlightedPlayerId !== null && item.data.shot.playerId !== highlightedPlayerId;
+                        const faded =
+                            !isActive(item.data.shot) ||
+                            (highlightedPlayerId !== null && item.data.shot.playerId !== highlightedPlayerId);
                         return (
                             <g
                                 key={`${cluster.x}-${cluster.y}-${i}`}
@@ -219,7 +204,7 @@ export function ShotMap({ shots, width, highlightedPlayerId, onHoverPlayer, onSe
                 {hovered && (
                     <g pointerEvents="none" className="shot-map__shot">
                         {hovered.cluster.items.map((item, i) => (
-                            <g key={i}>{renderMark(item.data, item.x, item.y, true)}</g>
+                            <g key={i}>{renderMark(item.data, item.x, item.y)}</g>
                         ))}
                     </g>
                 )}

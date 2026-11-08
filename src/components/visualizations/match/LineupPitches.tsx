@@ -1,26 +1,40 @@
+import { useState } from "react";
 import { benchHandlers } from "../shared/benchGesture";
 import type { MatchIncident, MatchPlayer, Side } from "../../../types/MatchDetail";
+import { KEEPER_AXES, OUTFIELD_AXES } from "../../../data/performancePercentiles";
 import { useElementSize } from "../shared/useElementSize";
-import { HOVER_ACCENT, inkOn, minuteText, shortName } from "./matchVisuals";
+import { HOVER_ACCENT, minuteText, shortName } from "./matchVisuals";
 import { PitchMarkings } from "./Pitch";
 import { pitchScale } from "./pitchScale";
+import { StarGlyph } from "./StarGlyph";
 
-//Both lineups on two pitches side by side, both attacking upwards.
+//Both lineups on two pitches side by side, both attacking upwards, each
+//with its own bench beside it.
 //
-//Toggle: FORMATION (the starting XI in its announced shape, from the lineup
-//order: goalkeeper, then each line right -> left) vs AVERAGE POSITION (where
-//each player actually was on average, substitutes included). Switching
-//animates every player from one position to the other (Tominski & Schumann
-//4.3.2: animated feedback keeps the mental map), so the movement itself
-//shows how the real shape differed from the nominal one.
+//- Every player is a star glyph (StarGlyph.tsx) of his match stats as
+//  season percentiles, so performances can be compared at a glance by
+//  shape; the exact numbers are in the player window (details on demand).
+//- Toggle FORMATION (the starting XI in its announced shape) vs AVERAGE
+//  POSITION (where each starter actually was on average). Switching
+//  animates every player from one position to the other (animated
+//  feedback keeps the mental map, Reading04 p.19-20).
+//- The pitch shows the starting XI only. The substitutes who came on sit
+//  on the bench next to it, in the order they came on, each with the
+//  player he replaced and both players' positions ("for Saka · F → D"), so
+//  the tactical meaning of a change (a defender for an attacker to hold a
+//  lead) reads straight off the bench. Hovering a substitute (or "Show
+//  substitutes") adds him to the pitch at his average position, with an
+//  arrow from the player he replaced - the effect of the change as an
+//  interaction, not as permanent clutter. Unused substitutes are left out.
 //
 //Hover a player to highlight their involvements everywhere in the match
-//window (shots, goals, cards, substitutions); click to open their profile.
+//window (shots, events); click to open their profile.
 
 export type LineupMode = "formation" | "average";
 
-const STARTER_R = 11;
-const SUB_R = 8.5;
+const STARTER_R = 15;
+const BENCH_R = 11;
+const BENCH_WIDTH = 190;
 
 interface Team {
     side: Side;
@@ -36,6 +50,8 @@ interface Props {
     away: Team;
     mode: LineupMode;
     onModeChange: (mode: LineupMode) => void;
+    //Percentile glyph values per player id (null until the season is loaded).
+    glyphs: Map<string, (number | null)[]> | null;
     highlightedPlayerId: string | null;
     onHoverPlayer: (playerId: string | null) => void;
     onSelectPlayer: (playerId: string) => void;
@@ -57,60 +73,86 @@ function formationSpot(player: MatchPlayer, lines: number): { depth: number; acr
     return { depth, across };
 }
 
-export function LineupPitches({
-    players,
-    incidents,
-    home,
-    away,
-    mode,
-    onModeChange,
-    highlightedPlayerId,
-    onHoverPlayer,
-    onSelectPlayer,
-    onBenchPlayer,
-}: Props) {
+const POSITION = { G: "GK", D: "D", M: "M", F: "F" } as Record<string, string>;
+
+export function LineupPitches(props: Props) {
+    const { players, incidents, home, away, mode, onModeChange, glyphs } = props;
     const [ref, { width }] = useElementSize<HTMLDivElement>();
-    const pitchWidth = Math.max(160, Math.min(300, (width - 32) / 2));
+    const [showSubs, setShowSubs] = useState(false);
+    const teamWidth = (width - 24) / 2;
+    const pitchWidth = Math.max(170, Math.min(300, teamWidth - BENCH_WIDTH - 12));
 
     return (
         <div className="lineups">
-            <div className="lineups__toggle" role="group" aria-label="Lineup view">
-                {(
-                    [
-                        ["formation", "Formation"],
-                        ["average", "Average position"],
-                    ] as const
-                ).map(([value, label]) => (
-                    <button
-                        key={value}
-                        type="button"
-                        aria-pressed={mode === value}
-                        className={mode === value ? "is-active" : undefined}
-                        onClick={() => onModeChange(value)}
-                    >
-                        {label}
-                    </button>
-                ))}
+            <div className="lineups__controls">
+                <div className="lineups__toggle" role="group" aria-label="Lineup view">
+                    {(
+                        [
+                            ["formation", "Formation"],
+                            ["average", "Average position"],
+                        ] as const
+                    ).map(([value, label]) => (
+                        <button
+                            key={value}
+                            type="button"
+                            aria-pressed={mode === value}
+                            className={mode === value ? "is-active" : undefined}
+                            onClick={() => onModeChange(value)}
+                        >
+                            {label}
+                        </button>
+                    ))}
+                </div>
+                {mode === "average" && (
+                    <label className="lineups__check">
+                        <input type="checkbox" checked={showSubs} onChange={event => setShowSubs(event.target.checked)} />
+                        Show substitutes on the pitch
+                    </label>
+                )}
+                <GlyphLegend />
             </div>
             <div ref={ref} className="lineups__pitches">
                 {width > 0 &&
                     [home, away].map(team => (
                         <TeamLineup
                             key={team.side}
+                            {...props}
                             team={team}
                             players={players.filter(player => player.teamSide === team.side)}
                             substitutions={incidents.filter(
                                 incident => incident.type === "substitution" && incident.teamSide === team.side
                             )}
-                            width={pitchWidth}
-                            mode={mode}
-                            highlightedPlayerId={highlightedPlayerId}
-                            onHoverPlayer={onHoverPlayer}
-                            onSelectPlayer={onSelectPlayer}
-                            onBenchPlayer={onBenchPlayer}
+                            pitchWidth={pitchWidth}
+                            showSubs={mode === "average" && showSubs}
+                            glyphs={glyphs}
                         />
                     ))}
             </div>
+        </div>
+    );
+}
+
+//Reference glyphs with the axis names (outfield and keeper).
+function GlyphLegend() {
+    const r = 22;
+    return (
+        <div className="lineups__legend">
+            {[
+                { title: "Outfield", axes: OUTFIELD_AXES },
+                { title: "Goalkeeper", axes: KEEPER_AXES },
+            ].map(({ title, axes }) => (
+                <figure key={title} className="lineups__legend-glyph">
+                    <svg width={190} height={78} aria-hidden="true">
+                        <g transform="translate(95,40)">
+                            <StarGlyph values={axes.map(() => 70)} radius={r} colour="#8a8984" labels={axes.map(axis => axis.label)} />
+                        </g>
+                    </svg>
+                    <figcaption>{title}</figcaption>
+                </figure>
+            ))}
+            <p className="lineups__legend-note">
+                Spoke = percentile among the season’s outfield (or keeper) performances: centre 0, rim 100 · × = not recorded
+            </p>
         </div>
     );
 }
@@ -119,120 +161,181 @@ function TeamLineup({
     team,
     players,
     substitutions,
-    width,
+    pitchWidth,
     mode,
+    showSubs,
+    glyphs,
     highlightedPlayerId,
     onHoverPlayer,
     onSelectPlayer,
     onBenchPlayer,
-}: {
+}: Props & {
     team: Team;
-    players: MatchPlayer[];
     substitutions: MatchIncident[];
-    width: number;
-    mode: LineupMode;
-    highlightedPlayerId: string | null;
-    onHoverPlayer: (playerId: string | null) => void;
-    onSelectPlayer: (playerId: string) => void;
-    onBenchPlayer?: (playerId: string) => void;
+    pitchWidth: number;
+    showSubs: boolean;
 }) {
-    const scale = pitchScale(width, false);
+    const scale = pitchScale(pitchWidth, false);
     const starters = players.filter(player => player.isStarting);
     const lines = Math.max(0, ...starters.map(player => (player.line ?? 0) + 1));
     const formation = starters[0]?.formation ?? "";
-    const played = (player: MatchPlayer) => player.avgDepth !== null && player.avgAcross !== null;
-    const cameOn = players.filter(player => !player.isStarting && played(player));
-    const unused = players.filter(player => !player.isStarting && !played(player) && !player.stats?.minutes_played);
-    const ink = inkOn(team.colour);
+    const byId = new Map(players.map(player => [player.playerId, player]));
+    const averageOf = (player: MatchPlayer) =>
+        player.avgDepth !== null && player.avgAcross !== null ? { depth: player.avgDepth, across: player.avgAcross } : null;
 
-    //Starters on top of substitutes; the highlighted player on top of all.
-    const onPitch = [...cameOn, ...starters].sort(
-        (a, b) => Number(a.playerId === highlightedPlayerId) - Number(b.playerId === highlightedPlayerId)
+    //Substitutions in the order they happened: who came on, who went off.
+    const changes = substitutions
+        .filter(sub => sub.playerId && byId.has(sub.playerId))
+        .map(sub => ({ sub, on: byId.get(sub.playerId!)!, off: sub.otherPlayerId ? byId.get(sub.otherPlayerId) ?? null : null }));
+    const offAt = new Map(changes.filter(change => change.off).map(change => [change.off!.playerId, change.sub]));
+
+    const shownSubs = changes.filter(change => showSubs || (mode === "average" && change.on.playerId === highlightedPlayerId));
+    const positionOf = (player: MatchPlayer) => {
+        const spot = formationSpot(player, lines);
+        const average = averageOf(player);
+        return mode === "formation" ? spot ?? average : average ?? spot;
+    };
+
+    const glyph = (player: MatchPlayer, r: number, dashed = false) => (
+        <StarGlyph values={glyphs?.get(player.playerId) ?? []} radius={r} colour={team.colour} dashed={dashed} />
     );
 
+    const interaction = (playerId: string) => ({
+        onMouseEnter: () => onHoverPlayer(playerId),
+        onMouseLeave: () => onHoverPlayer(null),
+        ...benchHandlers(
+            () => onSelectPlayer(playerId),
+            () => onBenchPlayer?.(playerId)
+        ),
+    });
+
     return (
-        <div className="lineups__team" style={{ width }}>
+        <div className="lineups__team">
             <div className="lineups__head">
                 <img src={`/svg-logos/clubs/${team.teamName}.svg`} alt="" />
                 <span className="lineups__name">{team.shortName}</span>
                 <span className="lineups__formation">{formation}</span>
             </div>
-            <svg width={scale.width} height={scale.height} className="lineups__svg">
-                <PitchMarkings scale={scale} />
-                {onPitch.map(player => {
-                    const spot = formationSpot(player, lines);
-                    const average = played(player) ? { depth: player.avgDepth!, across: player.avgAcross! } : spot;
-                    const position = mode === "formation" ? spot ?? average : average ?? spot;
-                    if (!position) {
-                        return null;
-                    }
-                    //Substitutes have no formation slot: they fade out in
-                    //formation mode (listed under the pitch instead).
-                    const visible = mode === "average" || player.isStarting;
-                    const isHighlighted = player.playerId === highlightedPlayerId;
-                    const faded = highlightedPlayerId !== null && !isHighlighted;
-                    const r = player.isStarting ? STARTER_R : SUB_R;
-                    return (
-                        <g
-                            key={player.playerId}
-                            className="lineups__player"
-                            style={{
-                                transform: `translate(${scale.x(position.across)}px, ${scale.y(position.depth)}px)`,
-                                opacity: visible ? (faded ? 0.3 : 1) : 0,
-                                pointerEvents: visible ? "auto" : "none",
-                            }}
-                            onMouseEnter={() => onHoverPlayer(player.playerId)}
-                            onMouseLeave={() => onHoverPlayer(null)}
-                            {...benchHandlers(
-                                () => onSelectPlayer(player.playerId),
-                                () => onBenchPlayer?.(player.playerId)
-                            )}
-                        >
-                            <title>{`${player.name}${player.jersey !== null ? ` (#${player.jersey})` : ""}`}</title>
-                            {isHighlighted && <circle r={r + 4} fill="none" stroke={HOVER_ACCENT} strokeWidth={3} />}
-                            <circle
-                                r={r}
-                                fill={team.colour}
-                                className={player.isStarting ? "lineups__dot" : "lineups__dot lineups__dot--sub"}
+            <div className="lineups__row">
+                <svg width={scale.width} height={scale.height} className="lineups__svg">
+                    <PitchMarkings scale={scale} />
+                    <defs>
+                        <marker id={`sub-arrow-${team.side}`} viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto">
+                            <path d="M0,0 L8,4 L0,8 Z" fill="#0b0b0b" />
+                        </marker>
+                    </defs>
+                    {/* Substitutes on the pitch: arrow from the replaced player. */}
+                    {shownSubs.map(({ on, off }) => {
+                        const to = averageOf(on);
+                        const from = off ? positionOf(off) : null;
+                        if (!to || !from) {
+                            return null;
+                        }
+                        return (
+                            <line
+                                key={`arrow-${on.playerId}`}
+                                x1={scale.x(from.across)}
+                                y1={scale.y(from.depth)}
+                                x2={scale.x(to.across)}
+                                y2={scale.y(to.depth)}
+                                stroke="#0b0b0b"
+                                strokeWidth={1.2}
+                                strokeDasharray="4 3"
+                                markerEnd={`url(#sub-arrow-${team.side})`}
                             />
-                            <text className="lineups__number" dy="0.35em" textAnchor="middle" fill={ink}>
-                                {player.jersey ?? ""}
-                            </text>
-                            <text className="lineups__label" y={r + 10} textAnchor="middle">
-                                {shortName(player.name)}
-                            </text>
-                        </g>
-                    );
-                })}
-            </svg>
-
-            <div className="lineups__bench">
-                {substitutions.length > 0 && (
-                    <div>
-                        <span className="lineups__bench-title">Substitutions</span>
-                        {substitutions.map((sub, i) => (
-                            <button
-                                key={i}
-                                type="button"
-                                className={`lineups__bench-item${sub.playerId === highlightedPlayerId ? " is-highlighted" : ""}`}
-                                onMouseEnter={() => onHoverPlayer(sub.playerId)}
-                                onMouseLeave={() => onHoverPlayer(null)}
-                                {...benchHandlers(
-                                    () => sub.playerId && onSelectPlayer(sub.playerId),
-                                    () => sub.playerId && onBenchPlayer?.(sub.playerId)
-                                )}
+                        );
+                    })}
+                    {starters.map(player => {
+                        const position = positionOf(player);
+                        if (!position) {
+                            return null;
+                        }
+                        const isHighlighted = player.playerId === highlightedPlayerId;
+                        const replacedByHighlighted = changes.some(
+                            change => change.on.playerId === highlightedPlayerId && change.off?.playerId === player.playerId
+                        );
+                        const faded = highlightedPlayerId !== null && !isHighlighted && !replacedByHighlighted;
+                        const off = offAt.get(player.playerId);
+                        return (
+                            <g
+                                key={player.playerId}
+                                className="lineups__player"
+                                style={{
+                                    transform: `translate(${scale.x(position.across)}px, ${scale.y(position.depth)}px)`,
+                                    opacity: faded ? 0.3 : 1,
+                                }}
+                                {...interaction(player.playerId)}
                             >
-                                {minuteText(sub)} {sub.playerName}
-                                {sub.otherPlayerName ? <span className="lineups__muted"> for {sub.otherPlayerName}</span> : null}
-                            </button>
-                        ))}
-                    </div>
-                )}
-                {unused.length > 0 && (
-                    <div className="lineups__muted">
-                        <span className="lineups__bench-title">Unused</span> {unused.map(player => shortName(player.name)).join(", ")}
-                    </div>
-                )}
+                                <title>{`${player.name}${player.jersey !== null ? ` (#${player.jersey})` : ""}${
+                                    player.rating !== null ? ` · rating ${player.rating.toFixed(1)}` : ""
+                                }`}</title>
+                                {(isHighlighted || replacedByHighlighted) && (
+                                    <circle
+                                        r={STARTER_R + 4}
+                                        fill="none"
+                                        stroke={HOVER_ACCENT}
+                                        strokeWidth={2.5}
+                                        strokeDasharray={replacedByHighlighted ? "3 2" : undefined}
+                                    />
+                                )}
+                                {glyph(player, STARTER_R)}
+                                <text className="lineups__label" y={STARTER_R + 10} textAnchor="middle">
+                                    {shortName(player.name)}
+                                    {off && <tspan className="lineups__off"> ↓{minuteText(off)}</tspan>}
+                                </text>
+                            </g>
+                        );
+                    })}
+                    {shownSubs.map(({ on }) => {
+                        const to = averageOf(on);
+                        if (!to) {
+                            return null;
+                        }
+                        return (
+                            <g
+                                key={on.playerId}
+                                className="lineups__player"
+                                style={{ transform: `translate(${scale.x(to.across)}px, ${scale.y(to.depth)}px)` }}
+                                {...interaction(on.playerId)}
+                            >
+                                <title>{on.name}</title>
+                                {glyph(on, BENCH_R + 1, true)}
+                                <text className="lineups__label" y={BENCH_R + 10} textAnchor="middle">
+                                    {shortName(on.name)}
+                                </text>
+                            </g>
+                        );
+                    })}
+                </svg>
+
+                <div className="lineups__bench" style={{ width: BENCH_WIDTH }}>
+                    <div className="lineups__bench-title">Bench</div>
+                    {changes.length === 0 && <div className="lineups__muted">No substitutions</div>}
+                    {changes.map(({ sub, on, off }) => (
+                        <button
+                            key={on.playerId}
+                            type="button"
+                            className={`lineups__bench-item${on.playerId === highlightedPlayerId ? " is-highlighted" : ""}`}
+                            {...interaction(on.playerId)}
+                            onFocus={() => onHoverPlayer(on.playerId)}
+                            onBlur={() => onHoverPlayer(null)}
+                        >
+                            <svg width={BENCH_R * 2 + 4} height={BENCH_R * 2 + 4} aria-hidden="true">
+                                <g transform={`translate(${BENCH_R + 2},${BENCH_R + 2})`}>{glyph(on, BENCH_R, true)}</g>
+                            </svg>
+                            <span className="lineups__bench-text">
+                                <span>
+                                    <b>{minuteText(sub)}</b> {shortName(on.name)}
+                                </span>
+                                {off && (
+                                    <span className="lineups__muted">
+                                        for {shortName(off.name)} · {POSITION[off.position] ?? off.position} → {POSITION[on.position] ?? on.position}
+                                    </span>
+                                )}
+                            </span>
+                        </button>
+                    ))}
+                </div>
             </div>
         </div>
     );

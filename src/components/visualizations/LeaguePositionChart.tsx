@@ -233,6 +233,18 @@ export function PositionChart({ teams, selectedTeams, gwRange, hoveredTeam, onHo
                     tickFormat={value => `${value}`}
                 />
 
+                {/* Axis title (the panel has no chart title). */}
+                <text
+                    x={12}
+                    y={(margin.top + height - margin.bottom) / 2}
+                    textAnchor="middle"
+                    fontSize={11}
+                    fill="#52514e"
+                    transform={`rotate(-90, 12, ${(margin.top + height - margin.bottom) / 2})`}
+                >
+                    Position
+                </text>
+
                 {/* Reference lines: the top six and the relegation zone. */}
                 <g pointerEvents="none" className="position-chart__reference">
                     {[

@@ -1,42 +1,48 @@
-/* Selection mini-league. Neutral ink only: the club is identified by its
-   line swatch (colour + pattern, as in the position chart); bars are ink
-   grey; a passing meeting gets the same dark outline as in the form chart. */
+/* Selection mini-league. Fixed pixel sizes (rows, columns, bar track), so
+   the chart looks the same for 2 or 6 clubs and only gets wider/taller -
+   never squeezed - in the expanded pop-up. Neutral ink only: the club is
+   identified by its line swatch (colour + pattern, as in the position
+   chart); a passing meeting gets the form chart's dark outline. */
 .mini-league {
-    width: 100%;
-    line-height: 1.3;
-    overflow: auto;
+    --ml-row: 22px;
     font-size: 12px;
+    line-height: 1.2;
     color: var(--color-text-primary);
-}
-
-.mini-league__empty {
-    margin: 4px 0;
-    line-height: 1.35;
-    font-size: 12px;
-    color: var(--color-text-secondary);
     text-align: left;
 }
 
-.mini-league__table {
-    border-collapse: collapse;
-    width: 100%;
-}
-
-.mini-league__table th,
-.mini-league__table td {
-    padding: 1px 2px;
-    white-space: nowrap;
-    font-weight: 400;
-    text-align: center;
-}
-
-.mini-league__caption {
-    text-align: left !important;
+.mini-league__empty,
+.mini-league__more {
+    margin: 4px 0 0;
     font-size: 11px;
     color: var(--color-text-secondary);
 }
 
-.mini-league__v,
+.mini-league__table {
+    border-collapse: collapse;
+    table-layout: fixed;
+    width: auto;
+}
+
+.mini-league__col-club { width: 64px; }
+.mini-league__col-bar { width: 84px; }
+.mini-league__col-points { width: 82px; }
+.mini-league__col-result { width: 40px; }
+
+.mini-league__table th,
+.mini-league__table td {
+    height: var(--ml-row);
+    padding: 0 3px;
+    white-space: nowrap;
+    font-weight: 400;
+    text-align: center;
+    overflow: hidden;
+}
+
+.mini-league__table thead th {
+    height: 18px;
+}
+
 .mini-league__col {
     font-size: 11px;
     color: var(--color-text-secondary);
@@ -49,7 +55,7 @@ tr.is-hovered .mini-league__club {
 }
 
 .mini-league__club {
-    text-align: right !important;
+    text-align: left !important;
     font-weight: 500 !important;
 }
 
@@ -58,22 +64,26 @@ tr.is-hovered .mini-league__club {
     vertical-align: 1px;
 }
 
-.mini-league__bar-cell {
-    width: 24%;
-    min-width: 50px;
-    text-align: left !important;
+/* 0-100 % of the points available in these head-to-heads. */
+.mini-league__track {
+    display: block;
+    height: 10px;
+    background: #e6e5df;
+    border-radius: 1px;
 }
 
 .mini-league__bar {
     display: block;
-    height: 12px;
+    height: 100%;
     min-width: 1px;
     background: #6b6a66;
+    border-radius: 1px;
 }
 
 .mini-league__points {
     text-align: left !important;
     font-variant-numeric: tabular-nums;
+    color: var(--color-text-secondary);
 }
 
 .mini-league__self,
@@ -103,4 +113,10 @@ tr.is-hovered .mini-league__club {
 .mini-league__result.is-hovered {
     border-color: var(--color-brush-hover);
     box-shadow: 0 0 0 1.5px var(--color-brush-hover);
+}
+
+/* Pop-up with every selected club. */
+.mini-league-window {
+    padding: 16px 20px;
+    overflow: auto;
 }

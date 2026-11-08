@@ -13,8 +13,8 @@ import "./PointsLadder.css";
  * apart clubs actually are in points (a ratio scale). This view puts BOTH on
  * position, the most effective visual variable for ordinal and quantitative
  * data alike (Mackinlay's ranking, lecture/reading week 2):
- *   - left:  rank 1-20, evenly spaced, with the top-six cut-off (and
- *            relegation for the season table), as in the position chart
+ *   - left:  rank 1-20, evenly spaced, with qualification zones + logos
+ *            (season table)
  *   - right: a linear points axis
  *   - curves connect each club's rank to its points, so a tight pack shows
  *     up as converging lines and a big gap as lines fanning apart.
@@ -111,11 +111,13 @@ const NEUTRAL_STROKE = "#999";
 
 //Horizontal layout, in px (the SVG is drawn at the panel's real pixel size,
 //so text stays a fixed readable size instead of scaling with the panel).
-const RANK_X = 22; //right edge of the rank number
-const NAME_X = 28;
-const POINTS_X = 82; //right edge of the points number
-const DELTA_X = 114; //right edge of the "+3 / -7" label (focus only)
-const CURVE_START = 120;
+const LOGO_X = 8;
+const LOGO_SIZE = 18;
+const RANK_X = 46; //right edge of the rank number
+const NAME_X = 52;
+const POINTS_X = 106; //right edge of the points number
+const DELTA_X = 138; //right edge of the "+3 / -7" label (focus only)
+const CURVE_START = 144;
 const TRANSITION_MS = 350;
 //Reach-bar overlap: opacity of the grey for 2, 3, 4+ clubs (index 0 unused,
 //a single club uses its own colour). Discrete steps, not a continuous ramp,
@@ -498,34 +500,53 @@ export function PointsLadder({
                                 : `pts in GW ${table.startGw}–${table.endGw}`}
                         </text>
 
-                        {/* Reference cut-offs, as in the position chart: the
-                            top six (and, for the season table, relegation).
-                            Each is carried from its gap in the rank column to
-                            the point halfway between those two clubs' points,
-                            so you can read what the line "costs" in points. */}
-                        {[
-                            { key: "top", above: 6, label: "top six" },
-                            ...(isSeason ? [{ key: "rel", above: 17, label: "relegation" }] : []),
-                        ].map(cut => {
-                            const below = cut.above + 1;
-                            if (cut.above < 1 || below > rows.length) {
+                        {/* Zone cut-offs (season table only - for a later window
+                            the zones don't apply): each boundary between two
+                            zones is carried from its gap in the rank column to
+                            the point halfway between those two clubs' points, so
+                            you can read what a zone "costs" in points. */}
+                        {isSeason && ZONES.map(zone => {
+                            const isRelegation = zone.key === "rel";
+                            const above = isRelegation ? zone.from - 1 : zone.to;
+                            const below = above + 1;
+                            if (above < 1 || below > rows.length) {
                                 return null;
                             }
-                            const y1 = (rankScale(cut.above) + rankScale(below)) / 2;
+                            const y1 = (rankScale(above) + rankScale(below)) / 2;
                             const y2 = pointsScale(
-                                (shownOf(rows[cut.above - 1].teamCode).points + shownOf(rows[below - 1].teamCode).points) / 2
+                                (shownOf(rows[above - 1].teamCode).points + shownOf(rows[below - 1].teamCode).points) / 2
                             );
                             return (
-                                <g key={`cut-${cut.key}`} pointerEvents="none">
-                                    <path
-                                        d={`M0,${y1} H${CURVE_START} ${curveSegment(y1, y2)}`}
-                                        fill="none"
-                                        stroke="#8a8984"
-                                        strokeDasharray="3 3"
-                                    />
-                                    <text x={CURVE_START + 4} y={y1 - 3} className="points-ladder__annotation">
-                                        {cut.label}
-                                    </text>
+                                <path
+                                    key={`cut-${zone.key}`}
+                                    d={`M0,${y1} H${CURVE_START} ${curveSegment(y1, y2)}`}
+                                    fill="none"
+                                    stroke={zone.colour}
+                                    strokeDasharray="3 3"
+                                    opacity={0.8}
+                                    pointerEvents="none"
+                                />
+                            );
+                        })}
+
+                        {/* Zone stripes + competition logos (legend in the panel). */}
+                        {isSeason && ZONES.map(zone => {
+                            const top = rankScale(zone.from) - rowHeight / 2 + 2;
+                            const bottom = rankScale(zone.to) + rowHeight / 2 - 2;
+                            const logoSize = Math.min(LOGO_SIZE, bottom - top);
+                            return (
+                                <g key={zone.key}>
+                                    <rect x={0} y={top} width={4} height={bottom - top} rx={1} fill={zone.colour} />
+                                    <image
+                                        href={zone.logo}
+                                        x={LOGO_X}
+                                        y={(top + bottom) / 2 - logoSize / 2}
+                                        width={logoSize}
+                                        height={logoSize}
+                                        preserveAspectRatio="xMidYMid meet"
+                                    >
+                                        <title>{zone.label}</title>
+                                    </image>
                                 </g>
                             );
                         })}

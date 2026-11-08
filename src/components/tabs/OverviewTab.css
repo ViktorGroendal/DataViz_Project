@@ -127,13 +127,6 @@
     font-size: 12px;
 }
 
-.ov__range {
-    position: relative;
-    height: 26px;
-    display: flex;
-    align-items: center;
-    padding: 0 8px;
-}
 
 /* ---------- panel ---------- */
 .ov-panel {
@@ -254,8 +247,7 @@
     padding: 0 10px 8px;
 }
 
-/* The panel title and caption replace the form chart's own title and
-   legend (the legend moves into the caption, the rest into the "?"). */
+/* The form chart's legend is drawn in the panel's legend row instead. */
 .ov-panel .form-grid__legend {
     display: none;
 }
@@ -272,71 +264,147 @@
 .ov-swatch--W { background: #08347e; }
 .ov-swatch--D { background: #5d5d5d; }
 .ov-swatch--L { background: #cd7126; }
+.ov-swatch--blank { box-sizing: border-box; border: 1px dashed var(--color-text-muted); }
+.ov-swatch--double { background: linear-gradient(135deg, #08347e 50%, #cd7126 50%); }
+.ov-swatch--bench { background: linear-gradient(225deg, var(--color-text-primary) 45%, #5d5d5d 45%); }
+.ov-swatch--passes { background: #5d5d5d; box-shadow: 0 0 0 1.5px var(--color-text-primary); }
+.ov-swatch--small { width: 5px; height: 5px; background: #5d5d5d; vertical-align: 1px; margin: 0 4px 0 2px; }
 
 .ov-panel .bench {
     padding: 0 10px 8px;
 }
 
-/* The range selector's drag bubble may poke out of its panel. */
-.ov-panel__body--auto:has(.ov__range) {
-    overflow: visible;
+
+/* Title-less (chart) panels: one slim row - legend left, buttons right. */
+.ov-panel__bar {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 22px;
+    padding: 3px 8px 0 10px;
 }
 
-/* Gameweek range in the Overview: "GW" [track] "20–38"; a plain track
-   with the chosen span as a dark bar (the selector's own blue accent is
-   kept for other uses). */
-.ov__range {
-    gap: 10px;
-}
-
-.ov__range-label,
-.ov__range-value {
-    font-size: 12px;
+.ov-panel__legend {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 2px 12px;
+    font-size: 11px;
     color: var(--color-text-secondary);
+}
+
+.ov-panel__legend > span {
+    white-space: nowrap;
+}
+
+.ov-panel--bare .ov-panel__help {
+    top: 24px;
+}
+
+.ov-glyph {
+    display: inline-block;
+    margin-right: 4px;
+    vertical-align: -1px;
+}
+
+.ov-glyph--ring {
+    width: 8px;
+    height: 8px;
+    border: 2px solid var(--color-text-primary);
+    border-radius: 50%;
+}
+
+.ov-glyph--triangle {
+    width: 0;
+    height: 0;
+    border-left: 4px solid transparent;
+    border-right: 4px solid transparent;
+    border-top: 7px solid var(--color-text-primary);
+}
+
+.ov-zone {
+    display: inline-block;
+    width: 4px;
+    height: 11px;
+    border-radius: 1px;
+    margin-right: 4px;
+    vertical-align: -1px;
+}
+
+/* Gameweek range on the charts' gameweek columns (GameweekRange.tsx). */
+.ov-gw {
+    position: relative;
+    height: 40px;
+    width: 100%;
+}
+
+.ov-gw__label,
+.ov-gw__value {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: 11px;
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
 }
 
-.ov__range-value {
-    color: var(--color-text-primary);
-    font-weight: 600;
-    min-width: 38px;
+.ov-gw__label {
+    left: 0;
+    text-align: right;
+    color: var(--color-text-secondary);
 }
 
-.ov__range .gw-selector {
+.ov-gw__value {
+    font-weight: 600;
+    color: var(--color-text-primary);
+}
+
+.ov-gw__track {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    display: flex;
+    align-items: center;
+}
+
+.ov-gw .gw-selector {
     --gw-accent: #3f3e3b;
     --gw-accent-soft: #52514e;
     --gw-accent-soft-strong: #3f3e3b;
-    flex: 1;
+    width: 100%;
 }
 
-.ov__range .gw-selector__track::before {
+.ov-gw .gw-selector__track {
+    margin: 0;
+}
+
+.ov-gw .gw-selector__track::before {
     height: 2px;
     border: none;
     background: #b4b2a9;
 }
 
-.ov__range .gw-selector__ticks {
+.ov-gw .gw-selector__ticks,
+.ov-gw .gw-selector__grip {
     display: none;
 }
 
-.ov__range .gw-selector__range {
+.ov-gw .gw-selector__range {
     height: 10px;
     border: none;
 }
 
-.ov__range .gw-selector__grip {
-    display: none;
-}
-
-.ov__range .gw-selector__handle {
+.ov-gw .gw-selector__handle {
     width: 11px;
     height: 22px;
     border-radius: 3px;
     border-width: 1.5px;
 }
 
-.ov__range .gw-selector__handle::before {
+.ov-gw .gw-selector__handle::before {
     height: 10px;
     width: 1.5px;
 }

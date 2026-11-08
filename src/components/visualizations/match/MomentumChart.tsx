@@ -1,9 +1,10 @@
 import { benchHandlers } from "../shared/benchGesture";
 import * as d3 from "d3";
 import { useState } from "react";
-import type { MatchIncident, MomentumPoint } from "../../../types/MatchDetail";
+import type { MatchIncident, MatchShot, MomentumPoint } from "../../../types/MatchDetail";
 import { useElementSize } from "../shared/useElementSize";
-import { HOVER_ACCENT } from "./matchVisuals";
+import { HOVER_ACCENT, SHOT_LABEL, inkOn } from "./matchVisuals";
+import { EVENT_LABEL, STEM, type EventKind } from "./matchEvents";
 
 //Match momentum, minute by minute: which side was on top.
 //
@@ -13,21 +14,27 @@ import { HOVER_ACCENT } from "./matchVisuals";
 //pressure is the distance from the zero line. Stoppage time is one bucket
 //per half (45+ and 90+), as in the source data.
 //
-//Annotation layer: goals are marked where they happened, on the scoring
-//side, with scorer, minute and the running score, so the chart tells the
-//story of the match without a separate legend (direct labelling). Red
-//cards get a card marker. Everything else (yellow cards, substitutions) is
-//details-on-demand in the hover tooltip, to keep the overview uncluttered.
+//Event layer (details on demand - "overview first, zoom and filter, then
+//details-on-demand", Lecture04 s6): every event that can swing momentum is
+//a lollipop from the zero line into its team's side - a stem plus an icon
+//per event type (goal, penalty goal, own goal, missed penalty, yellow,
+//second yellow, red card, substitution). The stem length ranks the events
+//(goals reach the edge, substitutions stay short), so a glance shows when
+//something happened and what kind of thing it was. WHO did it is not
+//printed on the chart: it is in the tooltip when the icon is hovered.
+//VAR reviews and disallowed goals are not in our event data, so they can't
+//be shown.
 
-const HEIGHT_PLOT = 190;
-const ROW = 15; //height of one row of goal labels
+const HEIGHT_PLOT = 210;
+const PAD = 14; //room above / below the plot for the outermost icons
 const MARGIN = { left: 84, right: 18, axis: 22 };
-const CHAR_WIDTH = 6.1; //approx. width of one label character at 11px
 const HALF_TIME_X = 45.75; //between the 45+ bucket and minute 46
 
 interface Props {
     momentum: MomentumPoint[];
     incidents: MatchIncident[];
+    //For missed penalties (penalty shots that weren't scored).
+    shots?: MatchShot[];
     home: { shortName: string; teamName: string; colour: string };
     away: { shortName: string; teamName: string; colour: string };
     //Player highlighted in the match window: their involvements (goals,
@@ -58,37 +65,94 @@ function bucketLabel(minute: number): string {
     return minute === 45.5 ? "45+'" : minute === 90.5 ? "90+'" : `${minute}'`;
 }
 
-function goalLabel(goal: MatchIncident): string {
-    const suffix = goal.detail === "penalty" ? " (pen)" : goal.detail === "ownGoal" ? " (og)" : "";
-    const score = goal.homeScore !== null && goal.awayScore !== null ? ` · ${goal.homeScore}–${goal.awayScore}` : "";
-    return `${goal.playerName}${suffix} ${minuteLabel(goal)}${score}`;
+interface ChartEvent {
+    kind: EventKind;
+    x: number;
+    side: "home" | "away";
+    playerId: string | null;
+    incident?: MatchIncident;
+    shot?: MatchShot;
 }
 
-interface PlacedLabel {
-    goal: MatchIncident;
-    text: string;
-    row: number;
-    //Labels near the right edge end at the marker instead of starting there.
-    anchorEnd: boolean;
+//A shot's place on the momentum axis (stoppage time -> 45.5 / 90.5).
+function shotX(shot: MatchShot): number {
+    if (shot.addedTime && shot.minute <= 45) {
+        return 45.5;
+    }
+    if ((shot.addedTime && shot.minute >= 90) || shot.minute > 90) {
+        return 90.5;
+    }
+    return shot.minute;
 }
 
-//Greedy placement: each label goes in the first row where it doesn't
-//overlap the previous label in that row.
-function placeLabels(goals: MatchIncident[], x: (value: number) => number, right: number): PlacedLabel[] {
-    const rowEnds: number[] = [];
-    return goals.map(goal => {
-        const text = goalLabel(goal);
-        const width = text.length * CHAR_WIDTH;
-        const anchorEnd = x(goal.x) - 4 + width > right;
-        const start = anchorEnd ? x(goal.x) + 4 - width : x(goal.x) - 4;
-        let row = rowEnds.findIndex(end => start > end + 6);
-        if (row === -1) {
-            row = rowEnds.length;
-            rowEnds.push(-Infinity);
-        }
-        rowEnds[row] = start + width;
-        return { goal, text, row, anchorEnd };
+function eventsOf(incidents: MatchIncident[], shots: MatchShot[]): ChartEvent[] {
+    const events: ChartEvent[] = incidents.map(incident => {
+        const kind: EventKind =
+            incident.type === "goal"
+                ? incident.detail === "penalty"
+                    ? "penalty"
+                    : incident.detail === "ownGoal"
+                    ? "ownGoal"
+                    : "goal"
+                : incident.type === "card"
+                ? incident.detail === "yellow"
+                    ? "yellow"
+                    : incident.detail === "yellowRed"
+                    ? "secondYellow"
+                    : "red"
+                : "sub";
+        return { kind, x: incident.x, side: incident.teamSide, playerId: incident.playerId, incident };
     });
+    for (const shot of shots) {
+        if (shot.situation === "penalty" && shot.result !== "goal") {
+            events.push({ kind: "missedPenalty", x: shotX(shot), side: shot.teamSide, playerId: shot.playerId, shot });
+        }
+    }
+    return events;
+}
+
+//Icon for one event kind, centred on (0, 0).
+export function EventIcon({ kind, colour }: { kind: EventKind; colour: string }) {
+    switch (kind) {
+        case "goal":
+            return <circle r={5.5} fill={colour} stroke="#0b0b0b" strokeWidth={1} />;
+        case "penalty":
+            return (
+                <g>
+                    <circle r={6.5} fill={colour} stroke="#0b0b0b" strokeWidth={1} />
+                    <text dy="0.35em" textAnchor="middle" fontSize={8} fontWeight={700} fill={inkOn(colour)}>
+                        P
+                    </text>
+                </g>
+            );
+        case "ownGoal":
+            return (
+                <g>
+                    <circle r={5.5} fill="#fcfcfb" stroke={colour} strokeWidth={2} />
+                    <line x1={-3.5} y1={3.5} x2={3.5} y2={-3.5} stroke="#0b0b0b" strokeWidth={1.2} />
+                </g>
+            );
+        case "missedPenalty":
+            return (
+                <g>
+                    <circle r={5.5} fill="#fcfcfb" stroke="#0b0b0b" strokeWidth={1.2} strokeDasharray="2 1.5" />
+                    <path d="M-2.5,-2.5L2.5,2.5M2.5,-2.5L-2.5,2.5" stroke="#0b0b0b" strokeWidth={1.2} />
+                </g>
+            );
+        case "yellow":
+            return <rect x={-3.5} y={-5} width={7} height={10} rx={1} fill="#ddaa33" stroke="#0b0b0b" strokeWidth={0.7} />;
+        case "secondYellow":
+            return (
+                <g>
+                    <rect x={-5.5} y={-6} width={7} height={10} rx={1} fill="#ddaa33" stroke="#0b0b0b" strokeWidth={0.7} />
+                    <rect x={-1.5} y={-4} width={7} height={10} rx={1} fill="#d03b3b" stroke="#0b0b0b" strokeWidth={0.7} />
+                </g>
+            );
+        case "red":
+            return <rect x={-3.5} y={-5} width={7} height={10} rx={1} fill="#d03b3b" stroke="#0b0b0b" strokeWidth={0.7} />;
+        case "sub":
+            return <path d="M-4,-1 L-1.5,-5 L1,-1 Z M-1,1 L1.5,5 L4,1 Z" fill="#52514e" />;
+    }
 }
 
 //Splits a signed series into its positive and negative parts, adding the
@@ -109,6 +173,7 @@ function withZeroCrossings(points: MomentumPoint[]): MomentumPoint[] {
 export function MomentumChart({
     momentum,
     incidents,
+    shots = [],
     home,
     away,
     highlightedPlayerId = null,
@@ -119,25 +184,17 @@ export function MomentumChart({
     const [ref, { width }] = useElementSize<HTMLDivElement>();
     const [hover, setHover] = useState<{ minute: number; clientX: number; clientY: number } | null>(null);
 
-    const goals = incidents.filter(incident => incident.type === "goal");
-    const redCards = incidents.filter(
-        incident => incident.type === "card" && (incident.detail === "red" || incident.detail === "yellowRed")
-    );
+    const events = eventsOf(incidents, shots);
+    const [hoveredEvent, setHoveredEvent] = useState<{ event: ChartEvent; clientX: number; clientY: number } | null>(null);
 
     const x = d3
         .scaleLinear()
         .domain([0.5, 91])
         .range([MARGIN.left, Math.max(MARGIN.left + 50, width - MARGIN.right)]);
 
-    const right = x.range()[1];
-    const homeLabels = placeLabels(goals.filter(goal => goal.teamSide === "home"), x, right);
-    const awayLabels = placeLabels(goals.filter(goal => goal.teamSide === "away"), x, right);
-    const homeRows = Math.max(1, ...homeLabels.map(label => label.row + 1));
-    const awayRows = Math.max(1, ...awayLabels.map(label => label.row + 1));
-
-    const plotTop = 10 + homeRows * ROW;
+    const plotTop = PAD + 6;
     const plotBottom = plotTop + HEIGHT_PLOT;
-    const height = plotBottom + 8 + awayRows * ROW + MARGIN.axis;
+    const height = plotBottom + PAD + MARGIN.axis;
 
     const extent = Math.max(20, d3.max(momentum, point => Math.abs(point.value)) ?? 20);
     const y = d3.scaleLinear().domain([-extent, extent]).range([plotBottom, plotTop]);
@@ -199,7 +256,7 @@ export function MomentumChart({
                         y2={plotBottom}
                         className="momentum-chart__halftime"
                     />
-                    <text x={x(HALF_TIME_X)} y={plotBottom + 8 + awayRows * ROW + 14} textAnchor="middle" className="momentum-chart__tick">
+                    <text x={x(HALF_TIME_X)} y={plotBottom + PAD + 14} textAnchor="middle" className="momentum-chart__tick">
                         HT
                     </text>
 
@@ -212,7 +269,7 @@ export function MomentumChart({
                         <text
                             key={tick}
                             x={x(tick)}
-                            y={plotBottom + 8 + awayRows * ROW + 14}
+                            y={plotBottom + PAD + 14}
                             textAnchor="middle"
                             className="momentum-chart__tick"
                         >
@@ -220,58 +277,66 @@ export function MomentumChart({
                         </text>
                     ))}
 
-                    {/* Goals: guide from the zero line to the scoring side's
-                        edge, a ball marker, and a direct label beyond it. */}
-                    {[...homeLabels.map(l => ({ ...l, side: "home" as const })), ...awayLabels.map(l => ({ ...l, side: "away" as const }))].map(
-                        ({ goal, text, row, anchorEnd, side }) => {
-                            const gx = x(goal.x);
-                            const edge = side === "home" ? plotTop : plotBottom;
-                            const labelY = side === "home" ? plotTop - 6 - row * ROW : plotBottom + 14 + row * ROW;
-                            const colour = side === "home" ? home.colour : away.colour;
-                            const faded = highlightedPlayerId !== null && !involves(goal);
-                            return (
-                                <g
-                                    key={`${goal.x}-${goal.playerName}-${goal.homeScore}-${goal.awayScore}`}
-                                    className={goal.playerId ? "momentum-chart__goal is-clickable" : "momentum-chart__goal"}
-                                    opacity={faded ? 0.2 : 1}
-                                    onMouseEnter={() => goal.playerId && onHoverPlayer?.(goal.playerId)}
-                                    onMouseLeave={() => onHoverPlayer?.(null)}
-                                    {...benchHandlers(
-                                        () => goal.playerId && onSelectPlayer?.(goal.playerId),
-                                        () => goal.playerId && onBenchPlayer?.(goal.playerId)
-                                    )}
-                                >
-                                    <line x1={gx} x2={gx} y1={y(0)} y2={edge} className="momentum-chart__goal-line" />
-                                    <circle cx={gx} cy={edge} r={5} fill={colour} className="momentum-chart__goal-dot" />
-                                    <text
-                                        x={anchorEnd ? gx + 4 : gx - 4}
-                                        y={labelY}
-                                        textAnchor={anchorEnd ? "end" : "start"}
-                                        className="momentum-chart__goal-label"
-                                    >
-                                        {text}
-                                    </text>
-                                </g>
-                            );
-                        }
-                    )}
+                    {/* Minute hover surface, under the event icons. */}
+                    <rect
+                        x={x(0.5)}
+                        y={plotTop}
+                        width={x(91) - x(0.5)}
+                        height={plotBottom - plotTop}
+                        fill="transparent"
+                        onMouseMove={onMove}
+                        onMouseLeave={() => setHover(null)}
+                    />
 
-                    {/* Red cards, on the side of the player's team */}
-                    {redCards.map(card => {
-                        const cx = x(card.x);
-                        const edge = card.teamSide === "home" ? plotTop + 3 : plotBottom - 13;
-                        return (
-                            <rect
-                                key={`red-${card.x}-${card.playerName}`}
-                                x={cx - 3.5}
-                                y={edge}
-                                width={7}
-                                height={10}
-                                rx={1}
-                                className="momentum-chart__red-card"
-                            />
-                        );
-                    })}
+                    {/* Events as lollipops: stem from the zero line into the
+                        team's side, icon at the end. Same-kind events in the
+                        same minute stack outwards. */}
+                    {(() => {
+                        const seen = new Map<string, number>();
+                        const half = (plotBottom - plotTop) / 2;
+                        return events
+                            .slice()
+                            .sort((a, b) => STEM[a.kind] - STEM[b.kind])
+                            .map((event, i) => {
+                                const key = `${event.side}-${event.x}-${event.kind}`;
+                                const stack = seen.get(key) ?? 0;
+                                seen.set(key, stack + 1);
+                                const direction = event.side === "home" ? -1 : 1;
+                                const ex = x(event.x);
+                                const ey = y(0) + direction * (STEM[event.kind] * half + stack * 13);
+                                const colour = event.side === "home" ? home.colour : away.colour;
+                                const faded =
+                                    highlightedPlayerId !== null &&
+                                    event.playerId !== highlightedPlayerId &&
+                                    event.incident?.otherPlayerId !== highlightedPlayerId;
+                                return (
+                                    <g
+                                        key={i}
+                                        className={event.playerId ? "momentum-chart__event is-clickable" : "momentum-chart__event"}
+                                        opacity={faded ? 0.2 : 1}
+                                        onMouseEnter={mouse => {
+                                            setHoveredEvent({ event, clientX: mouse.clientX, clientY: mouse.clientY });
+                                            if (event.playerId) {
+                                                onHoverPlayer?.(event.playerId);
+                                            }
+                                        }}
+                                        onMouseLeave={() => {
+                                            setHoveredEvent(null);
+                                            onHoverPlayer?.(null);
+                                        }}
+                                        {...benchHandlers(
+                                            () => event.playerId && onSelectPlayer?.(event.playerId),
+                                            () => event.playerId && onBenchPlayer?.(event.playerId)
+                                        )}
+                                    >
+                                        <line x1={ex} x2={ex} y1={y(0)} y2={ey} className="momentum-chart__stem" />
+                                        <g transform={`translate(${ex},${ey})`}>
+                                            <EventIcon kind={event.kind} colour={colour} />
+                                        </g>
+                                    </g>
+                                );
+                            });
+                    })()}
 
                     {/* Highlighted player's involvements */}
                     {highlightedPlayerId &&
@@ -305,21 +370,34 @@ export function MomentumChart({
                         <line x1={x(hover.minute)} x2={x(hover.minute)} y1={plotTop} y2={plotBottom} className="momentum-chart__guide" />
                     )}
 
-                    <rect
-                        x={x(0.5)}
-                        y={plotTop}
-                        width={x(91) - x(0.5)}
-                        height={plotBottom - plotTop}
-                        fill="transparent"
-                        onMouseMove={onMove}
-                        onMouseLeave={() => setHover(null)}
-                    />
                 </svg>
             )}
 
             {width > 0 && momentum.length === 0 && <p className="momentum-chart__empty">No momentum data for this match.</p>}
 
-            {hover && hoverPoint && (
+            {hoveredEvent && (
+                <div
+                    className="momentum-chart__tooltip"
+                    style={{
+                        left: hoveredEvent.clientX > window.innerWidth - 240 ? undefined : hoveredEvent.clientX + 14,
+                        right: hoveredEvent.clientX > window.innerWidth - 240 ? window.innerWidth - hoveredEvent.clientX + 14 : undefined,
+                        top: hoveredEvent.clientY + 14,
+                    }}
+                >
+                    <div className="momentum-chart__tooltip-meta">{EVENT_LABEL[hoveredEvent.event.kind]}</div>
+                    <div className="momentum-chart__tooltip-line">
+                        {hoveredEvent.event.incident
+                            ? describeIncident(hoveredEvent.event.incident, home.shortName, away.shortName)
+                            : hoveredEvent.event.shot
+                            ? `${minuteLabel(hoveredEvent.event.shot)} Missed penalty ${
+                                  hoveredEvent.event.side === "home" ? home.shortName : away.shortName
+                              }: ${hoveredEvent.event.shot.playerName} (${SHOT_LABEL[hoveredEvent.event.shot.result].toLowerCase()})`
+                            : ""}
+                    </div>
+                </div>
+            )}
+
+            {!hoveredEvent && hover && hoverPoint && (
                 <div
                     className="momentum-chart__tooltip"
                     style={{

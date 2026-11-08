@@ -11,7 +11,9 @@ import { PopupWindow } from "../shared/PopupWindow";
 import { formatStanding, matchStanding, standingCaption } from "../shared/matchStanding";
 import { matchSideColours } from "../shared/matchColours";
 import { usePrefersDark } from "../shared/usePrefersDark";
-import { MomentumChart } from "./MomentumChart";
+import { EventIcon, MomentumChart } from "./MomentumChart";
+import { EVENT_LABEL, type EventKind } from "./matchEvents";
+import { buildPercentileTable, glyphValues, type PercentileTable } from "../../../data/performancePercentiles";
 import { ShotsSection } from "./ShotsSection";
 import { LineupPitches, type LineupMode } from "./LineupPitches";
 import { PlayerWindow } from "./PlayerWindow";
@@ -39,6 +41,8 @@ const SURFACE_LIGHT = "#fcfcfb";
 const SURFACE_DARK = "#1a1a19";
 
 let clubColoursPromise: Promise<ClubColourMap> | null = null;
+//Season percentiles for the player glyphs, built once from every match.
+let percentilePromise: Promise<PercentileTable> | null = null;
 
 interface Props {
     match: Match;
@@ -93,6 +97,20 @@ export function MatchWindow({
         };
     }, [match.index]);
 
+    const [percentiles, setPercentiles] = useState<PercentileTable | null>(null);
+    useEffect(() => {
+        let cancelled = false;
+        percentilePromise ??= new MatchDetailAccessor().getAllMatchDetails().then(buildPercentileTable);
+        percentilePromise.then(table => {
+            if (!cancelled) {
+                setPercentiles(table);
+            }
+        });
+        return () => {
+            cancelled = true;
+        };
+    }, []);
+
     useEffect(() => {
         let cancelled = false;
         clubColoursPromise ??= new ClubColourAccessor().getPositionsMap();
@@ -121,6 +139,30 @@ export function MatchWindow({
     const goalsInData = data?.incidents.filter(incident => incident.type === "goal").length ?? 0;
     const goalsInScore = home.score + away.score;
     const selectedPlayer = data?.players.find(player => player.playerId === selectedPlayerId) ?? null;
+    const glyphs =
+        data && percentiles ? new Map(data.players.map(player => [player.playerId, glyphValues(player, percentiles)])) : null;
+    //Event kinds that occur in this match (for the momentum legend).
+    const eventKinds: EventKind[] = data
+        ? (Object.keys(EVENT_LABEL) as EventKind[]).filter(kind =>
+              kind === "missedPenalty"
+                  ? data.shots.some(shot => shot.situation === "penalty" && shot.result !== "goal")
+                  : data.incidents.some(incident =>
+                        kind === "sub"
+                            ? incident.type === "substitution"
+                            : kind === "yellow"
+                            ? incident.detail === "yellow"
+                            : kind === "secondYellow"
+                            ? incident.detail === "yellowRed"
+                            : kind === "red"
+                            ? incident.type === "card" && incident.detail === "red"
+                            : kind === "penalty"
+                            ? incident.type === "goal" && incident.detail === "penalty"
+                            : kind === "ownGoal"
+                            ? incident.detail === "ownGoal"
+                            : incident.type === "goal" && incident.detail === "regular"
+                    )
+          )
+        : [];
 
     return (
         <PopupWindow
@@ -206,6 +248,7 @@ export function MatchWindow({
                             <MomentumChart
                                 momentum={data.momentum}
                                 incidents={data.incidents}
+                                shots={data.shots}
                                 home={{ shortName: home.shortName, teamName: home.teamName, colour: colours.home }}
                                 away={{ shortName: away.shortName, teamName: away.teamName, colour: colours.away }}
                                 highlightedPlayerId={highlightedPlayerId}
@@ -214,12 +257,17 @@ export function MatchWindow({
                                 onBenchPlayer={onTogglePlayerBench}
                             />
                             <div className="match-window__legend">
-                                <span>
-                                    <i className="match-window__key match-window__key--goal" /> Goal (scorer, minute, score after)
-                                </span>
-                                <span>
-                                    <i className="match-window__key match-window__key--red" /> Red card
-                                </span>
+                                {eventKinds.map(kind => (
+                                    <span key={kind}>
+                                        <svg width={16} height={16} aria-hidden="true">
+                                            <g transform="translate(8,8)">
+                                                <EventIcon kind={kind} colour="#8a8984" />
+                                            </g>
+                                        </svg>
+                                        {EVENT_LABEL[kind]}
+                                    </span>
+                                ))}
+                                <span className="match-window__muted">hover an icon for who and when</span>
                             </div>
                             {goalsInData !== goalsInScore && (
                                 <p className="match-window__note">
@@ -238,7 +286,7 @@ export function MatchWindow({
                         <section className="match-window__section">
                             <div className="match-window__section-head">
                                 <h3 className="match-window__section-title">Shots</h3>
-                                <span className="match-window__muted">where each shot crossed the goal line, seen from the shooter · shots further off sit on the dashed edge</span>
+                                <span className="match-window__muted">where each shot crossed the goal line (seen from the shooter) and where it was taken from · drag on a pitch to select an area</span>
                             </div>
                             <ShotsSection
                                 shots={data.shots}
@@ -255,7 +303,7 @@ export function MatchWindow({
                             <div className="match-window__section-head">
                                 <h3 className="match-window__section-title">Lineups</h3>
                                 <span className="match-window__muted">
-                                    {lineupMode === "formation" ? "starting XI in its formation" : "average position of everyone who played"}
+                                    {lineupMode === "formation" ? "starting XI in its formation" : "average position of the starting XI"}
                                 </span>
                             </div>
                             <LineupPitches
@@ -265,6 +313,7 @@ export function MatchWindow({
                                 away={{ side: "away", shortName: away.shortName, teamName: away.teamName, colour: colours.away }}
                                 mode={lineupMode}
                                 onModeChange={setLineupMode}
+                                glyphs={glyphs}
                                 highlightedPlayerId={highlightedPlayerId}
                                 onHoverPlayer={setHighlightedPlayerId}
                                 onSelectPlayer={openPlayer}

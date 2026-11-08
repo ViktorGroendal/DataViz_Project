@@ -5,15 +5,21 @@ import "./MiniLeague.css";
 
 //Selection mini-league: how the selected clubs did AGAINST EACH OTHER
 //inside the gameweek range. Two parts that read together:
-//- bars: points won in those head-to-heads, from zero, with the exact
-//  "x of y pts" printed (length from zero, Reading03 p.1 / Kirk p.140);
+//- a bar per club: the share of the points available in those matches that
+//  it won, on a fixed 0-100 % track, with "x of y pts" printed (length from
+//  zero, Reading03 p.1);
 //- a results grid, row club against column club, one letter per meeting in
-//  kick-off order (a table of values where the letters are the data -
-//  table-based visualization, Reading08 p.1-2). A meeting that passes the
-//  Overview filter for the row club is outlined, like its cell in the form
-//  chart, so the two linked views agree (consistency across views,
-//  Lecture04 s44/46). Hovering a letter links to the match everywhere;
-//  clicking opens it.
+//  kick-off order (the letters are the data - table-based visualization,
+//  Reading08 p.1-2). A meeting that passes the Overview filter for the row
+//  club is outlined, like its cell in the form chart (consistency across
+//  views, Lecture04 s44/46). Hovering a letter links to the match
+//  everywhere; clicking opens it.
+//
+//Fixed size: rows, columns and the bar track have the same pixel size
+//whether 2 or 6 clubs are compared, so the chart never stretches or
+//shrinks with the selection. The Overview panel holds up to `maxClubs`
+//(six) - the first clubs selected; with more, "Expand" opens every selected
+//club in a pop-up window with the same layout.
 //Every number is counted from matches.csv at run time.
 
 export interface MiniLeagueClub {
@@ -34,12 +40,13 @@ interface Props {
     hoveredTeam: string | null;
     onHoverTeam: (teamCode: string | null) => void;
     onOpenMatch: (matchIndex: number) => void;
+    //How many clubs fit (the first ones selected); undefined = all.
+    maxClubs?: number;
 }
 
 interface Meeting {
     match: Match;
     result: "W" | "D" | "L";
-    score: string;
 }
 
 interface Row {
@@ -62,17 +69,20 @@ export function MiniLeague({
     hoveredTeam,
     onHoverTeam,
     onOpenMatch,
+    maxClubs,
 }: Props) {
     const [start, end] = gwRange;
     const order = selectionOrder(selectedTeams);
     const clubByCode = new Map(clubs.map(club => [club.teamCode, club]));
-    const selected = [...selectedTeams].filter(code => clubByCode.has(code));
+    const allSelected = [...selectedTeams].filter(code => clubByCode.has(code));
+    const selected = maxClubs === undefined ? allSelected : allSelected.slice(0, maxClubs);
+    const hidden = allSelected.length - selected.length;
 
     if (selected.length < 2) {
         return (
-            <p className="mini-league__empty">
-                Select two or more clubs (in the header, the form chart or the ladder) to see how they did against each other.
-            </p>
+            <div className="mini-league">
+                <p className="mini-league__empty">Select two or more clubs to compare them head to head.</p>
+            </div>
         );
     }
 
@@ -96,39 +106,37 @@ export function MiniLeague({
             row.played += 1;
             row.goalDifference += own.score - other.score;
             const list = row.against.get(other.teamCode) ?? [];
-            list.push({ match, result, score: `${own.score}–${other.score}` });
+            list.push({ match, result });
             row.against.set(other.teamCode, list);
         }
     }
     const table = [...rows.values()].sort(
         (a, b) => b.points - a.points || b.goalDifference - a.goalDifference || a.club.shortName.localeCompare(b.club.shortName)
     );
-    const maxAvailable = Math.max(3, ...table.map(row => row.played * 3));
     const filterOn = filter?.active === true;
-
-    if (meetings.length === 0) {
-        return (
-            <p className="mini-league__empty">
-                The selected clubs did not play each other in GW {start}–{end}.
-            </p>
-        );
-    }
 
     return (
         <div className="mini-league" onMouseLeave={() => onHoverMatch(null)}>
             <table className="mini-league__table">
+                <colgroup>
+                    <col className="mini-league__col-club" />
+                    <col className="mini-league__col-bar" />
+                    <col className="mini-league__col-points" />
+                    {table.map(row => (
+                        <col key={row.club.teamCode} className="mini-league__col-result" />
+                    ))}
+                </colgroup>
                 <thead>
                     <tr>
                         <th />
-                        <th className="mini-league__caption" colSpan={2}>
-                            points against each other
-                        </th>
-                        <th className="mini-league__v">v</th>
+                        <th />
+                        <th />
                         {table.map(row => (
                             <th
                                 key={row.club.teamCode}
                                 className={`mini-league__col${hoveredTeam === row.club.teamCode ? " is-hovered" : ""}`}
                                 scope="col"
+                                title={`against ${row.club.teamName}`}
                                 onMouseEnter={() => onHoverTeam(row.club.teamCode)}
                                 onMouseLeave={() => onHoverTeam(null)}
                             >
@@ -143,6 +151,7 @@ export function MiniLeague({
                             <th
                                 scope="row"
                                 className="mini-league__club"
+                                title={row.club.teamName}
                                 onMouseEnter={() => onHoverTeam(row.club.teamCode)}
                                 onMouseLeave={() => onHoverTeam(null)}
                             >
@@ -152,12 +161,16 @@ export function MiniLeague({
                                 {row.club.shortName}
                             </th>
                             <td className="mini-league__bar-cell">
-                                <span className="mini-league__bar" style={{ width: `${(row.points / maxAvailable) * 100}%` }} />
+                                <span className="mini-league__track">
+                                    <span
+                                        className="mini-league__bar"
+                                        style={{ width: row.played === 0 ? 0 : `${(row.points / (row.played * 3)) * 100}%` }}
+                                    />
+                                </span>
                             </td>
                             <td className="mini-league__points">
-                                {row.points} of {row.played * 3} pts
+                                {row.played === 0 ? "no games" : `${row.points} of ${row.played * 3} pts`}
                             </td>
-                            <td />
                             {table.map(column => {
                                 if (column.club.teamCode === row.club.teamCode) {
                                     return (
@@ -202,6 +215,11 @@ export function MiniLeague({
                     ))}
                 </tbody>
             </table>
+            {hidden > 0 && (
+                <p className="mini-league__more">
+                    First {selected.length} of {allSelected.length} selected clubs · Expand to see all
+                </p>
+            )}
         </div>
     );
 }

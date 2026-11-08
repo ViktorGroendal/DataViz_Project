@@ -5,7 +5,8 @@ import type { TeamPositionsMap } from "../../types/TeamPosition";
 import { LeagueTableAccessor } from "../../data/LeagueTableAccessor";
 import { PointsLadder } from "../visualizations/PointsLadder";
 import { PositionChart } from "../visualizations/LeaguePositionChart";
-import { GameWeekSelector } from "../visualizations/shared/GameWeekSelector";
+import { PopupWindow } from "../visualizations/shared/PopupWindow";
+import { GameweekRange } from "./GameweekRange";
 import { FormGrid } from "../visualizations/FormGrid";
 import { MatchAccessor } from "../../data/MatchAccessor";
 import type { Match } from "../../types/Match";
@@ -23,6 +24,16 @@ import { useHistory } from "./useHistory";
 import "./OverviewTab.css";
 
 const MIN_GAMEWEEK = 1;
+//The mini-league panel has a fixed size: room for this many clubs.
+const MINI_LEAGUE_CLUBS = 6;
+const MINI_LEAGUE_HEIGHT = 186;
+//Legend for the ladder's season zones (same colours as PointsLadder.tsx).
+const LADDER_ZONES = [
+    { label: "Champions League", colour: "#2a78d6" },
+    { label: "Europa League", colour: "#eb6834" },
+    { label: "Conference League", colour: "#1baf7a" },
+    { label: "Relegation", colour: "#e34948" },
+];
 const MAX_GAMEWEEK = 38;
 
 interface OverviewTabProps {
@@ -199,7 +210,8 @@ export function OverviewTab({ teamPositions }: OverviewTabProps) {
         setFilters(state.filters);
     }, []);
     const history = useHistory(historyKey, restore);
-    const windowOpen = openMatch !== null || comparison !== null;
+    const [miniLeagueOpen, setMiniLeagueOpen] = useState(false);
+    const windowOpen = openMatch !== null || comparison !== null || miniLeagueOpen;
     useEffect(() => {
         function onKeyDown(event: KeyboardEvent) {
             if (windowOpen || !(event.metaKey || event.ctrlKey) || event.key.toLowerCase() !== "z") {
@@ -221,6 +233,22 @@ export function OverviewTab({ teamPositions }: OverviewTabProps) {
     }, [history, windowOpen]);
 
     const passingCount = filterResult?.active ? filterResult.passing.size : null;
+    const isSeasonTable = (table?.startGw ?? 1) <= 1;
+
+    //Shared by the mini-league panel and its expanded pop-up.
+    const miniLeagueProps = matches
+        ? {
+              matches,
+              clubs,
+              selectedTeams,
+              gwRange,
+              filter: filterResult,
+              hoveredMatch,
+              onHoverMatch: setHoveredMatch,
+              hoveredTeam,
+              onHoverTeam: setHoveredTeam,
+          }
+        : null;
 
     return (
         <div className="ov">
@@ -241,15 +269,27 @@ export function OverviewTab({ teamPositions }: OverviewTabProps) {
                 <div className="ov__column ov__column--left">
                     <OverviewPanel
                         style={{ flex: "30 1 0", minHeight: 200 }}
-                        title="League position after each gameweek"
-                        caption={passingCount === null ? "Step line: a position holds until the next gameweek. Selected clubs in colour and line pattern." : "○ = a match that passes the filter · ▼ = a gameweek with a passing match."}
+                        label="League position after each gameweek"
+                        legend={
+                            passingCount !== null && (
+                                <>
+                                    <span>
+                                        <i className="ov-glyph ov-glyph--ring" />
+                                        passes the filter
+                                    </span>
+                                    <span>
+                                        <i className="ov-glyph ov-glyph--triangle" />
+                                        gameweek with a passing match
+                                    </span>
+                                </>
+                            )
+                        }
                         help={
                             <>
-                                One line per club: its league position after every gameweek (1 at the top). Selected clubs are drawn in their
-                                colour and in their own line pattern (the chip in the header shows which); everyone else is grey. Outside the
-                                gameweek range lines are greyed. Hover a line for the exact position; hovering a match anywhere shows both
-                                clubs’ step into and out of that gameweek. With a filter on, a ring marks a selected club’s passing match and a
-                                triangle under the plot marks every gameweek that has a passing match.
+                                League position after every gameweek (1 at the top), one step line per club: a position holds until the next
+                                gameweek is played. Selected clubs are drawn in their colour and in their own line pattern (the chip in the
+                                header shows which); everyone else is grey. Gameweeks outside the range have a grey background. Hover a line
+                                for the exact position; hovering a match anywhere shows both clubs’ step into and out of that gameweek.
                             </>
                         }
                     >
@@ -267,42 +307,61 @@ export function OverviewTab({ teamPositions }: OverviewTabProps) {
                     </OverviewPanel>
                     <OverviewPanel
                         style={{ flex: "0 0 auto" }}
-                        body="auto"
-                        title="Gameweek range"
-                        help={
-                            <>
-                                Sets which gameweeks the position chart, form chart, points ladder and mini-league focus on. Matches outside the
-                                range are greyed, not removed. The filters ignore the range: a passing match outside it is still marked.
-                            </>
-                        }
+                        label="Gameweek range"
                     >
-                        <div className="ov__range">
-                            <span className="ov__range-label">GW</span>
-                            <GameWeekSelector min={MIN_GAMEWEEK} max={MAX_GAMEWEEK} range={gwRange} onChange={setGwRange} />
-                            <span className="ov__range-value">
-                                {gwRange[0]}–{gwRange[1]}
-                            </span>
-                        </div>
+                        <GameweekRange range={gwRange} onChange={setGwRange} />
                     </OverviewPanel>
                     <OverviewPanel
                         style={{ flex: "46 1 0", minHeight: 300 }}
-                        title="Form: every result"
-                        caption={
+                        label="Form: every result"
+                        legend={
                             <>
-                                <i className="ov-swatch ov-swatch--W" />W <i className="ov-swatch ov-swatch--D" />D{" "}
-                                <i className="ov-swatch ov-swatch--L" />L ·{" "}
-                                {passingCount === null
-                                    ? "click a club to select it, a cell to open the match; ⌘/Ctrl-click a cell to bench it."
-                                    : "full cell with outline = passes · small square = doesn’t · ◥ = on the bench · dashed = range."}
+                                <span>
+                                    <i className="ov-swatch ov-swatch--W" />
+                                    Win
+                                </span>
+                                <span>
+                                    <i className="ov-swatch ov-swatch--D" />
+                                    Draw
+                                </span>
+                                <span>
+                                    <i className="ov-swatch ov-swatch--L" />
+                                    Loss
+                                </span>
+                                <span>
+                                    <i className="ov-swatch ov-swatch--blank" />
+                                    No match
+                                </span>
+                                <span>
+                                    <i className="ov-swatch ov-swatch--double" />
+                                    Two matches
+                                </span>
+                                {bench.matches.length > 0 && (
+                                    <span>
+                                        <i className="ov-swatch ov-swatch--bench" />
+                                        On the bench
+                                    </span>
+                                )}
+                                {passingCount !== null && (
+                                    <>
+                                        <span>
+                                            <i className="ov-swatch ov-swatch--passes" />
+                                            Passes the filter
+                                        </span>
+                                        <span>
+                                            <i className="ov-swatch ov-swatch--small" />
+                                            Doesn’t
+                                        </span>
+                                    </>
+                                )}
                             </>
                         }
                         help={
                             <>
-                                One row per club (in ladder order), one cell per match, in the same gameweek columns as the position chart
-                                above. Navy = win, grey = draw, orange = loss. With a filter on, a passing match is a full, outlined cell
-                                with its letter and every other match shrinks to a small square. A folded corner marks a match on the
-                                bench; a dashed cell is a gameweek without a match, a split cell a gameweek with two. The dashed frame is
-                                the gameweek range.
+                                One row per club (in ladder order), one cell per match, in the same gameweek columns as the position chart.
+                                Click a club to select it, a cell to open the match; ⌘/Ctrl-click a cell to put the match on the bench. With
+                                a selection, the other clubs step back; matches outside the gameweek range are greyed out. With a filter on,
+                                a passing match is a full, outlined cell and every other match shrinks to a small square.
                             </>
                         }
                     >
@@ -310,7 +369,6 @@ export function OverviewTab({ teamPositions }: OverviewTabProps) {
                             <FormGrid
                                 matches={matches}
                                 table={table}
-                                teamColours={teamColours}
                                 selectedTeams={selectedTeams}
                                 onSelectionChange={setSelectedTeams}
                                 hoveredTeam={hoveredTeam}
@@ -353,14 +411,27 @@ export function OverviewTab({ teamPositions }: OverviewTabProps) {
                 </div>
                 <div className="ov__column ov__column--right">
                     <OverviewPanel
-                        style={{ flex: "38 1 0", minHeight: 300 }}
-                        title={`Points ladder · GW ${startGw}–${endGw}`}
-                        caption="Rank (left) joined to points (right); lines that meet = equal points."
+                        style={{ flex: "1 1 0", minHeight: 330 }}
+                        label={`Points ladder, GW ${startGw}–${endGw}`}
+                        legend={
+                            isSeasonTable && (
+                                <>
+                                    {LADDER_ZONES.map(zone => (
+                                        <span key={zone.label}>
+                                            <i className="ov-zone" style={{ background: zone.colour }} />
+                                            {zone.label}
+                                        </span>
+                                    ))}
+                                </>
+                            )
+                        }
                         help={
                             <>
                                 The table for the gameweek range: points won inside the range only (from GW1 it is the normal table). Each
-                                club’s rank on the left is joined to its points on the right, so equal points show up as lines meeting. Click
-                                a club to select it.
+                                club’s rank on the left is joined to its points on the right, so equal points show up as lines meeting and big
+                                gaps as lines fanning out. For the season table the Champions League, Europa League, Conference League and
+                                relegation places are marked; for a later window they don’t apply, so they are hidden. Click a club to
+                                select it; hover it to see every club’s points difference to it.
                             </>
                         }
                     >
@@ -378,35 +449,32 @@ export function OverviewTab({ teamPositions }: OverviewTabProps) {
                         )}
                     </OverviewPanel>
                     <OverviewPanel
-                        style={{ flex: "0 1 auto" }}
+                        style={{ flex: "0 0 auto", height: MINI_LEAGUE_HEIGHT }}
                         body="auto"
-                        title="Selection mini-league"
-                        caption={passingCount === null ? "How the selected clubs did against each other in the range." : "Outlined = passes the filter."}
+                        label="Selection mini-league"
+                        actions={
+                            selectedTeams.size >= 2 && (
+                                <button type="button" className="ov-button" onClick={() => setMiniLeagueOpen(true)}>
+                                    ⤢ Expand{selectedTeams.size > MINI_LEAGUE_CLUBS ? ` (${selectedTeams.size})` : ""}
+                                </button>
+                            )
+                        }
                         help={
                             <>
-                                Only the matches the selected clubs played against each other inside the gameweek range. Bars: points won in
-                                those matches, out of the points available. Grid: the row club’s result against the column club, one letter
-                                per meeting in kick-off order. Hover a letter to find the match in the other views; click it to open it.
+                                Only the matches the selected clubs played against each other inside the gameweek range. Bar: share of the
+                                points available in those matches that the club won. Grid: the row club’s result against the column club,
+                                one letter per meeting in kick-off order; outlined = passes the filter. Hover a letter to find the match in
+                                the other views; click it to open it. The panel holds the first {MINI_LEAGUE_CLUBS} clubs selected; Expand
+                                shows all of them.
                             </>
                         }
                     >
-                        {matches && (
-                            <MiniLeague
-                                matches={matches}
-                                clubs={clubs}
-                                selectedTeams={selectedTeams}
-                                gwRange={gwRange}
-                                filter={filterResult}
-                                hoveredMatch={hoveredMatch}
-                                onHoverMatch={setHoveredMatch}
-                                hoveredTeam={hoveredTeam}
-                                onHoverTeam={setHoveredTeam}
-                                onOpenMatch={openMatchWindow}
-                            />
+                        {miniLeagueProps && (
+                            <MiniLeague {...miniLeagueProps} onOpenMatch={openMatchWindow} maxClubs={MINI_LEAGUE_CLUBS} />
                         )}
                     </OverviewPanel>
                     <OverviewPanel
-                        style={{ flex: "40 1 0", minHeight: 190 }}
+                        style={{ flex: "0 0 auto", height: 300 }}
                         title="The bench"
                         caption="Sorted by date. ⌘/Ctrl-click a match or a player to bench it."
                         help={
@@ -436,6 +504,27 @@ export function OverviewTab({ teamPositions }: OverviewTabProps) {
                     </OverviewPanel>
                 </div>
             </div>
+
+            {miniLeagueOpen && miniLeagueProps && (
+                <PopupWindow
+                    crumbs={[
+                        { label: "Overview", onSelect: () => setMiniLeagueOpen(false) },
+                        { label: `Mini-league · ${selectedTeams.size} clubs · GW ${startGw}–${endGw}` },
+                    ]}
+                    label="Selection mini-league"
+                    onClose={() => setMiniLeagueOpen(false)}
+                >
+                    <div className="mini-league-window">
+                        <MiniLeague
+                            {...miniLeagueProps}
+                            onOpenMatch={matchIndex => {
+                                setMiniLeagueOpen(false);
+                                openMatchWindow(matchIndex);
+                            }}
+                        />
+                    </div>
+                </PopupWindow>
+            )}
 
             {comparison && matches && filterData && (
                 <ComparisonWindow

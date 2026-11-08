@@ -4,7 +4,8 @@ import type { MatchIncident, MatchPlayer, MatchShot, PlayerSeason, PlayerStatKey
 import { MatchDetailAccessor } from "../../../data/MatchDetailAccessor";
 import { PopupWindow, type Crumb } from "../shared/PopupWindow";
 import { inkOn, minuteText, SHOT_LABEL, SHOT_RESULTS, summariseShots } from "./matchVisuals";
-import { ShotGlyph, ShotMap } from "./ShotMap";
+import { ShotMap } from "./ShotMap";
+import { ShotLegendGlyph } from "./shotMarks";
 
 //The "details" level of the drill-down: Overview -> match -> PLAYER.
 //Opens INSIDE the match window, so the match stays as context behind it.
@@ -246,11 +247,11 @@ export function PlayerWindow({
                                 <div className="player-window__shot-legend">
                                     {SHOT_RESULTS.filter(result => shotSummary[result] > 0).map(result => (
                                         <span key={result}>
-                                            <ShotGlyph result={result} size={9} /> {SHOT_LABEL[result]} {shotSummary[result]}
+                                            <ShotLegendGlyph result={result} /> {SHOT_LABEL[result]} {shotSummary[result]}
                                         </span>
                                     ))}
                                 </div>
-                                <ShotMap shots={playerShots} width={300} highlightedPlayerId={null} markHeight={10} />
+                                <ShotMap shots={playerShots} width={300} highlightedPlayerId={null} />
                             </section>
                         )}
 

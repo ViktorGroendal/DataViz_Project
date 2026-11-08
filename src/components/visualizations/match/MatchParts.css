@@ -566,3 +566,179 @@
     padding-top: 5px;
     border-top: 1px solid rgba(255, 255, 255, 0.15);
 }
+
+/* ---------- shots: legend, type chips, where-taken pitch ---------- */
+.shots {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.shots__controls {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+}
+
+.shots__legend,
+.shots__types {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+    gap: 4px 12px;
+    font-size: 0.75rem;
+    color: var(--color-text-secondary);
+}
+
+.shots__legend > span,
+.shots__sizes {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+}
+
+.shots__muted {
+    color: var(--color-text-secondary);
+    font-variant-numeric: tabular-nums;
+}
+
+.shots__types button {
+    font: inherit;
+    font-size: 0.75rem;
+    padding: 2px 9px;
+    border: 1px solid var(--color-text-secondary);
+    border-radius: 999px;
+    background: var(--color-surface);
+    color: var(--color-text-primary);
+    cursor: pointer;
+}
+
+.shots__types button.is-active {
+    border-color: var(--color-text-primary);
+    border-width: 2px;
+    font-weight: 600;
+}
+
+.shots__types .shots__clear {
+    border-style: dashed;
+}
+
+.shot-pitch {
+    position: relative;
+    margin-top: 6px;
+}
+
+.shot-pitch__svg {
+    display: block;
+    overflow: visible;
+    touch-action: none;
+    user-select: none;
+}
+
+.shot-pitch__brush-area {
+    cursor: crosshair;
+}
+
+.shot-pitch__shot {
+    cursor: pointer;
+    transition: opacity 150ms ease;
+}
+
+.shot-pitch__brush {
+    fill: rgba(138, 33, 252, 0.08);
+    stroke: var(--color-brush-hover, #8a21fc);
+    stroke-width: 1.5;
+    stroke-dasharray: 4 3;
+    pointer-events: none;
+}
+
+/* ---------- momentum events (lollipops) ---------- */
+.momentum-chart__stem {
+    stroke: #8a8984;
+    stroke-width: 1;
+}
+
+.momentum-chart__event.is-clickable {
+    cursor: pointer;
+}
+
+/* ---------- lineups: glyph legend, side bench ---------- */
+.lineups__controls {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+}
+
+.lineups__check {
+    font-size: 0.75rem;
+    color: var(--color-text-secondary);
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.lineups__legend {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+    gap: 0 18px;
+}
+
+.lineups__legend-glyph {
+    margin: 0;
+    text-align: center;
+    font-size: 0.72rem;
+    color: var(--color-text-secondary);
+}
+
+.lineups__legend-glyph svg {
+    overflow: visible;
+}
+
+.lineups__legend-note {
+    flex-basis: 100%;
+    margin: 0;
+    text-align: center;
+    font-size: 0.72rem;
+    color: var(--color-text-secondary);
+}
+
+.lineups__row {
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+}
+
+.lineups__off {
+    fill: var(--color-text-secondary);
+    font-size: 8.5px;
+}
+
+.lineups__bench-item {
+    display: flex !important;
+    align-items: center;
+    gap: 4px;
+    width: 100%;
+}
+
+.lineups__bench-item svg {
+    flex: none;
+    overflow: visible;
+}
+
+.lineups__bench-text {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    line-height: 1.25;
+}
+
+.lineups__bench-text > span {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}

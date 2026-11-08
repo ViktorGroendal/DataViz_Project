@@ -27,9 +27,9 @@ import "./FormGrid.css";
 //with a dark outline; one that doesn't shrinks to a small square in its
 //own result colour. Size is the one channel still free here - hue is the
 //result (and club identity elsewhere), violet is hover, the ink ring is
-//"the hovered match", the gameweek range is a dashed frame and selected
-//clubs are listed first in bold - so the filter neither recolours nor
-//fades anything and all states combine (Baldonado et al.'s Rule of Consistency, Lecture 4 p. 46). It
+//"the hovered match", and opacity means "outside the gameweek range / not
+//selected" - so the filter neither recolours nor fades anything and all
+//states combine (Baldonado et al.'s Rule of Consistency, Lecture 4 p. 46). It
 //highlights and dims rather than filters (Lecture 4 p. 47): failing
 //matches stay visible as context, the data of interest is shown in full
 //and the rest reduced (focus+context, Tominski & Schumann, Reading02
@@ -52,10 +52,10 @@ const PAD_TOP = 2;
 const GAP = 2;
 
 //Same state conventions as the waffle / position chart.
-//Outside the range nothing fades any more: the range is a dashed frame.
-const OUT_OF_RANGE_OPACITY = 1;
-//Selected clubs are listed first in bold; the others stay readable.
-const UNSELECTED_OPACITY = 1;
+//Games outside the gameweek range are greyed out (faded), not removed.
+const OUT_OF_RANGE_OPACITY = 0.2;
+//With a selection, the other clubs step back (but stay readable).
+const UNSELECTED_OPACITY = 0.35;
 const ECLIPSED_OPACITY = 0.4;
 
 const LETTER_MIN_WIDTH = 13;
@@ -297,9 +297,6 @@ export function FormGrid({
                 {benchedMatches && benchedMatches.size > 0 && (
                     <span><i className="form-grid__swatch form-grid__swatch--bench" />On the bench</span>
                 )}
-                {(rangeStart > MIN_GAMEWEEK || rangeEnd < MAX_GAMEWEEK) && (
-                    <span><i className="form-grid__swatch form-grid__swatch--range" />Gameweek range</span>
-                )}
                 {filterOn && (
                     <>
                         <span><i className="form-grid__swatch form-grid__swatch--D form-grid__swatch--outlined" />Passes the filter</span>
@@ -332,16 +329,7 @@ export function FormGrid({
 
                             return (
                                 <g key={club.teamCode} opacity={rowOpacity(club.teamCode)}>
-                                    {isHovered && (
-                                        <rect
-                                            className="form-grid__row-hover"
-                                            x={1}
-                                            y={y - 1}
-                                            width={layout.right + 1}
-                                            height={cellHeight + 2}
-                                            rx={3}
-                                        />
-                                    )}
+
 
                                     {/* Row label: click to select, same as the ladder */}
                                     <g
@@ -499,17 +487,7 @@ export function FormGrid({
                             );
                         })}
 
-                        {/* Gameweek range: dashed frame around its columns. */}
-                        {(rangeStart > MIN_GAMEWEEK || rangeEnd < MAX_GAMEWEEK) && (
-                            <rect
-                                className="form-grid__range-frame"
-                                x={xOf(rangeStart) - GAP / 2 - 1}
-                                y={PAD_TOP - 2}
-                                width={xOf(rangeEnd) - xOf(rangeStart) + cellWidth + GAP + 2}
-                                height={rows.length * rowHeight - GAP + 4}
-                                rx={3}
-                            />
-                        )}
+
 
                         {/* Linked match ring, drawn on top of every row
                             (outside the rows' own opacity) so both copies of
