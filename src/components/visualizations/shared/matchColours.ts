@@ -39,6 +39,12 @@ const PROTANOPIA = [
     [-0.003882, -0.048116, 1.051998],
 ];
 
+const TRITANOPIA = [
+    [1.255528, -0.076749, -0.178779],
+    [-0.078411, 0.930809, 0.147602],
+    [0.004733, 0.691367, 0.3039],
+];
+
 function simulate(rgb: Rgb, m: number[][]): Rgb {
     const l = rgb.map(toLinear);
     return m.map(r => toGamma(Math.min(1, Math.max(0, r[0] * l[0] + r[1] * l[1] + r[2] * l[2])))) as Rgb;
@@ -99,4 +105,22 @@ export function matchSideColours(
         FALLBACK;
 
     return { home: homeColour, away: awayColour };
+}
+
+//A club colour made safe for thin lines (e.g. the lineup star glyphs): the
+//colour itself when it keeps 3:1 contrast with the background in normal
+//vision and under simulated deuteranopia, protanopia and tritanopia (which
+//also covers greyscale, as contrast is luminance), otherwise the same hue
+//mixed towards black until it does. Areas keep the original club colour.
+export function lineColour(hex: string, background: string): string {
+    const bg = parse(background) ?? [1, 1, 1];
+    const worst = (c: Rgb) =>
+        Math.min(contrast(c, bg), ...[DEUTERANOPIA, PROTANOPIA, TRITANOPIA].map(m => contrast(simulate(c, m), simulate(bg, m))));
+    let rgb = parse(hex) ?? parse(FALLBACK)!;
+    //3.05: headroom for rounding to 8-bit hex.
+    for (let i = 0; i < 20 && worst(rgb) < 3.05; i++) {
+        rgb = rgb.map(c => c * 0.9) as Rgb;
+    }
+    const to = (c: number) => Math.round(c * 255).toString(16).padStart(2, "0");
+    return `#${rgb.map(to).join("")}`;
 }

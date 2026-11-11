@@ -1,7 +1,7 @@
 import * as d3 from "d3";
 import { HOVER_ACCENT } from "./shared/stateColours";
 import { dashFor, selectionOrder } from "./shared/selectionStyle";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { memo, useEffect, useMemo, useRef, useState } from "react";
 import type { LeagueTable, LeagueTableRow } from "../../types/LeagueTable";
 import type { TeamCode } from "../../types/Team";
 import "./PointsLadder.css";
@@ -112,7 +112,9 @@ const NEUTRAL_STROKE = "#999";
 //Horizontal layout, in px (the SVG is drawn at the panel's real pixel size,
 //so text stays a fixed readable size instead of scaling with the panel).
 const LOGO_X = 8;
-const LOGO_SIZE = 18;
+//One size for every competition logo, also for one-row zones (the panel's
+//minimum height in OverviewTab keeps the rows tall enough for it).
+const LOGO_SIZE = 20;
 const RANK_X = 46; //right edge of the rank number
 const NAME_X = 52;
 const POINTS_X = 106; //right edge of the points number
@@ -291,7 +293,7 @@ function gapToNextZone(focus: LadderRow, rows: LadderRow[]): string | null {
     return `${edge.points - focus.points} pts to ${target.label} (${edge.shortName}, ${ordinal(target.to)})`;
 }
 
-export function PointsLadder({
+function PointsLadderView({
     table,
     teamColours,
     selectedTeams,
@@ -533,7 +535,7 @@ export function PointsLadder({
                         {isSeason && ZONES.map(zone => {
                             const top = rankScale(zone.from) - rowHeight / 2 + 2;
                             const bottom = rankScale(zone.to) + rowHeight / 2 - 2;
-                            const logoSize = Math.min(LOGO_SIZE, bottom - top);
+                            const logoSize = LOGO_SIZE;
                             return (
                                 <g key={zone.key}>
                                     <rect x={0} y={top} width={4} height={bottom - top} rx={1} fill={zone.colour} />
@@ -742,3 +744,7 @@ export function PointsLadder({
         </section>
     );
 }
+
+//Memoised: the Overview re-renders on every match hover, which never
+//changes the ladder's props.
+export const PointsLadder = memo(PointsLadderView);

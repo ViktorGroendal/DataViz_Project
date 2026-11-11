@@ -1,5 +1,5 @@
 import * as d3 from "d3";
-import { useMemo, useState } from "react";
+import { memo, useEffect, useMemo, useRef, useState } from "react";
 import type { LeagueTable } from "../../types/LeagueTable";
 import type { Match, MatchSide } from "../../types/Match";
 import type { TeamCode } from "../../types/Team";
@@ -169,8 +169,6 @@ export function FormGrid({
     onToggleBench,
 }: Props) {
     const filterOn = filter?.active === true;
-    const passes = (matchIndex: number, teamCode: TeamCode) =>
-        !filterOn || filter?.passing.get(matchIndex)?.has(teamCode) === true;
     const [containerRef, { width, height }] = useElementSize<HTMLDivElement>();
     const [hoveredCell, setHoveredCell] = useState<{ teamCode: TeamCode; gameweek: number } | null>(null);
     const [pointer, setPointer] = useState<{ x: number; y: number } | null>(null);
@@ -234,15 +232,6 @@ export function FormGrid({
     const xOf = (gameweek: number) => layout.center(gameweek) - cellWidth / 2;
     const yOf = (index: number) => PAD_TOP + index * rowHeight;
 
-    function toggleTeam(teamCode: TeamCode) {
-        const next = new Set(selectedTeams);
-        if (next.has(teamCode)) {
-            next.delete(teamCode);
-        } else {
-            next.add(teamCode);
-        }
-        onSelectionChange(next);
-    }
 
     function rowOpacity(teamCode: TeamCode): number {
         //Both clubs of the hovered match stay at full strength, so the
@@ -259,12 +248,61 @@ export function FormGrid({
         return 1;
     }
 
-    //Double gameweek: the triangle under the pointer (the hovered match).
-    function clickTarget(entries: FormEntry[]): number | undefined {
-        return entries.length === 1
-            ? entries[0].match.index
-            : entries.find(entry => entry.match.index === hoveredMatch)?.match.index;
-    }
+
+    //Stable event handlers for the memoised rows: they read the latest
+    //props through a ref, so a new callback from the parent doesn't force
+    //every row to redraw.
+    const latest = useRef({ selectedTeams, onSelectionChange, onHoverTeam, onHoverMatch, onOpenMatch, onToggleBench, hoveredMatch });
+    useEffect(() => {
+        latest.current = { selectedTeams, onSelectionChange, onHoverTeam, onHoverMatch, onOpenMatch, onToggleBench, hoveredMatch };
+    });
+    const handlers = useMemo<RowHandlers>(() => {
+        //Double gameweek: the triangle under the pointer (the hovered match).
+        const target = (entries: FormEntry[]) =>
+            entries.length === 1 ? entries[0].match.index : entries.find(entry => entry.match.index === latest.current.hoveredMatch)?.match.index;
+        return {
+            labelClick: teamCode => {
+                const next = new Set(latest.current.selectedTeams);
+                if (next.has(teamCode)) {
+                    next.delete(teamCode);
+                } else {
+                    next.add(teamCode);
+                }
+                latest.current.onSelectionChange(next);
+            },
+            labelEnter: teamCode => {
+                latest.current.onHoverTeam(teamCode);
+                latest.current.onHoverMatch(null);
+            },
+            cellEnter: (teamCode, gameweek, entries, event) => {
+                setHoveredCell({ teamCode, gameweek });
+                setPointer({ x: event.clientX, y: event.clientY });
+                latest.current.onHoverTeam(teamCode);
+                //A double gameweek sets its match per triangle instead.
+                if (entries.length === 0) {
+                    latest.current.onHoverMatch(null);
+                } else if (entries.length === 1) {
+                    latest.current.onHoverMatch(entries[0].match.index);
+                }
+            },
+            cellMove: event => setPointer({ x: event.clientX, y: event.clientY }),
+            cellOpen: entries => {
+                const matchIndex = target(entries);
+                if (matchIndex !== undefined) {
+                    setHoveredCell(null);
+                    setPointer(null);
+                    latest.current.onOpenMatch(matchIndex);
+                }
+            },
+            cellBench: entries => {
+                const matchIndex = target(entries);
+                if (matchIndex !== undefined) {
+                    latest.current.onToggleBench?.(matchIndex);
+                }
+            },
+            triangleEnter: matchIndex => latest.current.onHoverMatch(matchIndex),
+        };
+    }, []);
 
     const tooltipEntries = hoveredCell
         ? form.get(hoveredCell.teamCode)?.get(hoveredCell.gameweek) ?? []
@@ -320,174 +358,33 @@ export function FormGrid({
                             />
                         )}
 
+                        {/* One memoised row per club: a hover only redraws the
+                            rows whose look actually changes (see FormRow). */}
                         {rows.map((club, index) => {
-                            const y = yOf(index);
                             const isSelected = selectedTeams.has(club.teamCode);
                             const isHovered = hoveredTeam === club.teamCode;
-                            const showLetters = showLettersAtThisSize && (isSelected || isHovered || filterOn);
-                            const byGameweek = form.get(club.teamCode);
-
                             return (
-                                <g key={club.teamCode} opacity={rowOpacity(club.teamCode)}>
-
-
-                                    {/* Row label: click to select, same as the ladder */}
-                                    <g
-                                        className="form-grid__label"
-                                        onClick={() => toggleTeam(club.teamCode)}
-                                        onMouseEnter={() => {
-                                            onHoverTeam(club.teamCode);
-                                            onHoverMatch(null);
-                                        }}
-                                    >
-                                        <rect x={0} y={y} width={LABEL_WIDTH - 4} height={cellHeight} fill="transparent" />
-                                        <text
-                                            className={`form-grid__code${isSelected || isHovered ? " form-grid__code--strong" : ""}`}
-                                            x={6}
-                                            y={y + cellHeight / 2}
-                                            dominantBaseline="central"
-                                        >
-                                            {club.shortName}
-                                        </text>
-                                    </g>
-
-                                    {d3.range(MIN_GAMEWEEK, MAX_GAMEWEEK + 1).map(gameweek => {
-                                        const x = xOf(gameweek);
-                                        const entries = byGameweek?.get(gameweek) ?? [];
-                                        const inRange = gameweek >= rangeStart && gameweek <= rangeEnd;
-
-                                        return (
-                                            <g
-                                                key={gameweek}
-                                                className="form-grid__cell"
-                                                opacity={inRange ? 1 : OUT_OF_RANGE_OPACITY}
-                                                onMouseEnter={event => {
-                                                    setHoveredCell({ teamCode: club.teamCode, gameweek });
-                                                    setPointer({ x: event.clientX, y: event.clientY });
-                                                    onHoverTeam(club.teamCode);
-                                                    //A double gameweek sets its match per
-                                                    //triangle (below) instead.
-                                                    if (entries.length === 0) {
-                                                        onHoverMatch(null);
-                                                    } else if (entries.length === 1) {
-                                                        onHoverMatch(entries[0].match.index);
-                                                    }
-                                                }}
-                                                onMouseMove={event => setPointer({ x: event.clientX, y: event.clientY })}
-                                                {...benchHandlers(
-                                                    () => {
-                                                        const target = clickTarget(entries);
-                                                        if (target !== undefined) {
-                                                            setHoveredCell(null);
-                                                            setPointer(null);
-                                                            onOpenMatch(target);
-                                                        }
-                                                    },
-                                                    () => {
-                                                        const target = clickTarget(entries);
-                                                        if (target !== undefined) {
-                                                            onToggleBench?.(target);
-                                                        }
-                                                    }
-                                                )}
-                                            >
-                                                {entries.length === 0 ? (
-                                                    <rect
-                                                        className="form-grid__blank"
-                                                        x={x + 0.5}
-                                                        y={y + 0.5}
-                                                        width={Math.max(0, cellWidth - 1)}
-                                                        height={Math.max(0, cellHeight - 1)}
-                                                        rx={2}
-                                                    />
-                                                ) : entries.length === 1 && !passes(entries[0].match.index, club.teamCode) ? (
-                                                    <>
-                                                        {/* Full-size hit area, small visible square */}
-                                                        <rect x={x} y={y} width={cellWidth} height={cellHeight} fill="transparent" />
-                                                        <rect
-                                                            className={`form-grid__result--${entries[0].result}`}
-                                                            x={x + (cellWidth - smallSide) / 2}
-                                                            y={y + (cellHeight - smallSide) / 2}
-                                                            width={smallSide}
-                                                            height={smallSide}
-                                                            rx={1}
-                                                        />
-                                                    </>
-                                                ) : entries.length === 1 ? (
-                                                    <>
-                                                        <rect
-                                                            className={`form-grid__result--${entries[0].result}`}
-                                                            x={filterOn ? x + cellWidth / 2 - fullWidth / 2 : x}
-                                                            y={y}
-                                                            width={filterOn ? fullWidth : cellWidth}
-                                                            height={cellHeight}
-                                                            rx={2}
-                                                        />
-                                                        {filterOn && (
-                                                            <rect
-                                                                className="form-grid__passes"
-                                                                x={x + cellWidth / 2 - fullWidth / 2 - 0.8}
-                                                                y={y - 0.8}
-                                                                width={fullWidth + 1.6}
-                                                                height={cellHeight + 1.6}
-                                                                rx={2.5}
-                                                            />
-                                                        )}
-                                                        {showLetters && (filterOn || cellWidth >= LETTER_MIN_WIDTH) && (
-                                                            <text
-                                                                className={`form-grid__letter form-grid__letter--${entries[0].result}`}
-                                                                x={x + cellWidth / 2}
-                                                                y={y + cellHeight / 2}
-                                                                textAnchor="middle"
-                                                                dominantBaseline="central"
-                                                            >
-                                                                {entries[0].result}
-                                                            </text>
-                                                        )}
-                                                    </>
-                                                ) : (
-                                                    <>
-                                                        {entries.slice(0, 2).map((entry, position) => {
-                                                            const shrink = !passes(entry.match.index, club.teamCode);
-                                                            const cx = x + cellWidth / 2;
-                                                            const cy = y + cellHeight / 2;
-                                                            return (
-                                                                <g key={entry.match.index} onMouseEnter={() => onHoverMatch(entry.match.index)}>
-                                                                    {shrink && (
-                                                                        <polygon
-                                                                            points={trianglePoints(position, x, y, cellWidth, cellHeight)}
-                                                                            fill="transparent"
-                                                                        />
-                                                                    )}
-                                                                    <polygon
-                                                                        className={`form-grid__result--${entry.result}`}
-                                                                        points={trianglePoints(position, x, y, cellWidth, cellHeight)}
-                                                                        transform={
-                                                                            shrink
-                                                                                ? `translate(${cx} ${cy}) scale(${FILTERED_OUT_SCALE}) translate(${-cx} ${-cy})`
-                                                                                : undefined
-                                                                        }
-                                                                    />
-                                                                </g>
-                                                            );
-                                                        })}
-                                                        <line
-                                                            className="form-grid__split"
-                                                            x1={x + cellWidth}
-                                                            y1={y}
-                                                            x2={x}
-                                                            y2={y + cellHeight}
-                                                        />
-                                                    </>
-                                                )}
-                                            </g>
-                                        );
-                                    })}
-                                </g>
+                                <FormRow
+                                    key={club.teamCode}
+                                    club={club}
+                                    y={yOf(index)}
+                                    byGameweek={form.get(club.teamCode)}
+                                    width={width}
+                                    cellWidth={cellWidth}
+                                    cellHeight={cellHeight}
+                                    fullWidth={fullWidth}
+                                    smallSide={smallSide}
+                                    rangeStart={rangeStart}
+                                    rangeEnd={rangeEnd}
+                                    opacity={rowOpacity(club.teamCode)}
+                                    isSelected={isSelected}
+                                    isHovered={isHovered}
+                                    showLetters={showLettersAtThisSize && (isSelected || isHovered || filterOn)}
+                                    filter={filterOn ? filter : null}
+                                    handlers={handlers}
+                                />
                             );
                         })}
-
-
 
                         {/* Linked match ring, drawn on top of every row
                             (outside the rows' own opacity) so both copies of
@@ -595,6 +492,203 @@ export function FormGrid({
         </section>
     );
 }
+
+interface RowHandlers {
+    labelClick: (teamCode: TeamCode) => void;
+    labelEnter: (teamCode: TeamCode) => void;
+    cellEnter: (teamCode: TeamCode, gameweek: number, entries: FormEntry[], event: React.MouseEvent) => void;
+    cellMove: (event: React.MouseEvent) => void;
+    cellOpen: (entries: FormEntry[]) => void;
+    cellBench: (entries: FormEntry[]) => void;
+    triangleEnter: (matchIndex: number) => void;
+}
+
+const NO_ENTRIES: FormEntry[] = [];
+
+interface RowProps {
+    club: Club;
+    y: number;
+    byGameweek: Map<number, FormEntry[]> | undefined;
+    width: number;
+    cellWidth: number;
+    cellHeight: number;
+    fullWidth: number;
+    smallSide: number;
+    rangeStart: number;
+    rangeEnd: number;
+    opacity: number;
+    isSelected: boolean;
+    isHovered: boolean;
+    showLetters: boolean;
+    //Filter result while a filter is on, else null.
+    filter: FilterResult | null;
+    handlers: RowHandlers;
+}
+
+//One club's row: its label and 38 gameweek cells. Memoised: all its props
+//are primitives or stable objects, so hovering a cell redraws only the rows
+//whose highlight or letters change - not all 20 rows x 38 cells. The row's
+//opacity (which every hover changes for every row) is applied by a thin
+//wrapper, so fading a row never rebuilds its cells.
+const FormRow = memo(function FormRow({ opacity, ...body }: RowProps) {
+    return (
+        <g opacity={opacity}>
+            <RowBody {...body} />
+        </g>
+    );
+});
+
+const RowBody = memo(function RowBody({
+    club,
+    y,
+    byGameweek,
+    width,
+    cellWidth,
+    cellHeight,
+    fullWidth,
+    smallSide,
+    rangeStart,
+    rangeEnd,
+    isSelected,
+    isHovered,
+    showLetters,
+    filter,
+    handlers,
+}: Omit<RowProps, "opacity">) {
+    const layout = gameweekLayout(width);
+    const filterOn = filter !== null;
+    const passes = (matchIndex: number) => !filterOn || filter.passing.get(matchIndex)?.has(club.teamCode) === true;
+    return (
+        <g>
+            {/* Row label: click to select, same as the ladder */}
+            <g
+                className="form-grid__label"
+                onClick={() => handlers.labelClick(club.teamCode)}
+                onMouseEnter={() => handlers.labelEnter(club.teamCode)}
+            >
+                <rect x={0} y={y} width={LABEL_WIDTH - 4} height={cellHeight} fill="transparent" />
+                <text
+                    className={`form-grid__code${isSelected || isHovered ? " form-grid__code--strong" : ""}`}
+                    x={6}
+                    y={y + cellHeight / 2}
+                    dominantBaseline="central"
+                >
+                    {club.shortName}
+                </text>
+            </g>
+
+            {d3.range(MIN_GAMEWEEK, MAX_GAMEWEEK + 1).map(gameweek => {
+                const x = layout.center(gameweek) - cellWidth / 2;
+                const entries = byGameweek?.get(gameweek) ?? NO_ENTRIES;
+                const inRange = gameweek >= rangeStart && gameweek <= rangeEnd;
+
+                return (
+                    <g
+                        key={gameweek}
+                        className="form-grid__cell"
+                        opacity={inRange ? 1 : OUT_OF_RANGE_OPACITY}
+                        onMouseEnter={event => handlers.cellEnter(club.teamCode, gameweek, entries, event)}
+                        onMouseMove={handlers.cellMove}
+                        {...benchHandlers(
+                            () => handlers.cellOpen(entries),
+                            () => handlers.cellBench(entries)
+                        )}
+                    >
+                        {entries.length === 0 ? (
+                            <rect
+                                className="form-grid__blank"
+                                x={x + 0.5}
+                                y={y + 0.5}
+                                width={Math.max(0, cellWidth - 1)}
+                                height={Math.max(0, cellHeight - 1)}
+                                rx={2}
+                            />
+                        ) : entries.length === 1 && !passes(entries[0].match.index) ? (
+                            <>
+                                {/* Full-size hit area, small visible square */}
+                                <rect x={x} y={y} width={cellWidth} height={cellHeight} fill="transparent" />
+                                <rect
+                                    className={`form-grid__result--${entries[0].result}`}
+                                    x={x + (cellWidth - smallSide) / 2}
+                                    y={y + (cellHeight - smallSide) / 2}
+                                    width={smallSide}
+                                    height={smallSide}
+                                    rx={1}
+                                />
+                            </>
+                        ) : entries.length === 1 ? (
+                            <>
+                                <rect
+                                    className={`form-grid__result--${entries[0].result}`}
+                                    x={filterOn ? x + cellWidth / 2 - fullWidth / 2 : x}
+                                    y={y}
+                                    width={filterOn ? fullWidth : cellWidth}
+                                    height={cellHeight}
+                                    rx={2}
+                                />
+                                {filterOn && (
+                                    <rect
+                                        className="form-grid__passes"
+                                        x={x + cellWidth / 2 - fullWidth / 2 - 0.8}
+                                        y={y - 0.8}
+                                        width={fullWidth + 1.6}
+                                        height={cellHeight + 1.6}
+                                        rx={2.5}
+                                    />
+                                )}
+                                {showLetters && (filterOn || cellWidth >= LETTER_MIN_WIDTH) && (
+                                    <text
+                                        className={`form-grid__letter form-grid__letter--${entries[0].result}`}
+                                        x={x + cellWidth / 2}
+                                        y={y + cellHeight / 2}
+                                        textAnchor="middle"
+                                        dominantBaseline="central"
+                                    >
+                                        {entries[0].result}
+                                    </text>
+                                )}
+                            </>
+                        ) : (
+                            <>
+                                {entries.slice(0, 2).map((entry, position) => {
+                                    const shrink = !passes(entry.match.index);
+                                    const cx = x + cellWidth / 2;
+                                    const cy = y + cellHeight / 2;
+                                    return (
+                                        <g key={entry.match.index} onMouseEnter={() => handlers.triangleEnter(entry.match.index)}>
+                                            {shrink && (
+                                                <polygon
+                                                    points={trianglePoints(position, x, y, cellWidth, cellHeight)}
+                                                    fill="transparent"
+                                                />
+                                            )}
+                                            <polygon
+                                                className={`form-grid__result--${entry.result}`}
+                                                points={trianglePoints(position, x, y, cellWidth, cellHeight)}
+                                                transform={
+                                                    shrink
+                                                        ? `translate(${cx} ${cy}) scale(${FILTERED_OUT_SCALE}) translate(${-cx} ${-cy})`
+                                                        : undefined
+                                                }
+                                            />
+                                        </g>
+                                    );
+                                })}
+                                <line
+                                    className="form-grid__split"
+                                    x1={x + cellWidth}
+                                    y1={y}
+                                    x2={x}
+                                    y2={y + cellHeight}
+                                />
+                            </>
+                        )}
+                    </g>
+                );
+            })}
+        </g>
+    );
+});
 
 //Double-gameweek cell halves: 0 = first match (top-left), 1 = second
 //(bottom-right), split along the anti-diagonal.

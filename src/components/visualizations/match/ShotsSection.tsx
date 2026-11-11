@@ -5,7 +5,8 @@ import { summariseShots } from "./matchVisuals";
 import { ShotMap } from "./ShotMap";
 import { ShotPitch } from "./ShotPitch";
 import { pitchScale } from "./pitchScale";
-import { SHOT_LEGEND, SHOT_TYPES, rectOf, xgRadius, type Region } from "./shotEncoding";
+import { SHOT_LEGEND, SHOT_TYPES, rectOf, type Region } from "./shotEncoding";
+import { XgSizeKey } from "../shared/XgSizeKey";
 import { ShotLegendGlyph } from "./shotMarks";
 
 //Both teams' shots side by side (same views, same scales - juxtaposed for
@@ -63,15 +64,7 @@ export function ShotsSection({ shots, home, away, highlightedPlayerId, onHoverPl
                             {label}
                         </span>
                     ))}
-                    <span className="shots__sizes">
-                        xG
-                        {[0.05, 0.2, 0.5].map(xg => (
-                            <svg key={xg} width={xgRadius(xg) * 2 + 2} height={28} aria-hidden="true">
-                                <circle cx={xgRadius(xg) + 1} cy={14} r={xgRadius(xg)} fill="none" stroke="#52514e" />
-                            </svg>
-                        ))}
-                        <span className="shots__muted">0.05 · 0.2 · 0.5</span>
-                    </span>
+                    <XgSizeKey />
                 </div>
                 <div className="shots__types" role="group" aria-label="Shot type">
                     {SHOT_TYPES.map(t => (

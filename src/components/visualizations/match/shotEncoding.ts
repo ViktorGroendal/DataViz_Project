@@ -3,12 +3,7 @@ import { TOL_HIGH_CONTRAST } from "../shared/categoricalPalette";
 
 //Encoding of one shot (see shotMarks.tsx for the reasoning).
 
-export const XG_RADIUS_MAX = 13; //radius at xG 1
-export const MIN_RADIUS = 2.5;
-
-export function xgRadius(xg: number): number {
-    return Math.max(MIN_RADIUS, Math.sqrt(Math.max(0, xg)) * XG_RADIUS_MAX);
-}
+export { XG_RADIUS_MAX, MIN_RADIUS, xgRadius, ringRadius } from "../shared/xgArea";
 
 interface Style {
     fill: string;

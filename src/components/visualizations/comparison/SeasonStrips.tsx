@@ -1,20 +1,21 @@
 import * as d3 from "d3";
+import { memo } from "react";
 import { useElementSize } from "../shared/useElementSize";
-import { CONTEXT_GREY, dimClass, type CompareItem } from "./compareItems";
+import { CONTEXT_GREY, dimClass, type CompareItem, formatCount } from "./compareItems";
 import { ItemMark } from "./ItemMark";
-import { percentile, type Distribution } from "./seasonContext";
+import type { Distribution } from "./seasonContext";
 
 //Season strips: one row per stat. The whole season (the right peer group)
-//is a grey histogram - context, de-emphasised (Lecture04 s47) - and every
+//is a grey histogram - context, de-emphasised (Lecture04 s47). Histogram
+//rules (Reading03 p.10; Lecture03 s68-70): equal-width bins in ascending
+//order, bars touching (no gap, so the shape of the distribution reads as
+//one), height from a zero baseline and proportional to the count; whole-
+//number stats get one bin per value, centred on it, with the axis ticks
+//under the bin centres. Every
 //compared item sits at its own value in its own lane under the SAME axis,
 //so items are compared by position on a common scale (Reading02 p.8-9;
-//superposition on shared axes, Lecture05 s30). The value is always printed.
-//
-//Two views of the same rows:
-//- raw (default): the stat's own units, no per-90 scaling;
-//- percentile: mid-rank percentile within the peer group (0-100, quartile
-//  lines). With exactly two items a third column encodes the difference
-//  B − A directly (explicit encoding, Reading11 p.9-12).
+//superposition on shared axes, Lecture05 s30), in the stat's own units (no
+//per-90 scaling). The value is always printed.
 //A missing value is written "not recorded" and gets no mark (Lecture06 s20).
 
 export interface StripRow {
@@ -33,7 +34,6 @@ export interface StripGroup {
 interface Props {
     groups: StripGroup[];
     items: CompareItem[];
-    mode: "raw" | "percentile";
     //"outfield performances", "keeper performances", "matches"
     peerNoun: string;
     hovered: string | null;
@@ -42,8 +42,8 @@ interface Props {
 
 const LABEL_W = 196;
 const VALUE_W = 62;
-const DIFF_W = 200;
-const HIST_H = 18;
+const HIST_H = 26;
+const AXIS_H = 12;
 const LANE = 10;
 const GROUP_H = 28;
 
@@ -57,24 +57,97 @@ function rawDomain(row: StripRow): [number, number] {
     } else {
         domain = [Math.min(0, season.min), season.max];
     }
-    return season.discrete ? [domain[0] - 0.5, domain[1] + 0.5] : domain;
+    //Whole-number data: the axis runs from bin edge to bin edge, so every bin
+    //is drawn at its full (equal) width.
+    return season.discrete ? [domain[0] - 0.5, Math.max(domain[1] + 0.5, season.bins[season.bins.length - 1].x1)] : domain;
+}
+
+//Axis ticks: whole numbers at bin centres for one-bin-per-value stats,
+//round values otherwise; always inside the drawn range.
+function axisTicks(season: Distribution, lo: number, hi: number): number[] {
+    const scale = d3.scaleLinear().domain([lo, hi]);
+    const ticks = scale.ticks(season.discrete ? Math.min(10, Math.round(hi - lo)) : 6);
+    return (season.discrete ? ticks.filter(Number.isInteger) : ticks).filter(v => v >= lo && v <= hi);
 }
 
 //Typographic minus for negative values (e.g. goals prevented).
 const fmt = (value: number, decimals: number) => value.toFixed(decimals).replace(/^-/, "−");
-//Percentiles are printed with one decimal (a mid-rank percentile is never
-//exactly 0 or 100, so rounding to whole numbers would print "100th").
-const pctText = (p: number) => p.toFixed(1);
 
-export function SeasonStrips({ groups, items, mode, peerNoun, hovered, onHover }: Props) {
+//The season histogram of one row. Memoised: hovering an item only changes
+//the marks, so the 40 bins (and their tooltips) aren't rebuilt each time.
+const Histogram = memo(function Histogram({
+    season,
+    lo,
+    hi,
+    plotLeft,
+    plotRight,
+    top,
+    decimals,
+    peerNoun,
+}: {
+    season: Distribution;
+    lo: number;
+    hi: number;
+    plotLeft: number;
+    plotRight: number;
+    top: number;
+    decimals: number;
+    peerNoun: string;
+}) {
+    const x = d3.scaleLinear().domain([lo, hi]).range([plotLeft, plotRight]);
+    const hy = d3.scaleLinear().domain([0, d3.max(season.bins, b => b.count) ?? 1]).range([0, HIST_H]);
+    return (
+        <g>
+            {/* The bars as one outline: touching, never a hairline gap between them. */}
+            <path
+                d={
+                    season.bins
+                        .map(bin => {
+                            const x0 = x(Math.max(lo, bin.x0));
+                            const x1 = x(Math.min(hi, bin.x1));
+                            const y0 = top + HIST_H - hy(bin.count);
+                            return `M${x0},${top + HIST_H}V${y0}H${x1}V${top + HIST_H}Z`;
+                        })
+                        .join("")
+                }
+                fill={CONTEXT_GREY}
+                shapeRendering="crispEdges"
+            />
+            {season.bins.map((bin, i) => (
+                <rect
+                    key={i}
+                    x={x(Math.max(lo, bin.x0))}
+                    width={x(Math.min(hi, bin.x1)) - x(Math.max(lo, bin.x0))}
+                    y={top}
+                    height={HIST_H}
+                    fill="transparent"
+                >
+                    <title>
+                        {season.discrete
+                            ? `${season.binWidth === 1 ? fmt(bin.x0 + 0.5, 0) : `${fmt(bin.x0 + 0.5, 0)}–${fmt(bin.x1 - 0.5, 0)}`}: ${formatCount(bin.count)} ${peerNoun}`
+                            : `${fmt(bin.x0, decimals)}–${fmt(bin.x1, decimals)}: ${formatCount(bin.count)} ${peerNoun}`}
+                    </title>
+                </rect>
+            ))}
+            <line className="cmp-zero" x1={plotLeft} x2={plotRight} y1={top + HIST_H + 0.5} y2={top + HIST_H + 0.5} />
+            {axisTicks(season, lo, hi).map(v => (
+                <g key={v}>
+                    <line className="cmp-zero" x1={x(v)} x2={x(v)} y1={top + HIST_H} y2={top + HIST_H + 3} />
+                    <text className="cmp-tick" x={x(v)} y={top + HIST_H + AXIS_H} textAnchor="middle">
+                        {fmt(v, season.discrete ? 0 : decimals)}
+                    </text>
+                </g>
+            ))}
+        </g>
+    );
+});
+
+export function SeasonStrips({ groups, items, peerNoun, hovered, onHover }: Props) {
     const [ref, { width }] = useElementSize<HTMLDivElement>();
-    const showDiff = mode === "percentile" && items.length === 2;
-    const valuesLeft = Math.max(LABEL_W + 160, width - items.length * VALUE_W - (showDiff ? DIFF_W : 0) - 8);
+    const valuesLeft = Math.max(LABEL_W + 160, width - items.length * VALUE_W - 8);
     const plotLeft = LABEL_W + 26;
     const plotRight = valuesLeft - 34;
-    const diffLeft = valuesLeft + items.length * VALUE_W + 12;
-    const diffX = d3.scaleLinear().domain([-100, 100]).range([diffLeft, diffLeft + DIFF_W - 24]);
-    const rowH = (mode === "raw" ? HIST_H + 6 : 8) + LANE * items.length + 16;
+    const rowH = HIST_H + AXIS_H + 4 + LANE * items.length + 16;
     const headH = 46;
     const height = headH + groups.reduce((sum, group) => sum + GROUP_H + group.rows.length * rowH, 0) + 26;
 
@@ -91,44 +164,14 @@ export function SeasonStrips({ groups, items, mode, peerNoun, hovered, onHover }
         <div ref={ref} className="cmp-chart">
             {width > 0 && (
                 <svg width={width} height={height} role="img" aria-label={`Compared items against all ${peerNoun} of the season`}>
-                    {mode === "percentile" && (
-                        <g className="cmp-axis">
-                            <text className="cmp-caption" x={plotLeft} y={12}>
-                                Percentile among the season’s {peerNoun} with the stat recorded
-                            </text>
-                            {[0, 25, 50, 75, 100].map(v => (
-                                <text key={v} x={plotLeft + ((plotRight - plotLeft) * v) / 100} y={30} textAnchor="middle">
-                                    {v}
-                                </text>
-                            ))}
-                        </g>
-                    )}
                     {items.map((item, k) => (
                         <g key={item.letter} className={dimClass(hovered, item.letter)}>
                             <ItemMark item={item} x={valuesLeft + k * VALUE_W + 5} y={26} size={46} />
                             <text className="cmp-fact" x={valuesLeft + k * VALUE_W + 14} y={30}>
                                 {item.letter}
                             </text>
-                            {mode === "percentile" && (
-                                <text className="cmp-tick" x={valuesLeft + k * VALUE_W} y={42}>
-                                    value / pct
-                                </text>
-                            )}
                         </g>
                     ))}
-                    {showDiff && (
-                        <g>
-                            <text className="cmp-caption" x={diffX(0)} y={12} textAnchor="middle">
-                                Difference in percentile points
-                            </text>
-                            <text className="cmp-tick" x={diffX(-4)} y={30} textAnchor="end">
-                                ◀ {items[0].letter} higher
-                            </text>
-                            <text className="cmp-tick" x={diffX(4)} y={30}>
-                                {items[1].letter} higher ▶
-                            </text>
-                        </g>
-                    )}
                     {groups.map((group, g) => {
                         const groupTop = layout.groups[g].top;
                         const rendered = group.rows.map((row, i) => renderRow(row, layout.groups[g].rowTops[i]));
@@ -141,71 +184,35 @@ export function SeasonStrips({ groups, items, mode, peerNoun, hovered, onHover }
                                         </text>
                                     );
                                 }
-                                const x =
-                                    mode === "raw"
-                                        ? d3.scaleLinear().domain(rawDomain(row)).range([plotLeft, plotRight])
-                                        : d3.scaleLinear().domain([0, 100]).range([plotLeft, plotRight]);
-                                const laneTop = top + (mode === "raw" ? HIST_H + 6 : 8);
-                                const hy = d3.scaleLinear().domain([0, d3.max(season.bins, b => b.count) ?? 1]).range([0, HIST_H]);
-                                const pct = row.values.map(v => (v === null ? null : percentile(season, v)));
-                                const [lo, hi] = mode === "raw" ? rawDomain(row) : [0, 100];
+                                const x = d3.scaleLinear().domain(rawDomain(row)).range([plotLeft, plotRight]);
+                                const laneTop = top + HIST_H + AXIS_H + 4;
+                                const [lo, hi] = rawDomain(row);
                                 return (
                                     <g key={row.key}>
                                         <text className="cmp-stat" x={0} y={top + 13}>
                                             {row.label}
                                         </text>
                                         <text className="cmp-stat-sub" x={0} y={top + 27}>
-                                            median {fmt(season.median, row.decimals)} · n {season.n.toLocaleString("en-GB")}
+                                            median {fmt(season.median, row.decimals)} · n {formatCount(season.n)}
                                         </text>
-                                        {mode === "raw" ? (
-                                            <g>
-                                                {season.bins.map((bin, i) =>
-                                                    bin.count === 0 ? null : (
-                                                        <rect
-                                                            key={i}
-                                                            x={x(Math.max(lo, bin.x0)) + 0.3}
-                                                            width={Math.max(0.8, x(Math.min(hi, bin.x1)) - x(Math.max(lo, bin.x0)) - 0.6)}
-                                                            y={top + HIST_H - Math.max(1, hy(bin.count))}
-                                                            height={Math.max(1, hy(bin.count))}
-                                                            fill={CONTEXT_GREY}
-                                                        >
-                                                            <title>
-                                                                {season.discrete
-                                                                    ? `${fmt(bin.x0 + 0.5, row.decimals)}: ${bin.count.toLocaleString("en-GB")} ${peerNoun}`
-                                                                    : `${fmt(bin.x0, row.decimals)}–${fmt(bin.x1, row.decimals)}: ${bin.count.toLocaleString("en-GB")} ${peerNoun}`}
-                                                            </title>
-                                                        </rect>
-                                                    )
-                                                )}
-                                                <line className="cmp-zero" x1={plotLeft} x2={plotRight} y1={top + HIST_H + 0.5} y2={top + HIST_H + 0.5} />
-                                                <text className="cmp-tick" x={plotLeft - 6} y={top + HIST_H} textAnchor="end">
-                                                    {fmt(season.discrete ? lo + 0.5 : lo, row.decimals)}
-                                                </text>
-                                                <text className="cmp-tick" x={plotRight + 6} y={top + HIST_H}>
-                                                    {fmt(season.discrete ? hi - 0.5 : hi, row.decimals)}
-                                                </text>
-                                            </g>
-                                        ) : (
-                                            [25, 50, 75].map(v => (
-                                                <line
-                                                    key={v}
-                                                    className={v === 50 ? "cmp-zero" : "cmp-grid"}
-                                                    x1={x(v)}
-                                                    x2={x(v)}
-                                                    y1={laneTop - 4}
-                                                    y2={laneTop + LANE * items.length}
-                                                />
-                                            ))
-                                        )}
+                                        <Histogram
+                                            season={season}
+                                            lo={lo}
+                                            hi={hi}
+                                            plotLeft={plotLeft}
+                                            plotRight={plotRight}
+                                            top={top}
+                                            decimals={row.decimals}
+                                            peerNoun={peerNoun}
+                                        />
                                         {items.map((item, k) => {
                                             const value = row.values[k];
-                                            const p = pct[k];
                                             const ly = laneTop + k * LANE + LANE / 2;
-                                            const at = value === null ? null : mode === "raw" ? x(value) : x(p!);
+                                            const at = value === null ? null : x(value);
                                             const title =
                                                 value === null
                                                     ? `${item.letter}: ${row.label} not recorded`
-                                                    : `${item.letter}: ${row.label} ${fmt(value, row.decimals)} · percentile ${pctText(p!)} among ${peerNoun}`;
+                                                    : `${item.letter}: ${row.label} ${fmt(value, row.decimals)}`;
                                             return (
                                                 <g
                                                     key={item.letter}
@@ -214,12 +221,10 @@ export function SeasonStrips({ groups, items, mode, peerNoun, hovered, onHover }
                                                     onMouseLeave={() => onHover(null)}
                                                 >
                                                     <line className="cmp-lane" x1={plotLeft} x2={plotRight} y1={ly} y2={ly} />
-                                                    {at !== null && mode === "raw" && (
-                                                        <line
-                                                            x1={at}
-                                                            x2={at}
-                                                            y1={top + 1}
-                                                            y2={ly}
+                                                    {at !== null && (
+                                                        //Connector to the histogram, broken around the axis labels.
+                                                        <path
+                                                            d={`M${at},${top + 1}V${top + HIST_H}M${at},${laneTop - 2}V${ly}`}
                                                             stroke={item.colour}
                                                             strokeWidth={0.9}
                                                             strokeDasharray="1.5 1.5"
@@ -236,15 +241,9 @@ export function SeasonStrips({ groups, items, mode, peerNoun, hovered, onHover }
                                                         <title>{title}</title>
                                                         {value === null ? "–" : fmt(value, row.decimals)}
                                                     </text>
-                                                    {mode === "percentile" && p !== null && (
-                                                        <text className="cmp-tick" x={valuesLeft + k * VALUE_W} y={laneTop + 22}>
-                                                            {pctText(p)}
-                                                        </text>
-                                                    )}
                                                 </g>
                                             );
                                         })}
-                                        {showDiff && renderDiff(pct[0], pct[1], laneTop)}
                                     </g>
                                 );
                         }
@@ -259,54 +258,10 @@ export function SeasonStrips({ groups, items, mode, peerNoun, hovered, onHover }
                         );
                     })}
                     <text className="cmp-caption" x={0} y={height - 8}>
-                        {mode === "raw"
-                            ? `Grey columns: how many of the season’s ${peerNoun} had each value. Each mark sits at the item’s own value.`
-                            : "Mid-rank percentile: share of the peer group below the value plus half the share equal to it. On counts, a single goal or assist moves an item by many points."}
+                        {`Grey histograms: how many of the season’s ${peerNoun} fell in each bin (hover a bin for the count). Each mark sits at the item’s own value.`}
                     </text>
                 </svg>
             )}
         </div>
     );
-
-    function renderDiff(a: number | null, b: number | null, top: number) {
-        const pair = items;
-        const cy = top + LANE;
-        if (a === null || b === null) {
-            return (
-                <text className="cmp-missing" x={diffX(0) + 6} y={cy + 4}>
-                    not recorded
-                </text>
-            );
-        }
-        //From the printed values, so the difference adds up to what is shown.
-        const d = Math.round(b * 10) / 10 - Math.round(a * 10) / 10;
-        const zero = <line className="cmp-zero" x1={diffX(0)} x2={diffX(0)} y1={cy - 10} y2={cy + 10} />;
-        if (Math.abs(d) < 0.05) {
-            return (
-                <g>
-                    {zero}
-                    <text className="cmp-tick" x={diffX(0) + 6} y={cy + 4}>
-                        equal
-                    </text>
-                </g>
-            );
-        }
-        const winner = d > 0 ? pair[1] : pair[0];
-        return (
-            <g className={dimClass(hovered, winner.letter)}>
-                {zero}
-                <rect
-                    x={Math.min(diffX(0), diffX(d))}
-                    width={Math.max(1.5, Math.abs(diffX(d) - diffX(0)))}
-                    y={cy - 6}
-                    height={12}
-                    fill={winner.colour}
-                />
-                <text className="cmp-value" x={d > 0 ? diffX(d) + 5 : diffX(d) - 5} y={cy + 4} textAnchor={d > 0 ? "start" : "end"}>
-                    {d > 0 ? "+" : "−"}
-                    {Math.abs(d).toFixed(1)} {winner.letter}
-                </text>
-            </g>
-        );
-    }
 }

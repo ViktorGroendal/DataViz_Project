@@ -593,11 +593,6 @@
 }
 
 .shots__legend > span,
-.shots__sizes {
-    display: inline-flex;
-    align-items: center;
-    gap: 3px;
-}
 
 .shots__muted {
     color: var(--color-text-secondary);
@@ -655,6 +650,15 @@
 }
 
 /* ---------- momentum events (lollipops) ---------- */
+.momentum-chart__count {
+    font-size: 10px;
+    font-weight: 700;
+    fill: #0b0b0b;
+    paint-order: stroke;
+    stroke: #fcfcfb;
+    stroke-width: 3px;
+}
+
 .momentum-chart__stem {
     stroke: #8a8984;
     stroke-width: 1;
@@ -711,6 +715,8 @@
     display: flex;
     gap: 12px;
     align-items: flex-start;
+    /* room for the goalkeeper's label under the goal line */
+    padding-bottom: 20px;
 }
 
 .lineups__off {
@@ -728,6 +734,65 @@
 .lineups__bench-item svg {
     flex: none;
     overflow: visible;
+}
+
+.lineups__bench-open {
+    font: inherit;
+    color: inherit;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    flex: 1;
+    min-width: 0;
+    padding: 0;
+    border: none;
+    background: none;
+    text-align: left;
+    cursor: pointer;
+}
+
+.lineups__swap,
+.lineups__bench-all button {
+    font: inherit;
+    font-size: 0.6875rem;
+    flex: none;
+    padding: 1px 7px;
+    border: 1px solid #8a8984;
+    border-radius: 999px;
+    background: #fcfcfb;
+    color: #0b0b0b;
+    cursor: pointer;
+}
+
+.lineups__swap[aria-pressed="true"] {
+    border-style: dashed;
+}
+
+.lineups__swap:hover,
+.lineups__bench-all button:hover:not(:disabled) {
+    border-color: var(--color-brush-hover, #8a21fc);
+}
+
+.lineups__bench-all button:disabled {
+    color: #8a8984;
+    cursor: default;
+}
+
+.lineups__change {
+    font-weight: 600;
+    color: var(--color-text-primary, #0b0b0b);
+}
+
+.lineups__bench-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+}
+
+.lineups__bench-all {
+    display: inline-flex;
+    gap: 4px;
 }
 
 .lineups__bench-text {

@@ -3,8 +3,8 @@ import type { MatchDetail } from "../../../types/MatchDetail";
 import { GOAL_WIDTH_M, goalYToMetres, goalZToMetres } from "../shared/goalDimensions";
 
 //The season as context for the compared items: per-stat distributions
-//(histogram + quartiles), mid-rank percentiles, the per-minute momentum
-//band and where on-target shots went. Everything is computed from the
+//(histogram + quartiles), the per-minute season momentum and where
+//on-target shots went. Everything is computed from the
 //project data at run time; missing values are left out (never counted as 0).
 
 export interface Distribution {
@@ -14,11 +14,14 @@ export interface Distribution {
     q1: number;
     median: number;
     q3: number;
-    //Sorted values, for percentiles.
+    //Sorted values.
     sorted: number[];
     bins: { x0: number; x1: number; count: number }[];
-    //True when the values are whole numbers over a short range: one bin per value.
+    //True when every value is a whole number: the bins are then whole-number
+    //wide and centred on whole numbers (one bin per value when the range is
+    //short), so no bin holds more possible values than its neighbour.
     discrete: boolean;
+    binWidth: number;
 }
 
 const MAX_DISCRETE_RANGE = 40;
@@ -31,15 +34,19 @@ export function distribution(values: (number | null | undefined)[]): Distributio
     }
     const min = sorted[0];
     const max = sorted[sorted.length - 1];
-    const discrete = sorted.every(Number.isInteger) && max - min <= MAX_DISCRETE_RANGE;
+    const discrete = sorted.every(Number.isInteger);
     let bins: Distribution["bins"];
+    let binWidth: number;
     if (discrete) {
-        bins = d3.range(min, max + 1).map(v => ({ x0: v - 0.5, x1: v + 0.5, count: 0 }));
+        const width = max - min <= MAX_DISCRETE_RANGE ? 1 : Math.ceil((max - min + 1) / CONTINUOUS_BINS);
+        binWidth = width;
+        bins = d3.range(Math.ceil((max - min + 1) / width)).map(i => ({ x0: min - 0.5 + i * width, x1: min - 0.5 + (i + 1) * width, count: 0 }));
         for (const v of sorted) {
-            bins[v - min].count++;
+            bins[Math.floor((v - min) / width)].count++;
         }
     } else {
         const width = (max - min) / CONTINUOUS_BINS || 1;
+        binWidth = width;
         bins = d3.range(CONTINUOUS_BINS).map(i => ({ x0: min + i * width, x1: min + (i + 1) * width, count: 0 }));
         for (const v of sorted) {
             bins[Math.min(CONTINUOUS_BINS - 1, Math.floor((v - min) / width))].count++;
@@ -55,27 +62,24 @@ export function distribution(values: (number | null | undefined)[]): Distributio
         sorted,
         bins,
         discrete,
+        binWidth,
     };
-}
-
-//Mid-rank percentile: share of the peer group below the value plus half the
-//share equal to it (so a tie with half the season sits at 50, not 0 or 100).
-export function percentile(dist: Distribution, value: number): number {
-    const below = d3.bisectLeft(dist.sorted, value);
-    const notAbove = d3.bisectRight(dist.sorted, value);
-    return ((below + (notAbove - below) / 2) / dist.n) * 100;
 }
 
 //---------------------------------------------------------------- momentum
 
-export interface MomentumBand {
+export interface MomentumMean {
     minute: number;
-    q1: number;
-    median: number;
-    q3: number;
+    //Mean signed momentum over every match with that minute recorded
+    //(home side positive), and how many matches that is.
+    mean: number;
+    n: number;
 }
 
-export function momentumBand(details: Map<number, MatchDetail>): MomentumBand[] {
+//The season's momentum as ONE signed series: per minute, the mean over all
+//matches of the home-minus-away value. Above zero = home sides were on top
+//in that minute on average, below = away sides.
+export function momentumMean(details: Map<number, MatchDetail>): MomentumMean[] {
     const byMinute = new Map<number, number[]>();
     details.forEach(detail => {
         for (const point of detail.momentum) {
@@ -86,15 +90,7 @@ export function momentumBand(details: Map<number, MatchDetail>): MomentumBand[] 
     });
     return [...byMinute.entries()]
         .sort((a, b) => a[0] - b[0])
-        .map(([minute, values]) => {
-            const sorted = values.sort(d3.ascending);
-            return {
-                minute,
-                q1: d3.quantileSorted(sorted, 0.25) ?? 0,
-                median: d3.quantileSorted(sorted, 0.5) ?? 0,
-                q3: d3.quantileSorted(sorted, 0.75) ?? 0,
-            };
-        });
+        .map(([minute, values]) => ({ minute, mean: d3.mean(values) ?? 0, n: values.length }));
 }
 
 //---------------------------------------------------------------- goal mouth

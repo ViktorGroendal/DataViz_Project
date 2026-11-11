@@ -1,11 +1,12 @@
 import type { MatchShot, ShotResult } from "../../../types/MatchDetail";
 import { HOVER_ACCENT } from "../shared/stateColours";
-import { SHOT_STYLE, xgRadius } from "./shotEncoding";
+import { SHOT_STYLE, ringRadius, xgRadius } from "./shotEncoding";
 
 //One shot = one circle, in both shot views of the match window (where it
 //crossed the goal line, and where it was taken from):
-//- AREA is the shot's xG (area, not radius, so a 0.4 chance looks twice
-//  the size of a 0.2 chance - Reading03 p.8);
+//- AREA is the shot's xG (area, not radius or diameter, so a 0.4 chance
+//  looks twice the size of a 0.2 chance - Reading03 p.8; shared/xgArea.ts),
+//  measured to the outer edge of the mark, outline included;
 //- the OUTCOME is colour AND fill, so it never rests on colour alone:
 //  goal = filled dark blue, saved = filled light yellow, off target =
 //  open red ring, blocked = open dashed grey ring (where-taken view only,
@@ -26,16 +27,17 @@ export function ShotCircle({ shot, x, y, linked = false, highlighted = false }: 
     const style = SHOT_STYLE[shot.result];
     const r = xgRadius(shot.xg);
     const open = style.fill === "none";
+    const strokeWidth = open ? 1.8 : 0.8;
     return (
         <g>
             <circle
                 cx={x}
                 cy={y}
-                r={r}
+                r={ringRadius(shot.xg, strokeWidth)}
                 fill={open ? "rgba(252,252,251,0.6)" : style.fill}
                 fillOpacity={open ? 1 : 0.9}
                 stroke={style.stroke}
-                strokeWidth={open ? 1.8 : 0.8}
+                strokeWidth={strokeWidth}
                 strokeDasharray={style.dash}
             />
             {(linked || highlighted) && (

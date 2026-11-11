@@ -7,6 +7,10 @@ import { HOVER_ACCENT, minuteText, shortName } from "./matchVisuals";
 import { PitchMarkings } from "./Pitch";
 import { pitchScale } from "./pitchScale";
 import { StarGlyph } from "./StarGlyph";
+import { lineColour } from "../shared/matchColours";
+
+//--color-surface-alt, the pitch (the darker of the glyph's two backgrounds).
+const PITCH_SURFACE = "#f2f1ec";
 
 //Both lineups on two pitches side by side, both attacking upwards, each
 //with its own bench beside it.
@@ -15,26 +19,30 @@ import { StarGlyph } from "./StarGlyph";
 //  season percentiles, so performances can be compared at a glance by
 //  shape; the exact numbers are in the player window (details on demand).
 //- Toggle FORMATION (the starting XI in its announced shape) vs AVERAGE
-//  POSITION (where each starter actually was on average). Switching
+//  POSITION (where each player actually was on average). Switching
 //  animates every player from one position to the other (animated
 //  feedback keeps the mental map, Reading04 p.19-20).
-//- The pitch shows the starting XI only. The substitutes who came on sit
+//- The pitch starts with the starting XI. The substitutes who came on sit
 //  on the bench next to it, in the order they came on, each with the
 //  player he replaced and both players' positions ("for Saka · F → D"), so
 //  the tactical meaning of a change (a defender for an attacker to hold a
-//  lead) reads straight off the bench. Hovering a substitute (or "Show
-//  substitutes") adds him to the pitch at his average position, with an
-//  arrow from the player he replaced - the effect of the change as an
-//  interaction, not as permanent clutter. Unused substitutes are left out.
+//  lead) reads straight off the bench.
+//- Hovering a substitute previews him on the pitch at his average position,
+//  with an arrow from the player he replaced. "Bring on" makes the change
+//  permanent: the substitute takes the replaced player's place on the
+//  pitch (his slot in Formation, his own average spot in Average position;
+//  the mark slides there) and the replaced player moves to the bench, where
+//  "Undo" brings him back. "All on" shows the side at the final whistle,
+//  "Starting XI" resets it. Unused substitutes are left out.
 //
 //Hover a player to highlight their involvements everywhere in the match
 //window (shots, events); click to open their profile.
 
 export type LineupMode = "formation" | "average";
 
-const STARTER_R = 15;
+const STARTER_R = 16;
 const BENCH_R = 11;
-const BENCH_WIDTH = 190;
+const BENCH_WIDTH = 224;
 
 interface Team {
     side: Side;
@@ -78,8 +86,9 @@ const POSITION = { G: "GK", D: "D", M: "M", F: "F" } as Record<string, string>;
 export function LineupPitches(props: Props) {
     const { players, incidents, home, away, mode, onModeChange, glyphs } = props;
     const [ref, { width }] = useElementSize<HTMLDivElement>();
-    const [showSubs, setShowSubs] = useState(false);
-    const teamWidth = (width - 24) / 2;
+    //Substitutes brought on for good (player ids), for both teams.
+    const [swapped, setSwapped] = useState<Set<string>>(() => new Set());
+    const teamWidth = (width - 32) / 2 - 1; //.lineups__pitches gap
     const pitchWidth = Math.max(170, Math.min(300, teamWidth - BENCH_WIDTH - 12));
 
     return (
@@ -103,12 +112,6 @@ export function LineupPitches(props: Props) {
                         </button>
                     ))}
                 </div>
-                {mode === "average" && (
-                    <label className="lineups__check">
-                        <input type="checkbox" checked={showSubs} onChange={event => setShowSubs(event.target.checked)} />
-                        Show substitutes on the pitch
-                    </label>
-                )}
                 <GlyphLegend />
             </div>
             <div ref={ref} className="lineups__pitches">
@@ -123,7 +126,8 @@ export function LineupPitches(props: Props) {
                                 incident => incident.type === "substitution" && incident.teamSide === team.side
                             )}
                             pitchWidth={pitchWidth}
-                            showSubs={mode === "average" && showSubs}
+                            swapped={swapped}
+                            onSwappedChange={setSwapped}
                             glyphs={glyphs}
                         />
                     ))}
@@ -131,6 +135,9 @@ export function LineupPitches(props: Props) {
         </div>
     );
 }
+
+//An example shape for the legend (not a real player).
+const LEGEND_VALUES = [85, 40, 65, 95, 30, 55];
 
 //Reference glyphs with the axis names (outfield and keeper).
 function GlyphLegend() {
@@ -144,17 +151,24 @@ function GlyphLegend() {
                 <figure key={title} className="lineups__legend-glyph">
                     <svg width={190} height={78} aria-hidden="true">
                         <g transform="translate(95,40)">
-                            <StarGlyph values={axes.map(() => 70)} radius={r} colour="#8a8984" labels={axes.map(axis => axis.label)} />
+                            <StarGlyph values={LEGEND_VALUES} radius={r} colour="#52514e" labels={axes.map(axis => axis.label)} />
                         </g>
                     </svg>
                     <figcaption>{title}</figcaption>
                 </figure>
             ))}
             <p className="lineups__legend-note">
-                Spoke = percentile among the season’s outfield (or keeper) performances: centre 0, rim 100 · × = not recorded
+                Spoke length = percentile among the season’s outfield (or keeper) performances: centre 0, dashed frame 100 · × = not
+                recorded · dashed outline = came on as a substitute
             </p>
         </div>
     );
+}
+
+interface Change {
+    sub: MatchIncident;
+    on: MatchPlayer;
+    off: MatchPlayer | null;
 }
 
 function TeamLineup({
@@ -163,7 +177,8 @@ function TeamLineup({
     substitutions,
     pitchWidth,
     mode,
-    showSubs,
+    swapped,
+    onSwappedChange,
     glyphs,
     highlightedPlayerId,
     onHoverPlayer,
@@ -173,7 +188,8 @@ function TeamLineup({
     team: Team;
     substitutions: MatchIncident[];
     pitchWidth: number;
-    showSubs: boolean;
+    swapped: Set<string>;
+    onSwappedChange: (swapped: Set<string>) => void;
 }) {
     const scale = pitchScale(pitchWidth, false);
     const starters = players.filter(player => player.isStarting);
@@ -184,20 +200,69 @@ function TeamLineup({
         player.avgDepth !== null && player.avgAcross !== null ? { depth: player.avgDepth, across: player.avgAcross } : null;
 
     //Substitutions in the order they happened: who came on, who went off.
-    const changes = substitutions
+    const changes: Change[] = substitutions
         .filter(sub => sub.playerId && byId.has(sub.playerId))
         .map(sub => ({ sub, on: byId.get(sub.playerId!)!, off: sub.otherPlayerId ? byId.get(sub.otherPlayerId) ?? null : null }));
+    const changeOn = new Map(changes.map(change => [change.on.playerId, change]));
+
+    //Who is on the pitch now: the starting XI with the brought-on changes
+    //applied in match order. slotOf = the starter whose place a player holds.
+    const slotOf = new Map(starters.map(player => [player.playerId, player.playerId]));
+    const applied = new Set<string>();
+    for (const change of changes) {
+        if (swapped.has(change.on.playerId) && change.off && slotOf.has(change.off.playerId)) {
+            slotOf.set(change.on.playerId, slotOf.get(change.off.playerId)!);
+            slotOf.delete(change.off.playerId);
+            applied.add(change.on.playerId);
+        }
+    }
+    const onPitch = [...slotOf.entries()].map(([playerId, slot]) => ({ player: byId.get(playerId)!, slot: byId.get(slot)! }));
     const offAt = new Map(changes.filter(change => change.off).map(change => [change.off!.playerId, change.sub]));
 
-    const shownSubs = changes.filter(change => showSubs || (mode === "average" && change.on.playerId === highlightedPlayerId));
-    const positionOf = (player: MatchPlayer) => {
-        const spot = formationSpot(player, lines);
-        const average = averageOf(player);
-        return mode === "formation" ? spot ?? average : average ?? spot;
+    //Bring a substitute on (and, first, anyone he replaced who came on
+    //himself), or take him off again (and anyone who later replaced him).
+    function toggle(change: Change) {
+        const next = new Set(swapped);
+        if (applied.has(change.on.playerId)) {
+            const remove = (playerId: string) => {
+                next.delete(playerId);
+                changes.filter(c => c.off?.playerId === playerId).forEach(c => remove(c.on.playerId));
+            };
+            remove(change.on.playerId);
+        } else {
+            let current: Change | undefined = change;
+            while (current) {
+                next.add(current.on.playerId);
+                current = current.off ? changeOn.get(current.off.playerId) : undefined;
+            }
+        }
+        onSwappedChange(next);
+    }
+    const setAll = (on: boolean) => {
+        const next = new Set(swapped);
+        changes.forEach(change => (on ? next.add(change.on.playerId) : next.delete(change.on.playerId)));
+        onSwappedChange(next);
     };
 
+    //Hovering a substitute who isn't on yet: the player he'd replace gets a
+    //dashed ring; in Average position he is also previewed at his spot.
+    const hoveredChanges = changes.filter(change => change.on.playerId === highlightedPlayerId && !applied.has(change.on.playerId));
+    const preview = mode === "average" ? hoveredChanges : [];
+
+    const positionOf = (player: MatchPlayer, slot: MatchPlayer) => {
+        const spot = formationSpot(slot, lines);
+        const average = averageOf(player) ?? averageOf(slot);
+        return mode === "formation" ? spot ?? average : average ?? spot;
+    };
+    const currentPosition = (playerId: string) => {
+        const entry = onPitch.find(e => e.player.playerId === playerId);
+        return entry ? positionOf(entry.player, entry.slot) : null;
+    };
+
+    //Thin lines need 3:1 against the pitch in every vision type.
+    const ink = lineColour(team.colour, PITCH_SURFACE);
     const glyph = (player: MatchPlayer, r: number, dashed = false) => (
-        <StarGlyph values={glyphs?.get(player.playerId) ?? []} radius={r} colour={team.colour} dashed={dashed} />
+        <StarGlyph values={glyphs?.get(player.playerId) ?? []} radius={r} colour={ink} dashed={dashed} />
     );
 
     const interaction = (playerId: string) => ({
@@ -224,10 +289,10 @@ function TeamLineup({
                             <path d="M0,0 L8,4 L0,8 Z" fill="#0b0b0b" />
                         </marker>
                     </defs>
-                    {/* Substitutes on the pitch: arrow from the replaced player. */}
-                    {shownSubs.map(({ on, off }) => {
+                    {/* Preview of a substitute: arrow from the player he'd replace. */}
+                    {preview.map(({ on, off }) => {
                         const to = averageOf(on);
-                        const from = off ? positionOf(off) : null;
+                        const from = off ? currentPosition(off.playerId) : null;
                         if (!to || !from) {
                             return null;
                         }
@@ -245,20 +310,22 @@ function TeamLineup({
                             />
                         );
                     })}
-                    {starters.map(player => {
-                        const position = positionOf(player);
+                    {/* Keyed by the slot, so a change slides the mark from the
+                        old player's spot to the new one's. */}
+                    {onPitch.map(({ player, slot }) => {
+                        const position = positionOf(player, slot);
                         if (!position) {
                             return null;
                         }
+                        const cameOn = !player.isStarting;
                         const isHighlighted = player.playerId === highlightedPlayerId;
-                        const replacedByHighlighted = changes.some(
-                            change => change.on.playerId === highlightedPlayerId && change.off?.playerId === player.playerId
-                        );
+                        const replacedByHighlighted = hoveredChanges.some(change => change.off?.playerId === player.playerId);
                         const faded = highlightedPlayerId !== null && !isHighlighted && !replacedByHighlighted;
                         const off = offAt.get(player.playerId);
+                        const on = cameOn ? changeOn.get(player.playerId)?.sub : undefined;
                         return (
                             <g
-                                key={player.playerId}
+                                key={slot.playerId}
                                 className="lineups__player"
                                 style={{
                                     transform: `translate(${scale.x(position.across)}px, ${scale.y(position.depth)}px)`,
@@ -278,15 +345,21 @@ function TeamLineup({
                                         strokeDasharray={replacedByHighlighted ? "3 2" : undefined}
                                     />
                                 )}
-                                {glyph(player, STARTER_R)}
+                                {glyph(player, STARTER_R, cameOn)}
                                 <text className="lineups__label" y={STARTER_R + 10} textAnchor="middle">
                                     {shortName(player.name)}
-                                    {off && <tspan className="lineups__off"> ↓{minuteText(off)}</tspan>}
                                 </text>
+                                {(off || on) && (
+                                    <text className="lineups__label lineups__off" y={STARTER_R + 19} textAnchor="middle">
+                                        {on ? `↑${minuteText(on)}` : ""}
+                                        {on && off ? " " : ""}
+                                        {off ? `↓${minuteText(off)}` : ""}
+                                    </text>
+                                )}
                             </g>
                         );
                     })}
-                    {shownSubs.map(({ on }) => {
+                    {preview.map(({ on }) => {
                         const to = averageOf(on);
                         if (!to) {
                             return null;
@@ -296,11 +369,10 @@ function TeamLineup({
                                 key={on.playerId}
                                 className="lineups__player"
                                 style={{ transform: `translate(${scale.x(to.across)}px, ${scale.y(to.depth)}px)` }}
-                                {...interaction(on.playerId)}
+                                pointerEvents="none"
                             >
-                                <title>{on.name}</title>
-                                {glyph(on, BENCH_R + 1, true)}
-                                <text className="lineups__label" y={BENCH_R + 10} textAnchor="middle">
+                                {glyph(on, STARTER_R, true)}
+                                <text className="lineups__label" y={STARTER_R + 10} textAnchor="middle">
                                     {shortName(on.name)}
                                 </text>
                             </g>
@@ -309,32 +381,77 @@ function TeamLineup({
                 </svg>
 
                 <div className="lineups__bench" style={{ width: BENCH_WIDTH }}>
-                    <div className="lineups__bench-title">Bench</div>
-                    {changes.length === 0 && <div className="lineups__muted">No substitutions</div>}
-                    {changes.map(({ sub, on, off }) => (
-                        <button
-                            key={on.playerId}
-                            type="button"
-                            className={`lineups__bench-item${on.playerId === highlightedPlayerId ? " is-highlighted" : ""}`}
-                            {...interaction(on.playerId)}
-                            onFocus={() => onHoverPlayer(on.playerId)}
-                            onBlur={() => onHoverPlayer(null)}
-                        >
-                            <svg width={BENCH_R * 2 + 4} height={BENCH_R * 2 + 4} aria-hidden="true">
-                                <g transform={`translate(${BENCH_R + 2},${BENCH_R + 2})`}>{glyph(on, BENCH_R, true)}</g>
-                            </svg>
-                            <span className="lineups__bench-text">
-                                <span>
-                                    <b>{minuteText(sub)}</b> {shortName(on.name)}
-                                </span>
-                                {off && (
-                                    <span className="lineups__muted">
-                                        for {shortName(off.name)} · {POSITION[off.position] ?? off.position} → {POSITION[on.position] ?? on.position}
-                                    </span>
-                                )}
+                    <div className="lineups__bench-head">
+                        <span className="lineups__bench-title">Bench</span>
+                        {changes.length > 0 && (
+                            <span className="lineups__bench-all">
+                                <button type="button" onClick={() => setAll(true)} disabled={changes.every(c => applied.has(c.on.playerId))}>
+                                    All on
+                                </button>
+                                <button type="button" onClick={() => setAll(false)} disabled={applied.size === 0}>
+                                    Starting XI
+                                </button>
                             </span>
-                        </button>
-                    ))}
+                        )}
+                    </div>
+                    {changes.length === 0 && <div className="lineups__muted">No substitutions</div>}
+                    {changes.map(change => {
+                        const { sub, on, off } = change;
+                        const isOn = applied.has(on.playerId);
+                        //On the bench now: the substitute, or - once he is on - the player he replaced.
+                        const benched = isOn && off ? off : on;
+                        const other = isOn ? on : off;
+                        const from = off ? POSITION[off.position] ?? off.position : null;
+                        const to = POSITION[on.position] ?? on.position;
+                        return (
+                            <div
+                                key={on.playerId}
+                                className={`lineups__bench-item${benched.playerId === highlightedPlayerId ? " is-highlighted" : ""}`}
+                                onMouseEnter={() => onHoverPlayer(benched.playerId)}
+                                onMouseLeave={() => onHoverPlayer(null)}
+                            >
+                                <button
+                                    type="button"
+                                    className="lineups__bench-open"
+                                    {...benchHandlers(
+                                        () => onSelectPlayer(benched.playerId),
+                                        () => onBenchPlayer?.(benched.playerId)
+                                    )}
+                                    onFocus={() => onHoverPlayer(benched.playerId)}
+                                    onBlur={() => onHoverPlayer(null)}
+                                >
+                                    <svg width={BENCH_R * 2 + 4} height={BENCH_R * 2 + 4} aria-hidden="true">
+                                        <g transform={`translate(${BENCH_R + 2},${BENCH_R + 2})`}>{glyph(benched, BENCH_R, !benched.isStarting)}</g>
+                                    </svg>
+                                    <span className="lineups__bench-text">
+                                        <span>
+                                            <b>{minuteText(sub)}</b> {shortName(benched.name)}
+                                            {isOn && <span className="lineups__muted"> (off)</span>}
+                                        </span>
+                                        {other && (
+                                            <span className="lineups__muted">
+                                                <b className="lineups__change">
+                                                    {from} → {to}
+                                                </b>{" "}
+                                                {isOn ? "by" : "for"} {shortName(other.name)}
+                                            </span>
+                                        )}
+                                    </span>
+                                </button>
+                                {off && (
+                                    <button
+                                        type="button"
+                                        className="lineups__swap"
+                                        aria-pressed={isOn}
+                                        title={isOn ? `Put ${shortName(off.name)} back on` : `Bring ${shortName(on.name)} on for ${shortName(off.name)}`}
+                                        onClick={() => toggle(change)}
+                                    >
+                                        {isOn ? "Undo" : "Bring on"}
+                                    </button>
+                                )}
+                            </div>
+                        );
+                    })}
                 </div>
             </div>
         </div>

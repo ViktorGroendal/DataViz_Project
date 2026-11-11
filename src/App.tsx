@@ -42,7 +42,10 @@ function App() {
       }
 
       loadMinuteStats();
-    });
+      //Load once. Without the empty dependency list this effect ran after
+      //every render, and its new state caused the next render: an endless
+      //re-render (and CSV re-fetch) loop that kept the whole Overview busy.
+    }, []);
 
     const [goalStats, setGoalStats] = useState<FullGoalStats | null>(null);
 

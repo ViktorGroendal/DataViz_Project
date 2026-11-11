@@ -267,7 +267,7 @@ export function MatchWindow({
                                         {EVENT_LABEL[kind]}
                                     </span>
                                 ))}
-                                <span className="match-window__muted">hover an icon for who and when</span>
+                                <span className="match-window__muted">×3 = three events close together · hover an icon for who and when</span>
                             </div>
                             {goalsInData !== goalsInScore && (
                                 <p className="match-window__note">
@@ -307,6 +307,7 @@ export function MatchWindow({
                                 </span>
                             </div>
                             <LineupPitches
+                                key={match.index}
                                 players={data.players}
                                 incidents={data.incidents}
                                 home={{ side: "home", shortName: home.shortName, teamName: home.teamName, colour: colours.home }}

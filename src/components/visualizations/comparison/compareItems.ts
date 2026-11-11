@@ -70,3 +70,7 @@ export function symbolPath(shape: ItemShape, size: number): string {
 export function dimClass(hovered: string | null, letter: string): string | undefined {
     return hovered !== null && hovered !== letter ? "cmp-dim" : undefined;
 }
+
+//Thousands separators ("10,711"). One shared formatter: toLocaleString()
+//builds a new one on every call, which adds up over hundreds of tooltips.
+export const formatCount = new Intl.NumberFormat("en-GB").format;

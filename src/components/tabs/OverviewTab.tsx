@@ -411,7 +411,7 @@ export function OverviewTab({ teamPositions }: OverviewTabProps) {
                 </div>
                 <div className="ov__column ov__column--right">
                     <OverviewPanel
-                        style={{ flex: "1 1 0", minHeight: 330 }}
+                        style={{ flex: "1 1 0", minHeight: 470 }}
                         label={`Points ladder, GW ${startGw}–${endGw}`}
                         legend={
                             isSeasonTable && (

@@ -9,9 +9,9 @@ import { goalMeaning, goalsInOrder, winningGoalOf } from "../../data/gameState";
 import { PopupWindow } from "./shared/PopupWindow";
 import { ordinal } from "./shared/matchStanding";
 import { useElementSize } from "./shared/useElementSize";
-import { COMPARE_ITEMS, dimClass, type CompareItem } from "./comparison/compareItems";
+import { COMPARE_ITEMS, dimClass, type CompareItem, formatCount } from "./comparison/compareItems";
 import { ItemBadge } from "./comparison/ItemMark";
-import { distribution, goalGrid, momentumBand, type Distribution } from "./comparison/seasonContext";
+import { distribution, goalGrid, momentumMean, type Distribution } from "./comparison/seasonContext";
 import { matchClock, minuteText, type ClockEvent } from "./comparison/matchClock";
 import { GameStateTimelines, type TimelineMark, type TimelineRow } from "./comparison/GameStateTimelines";
 import { SeasonStrips, type StripGroup } from "./comparison/SeasonStrips";
@@ -31,9 +31,8 @@ import "./ComparisonWindow.css";
 //  match context next to it (opponent and positions after GW g−1, result,
 //  comeback, derby). From 4 items the rows become compact event rows and
 //  the context moves into a table.
-//- Stats against the season: season strips, raw values by default, with a
-//  percentile view (mid-rank among all outfield performances; keepers only
-//  among keepers) and, for a pair, the explicit difference B − A.
+//- Stats against the season: season strips in the stats' own units, set
+//  against all outfield performances (keepers only against keepers).
 //
 //Matches
 //- How the score developed (score-state timelines + match facts),
@@ -158,31 +157,32 @@ function statValue(performance: PerformanceFacts, key: StatKey): number | null {
 
 //---------------------------------------------------------------- season context (memoised per data set)
 
-interface Season {
-    outfield: Map<StatKey, Distribution | null>;
-    keeper: Map<StatKey, Distribution | null>;
-    match: Map<MatchKey, Distribution | null>;
-}
+//Season distributions, built lazily per peer group and cached per data set:
+//a match comparison never pays for the 10,000+ player performances, and a
+//comparison without keepers never builds the keeper group.
+type PeerGroup = "outfield" | "keeper" | "match";
+const seasonCache = new WeakMap<FilterData, Map<PeerGroup, Map<string, Distribution | null>>>();
 
-const seasonCache = new WeakMap<FilterData, Season>();
-
-function seasonOf(data: FilterData): Season {
-    const cached = seasonCache.get(data);
+function seasonOf(data: FilterData, group: PeerGroup): Map<string, Distribution | null> {
+    let groups = seasonCache.get(data);
+    if (!groups) {
+        groups = new Map();
+        seasonCache.set(data, groups);
+    }
+    const cached = groups.get(group);
     if (cached) {
         return cached;
     }
-    const all = [...data.performances.values()].flat();
-    const outfieldPerformances = all.filter(p => p.player.position !== "G");
-    const keeperPerformances = all.filter(p => p.player.position === "G");
-    const build = (list: PerformanceFacts[], groups: typeof OUTFIELD_GROUPS) =>
-        new Map(groups.flatMap(([, stats]) => stats.map(([key]) => [key, distribution(list.map(p => statValue(p, key)))] as const)));
-    const season: Season = {
-        outfield: build(outfieldPerformances, OUTFIELD_GROUPS),
-        keeper: build(keeperPerformances, KEEPER_GROUPS),
-        match: new Map(MATCH_GROUPS.flatMap(([, stats]) => stats.map(([key]) => [key, distribution(data.matches.map(f => f[key]))] as const))),
-    };
-    seasonCache.set(data, season);
-    return season;
+    let built: Map<string, Distribution | null>;
+    if (group === "match") {
+        built = new Map(MATCH_GROUPS.flatMap(([, stats]) => stats.map(([key]) => [key, distribution(data.matches.map(f => f[key]))] as const)));
+    } else {
+        const list = [...data.performances.values()].flat().filter(p => (p.player.position === "G") === (group === "keeper"));
+        const statGroups = group === "keeper" ? KEEPER_GROUPS : OUTFIELD_GROUPS;
+        built = new Map(statGroups.flatMap(([, stats]) => stats.map(([key]) => [key, distribution(list.map(p => statValue(p, key)))] as const)));
+    }
+    groups.set(group, built);
+    return built;
 }
 
 //---------------------------------------------------------------- shared bits
@@ -193,18 +193,6 @@ const positionText = (code: string, position: number | null, gameweek: number) =
 
 function runningScoreComplete(goals: MatchIncident[], match: Match): boolean {
     return goals.length === match.home.score + match.away.score && goals.every(g => g.homeScore !== null && g.awayScore !== null);
-}
-
-function ModeToggle({ mode, onChange }: { mode: "raw" | "percentile"; onChange: (mode: "raw" | "percentile") => void }) {
-    return (
-        <div className="cmp-toggle" role="group" aria-label="Scale">
-            {(["raw", "percentile"] as const).map(option => (
-                <button key={option} type="button" aria-pressed={mode === option} onClick={() => onChange(option)}>
-                    {option === "raw" ? "Values" : "Percentiles"}
-                </button>
-            ))}
-        </div>
-    );
 }
 
 function ContextTable({
@@ -347,6 +335,30 @@ export function ComparisonWindow({ kind, performances, matchIndexes, matches, da
 
 //---------------------------------------------------------------- performances
 
+//The sections of a comparison appear one frame after another (top first),
+//so the window opens at once instead of after the whole page is built. Each
+//section waits in its own wrapper, so revealing one never re-renders the
+//sections above it, and its content (e.g. the season distributions) is only
+//computed once it is due.
+function Later({ frames, children }: { frames: number; children: () => ReactNode }) {
+    const [ready, setReady] = useState(false);
+    useEffect(() => {
+        let frame = 0;
+        let left = frames;
+        const tick = () => {
+            left -= 1;
+            if (left <= 0) {
+                setReady(true);
+            } else {
+                frame = requestAnimationFrame(tick);
+            }
+        };
+        frame = requestAnimationFrame(tick);
+        return () => cancelAnimationFrame(frame);
+    }, [frames]);
+    return ready ? children() : null;
+}
+
 interface ComparisonProps<T> {
     items: T[];
     matchByIndex: Map<number, Match>;
@@ -367,9 +379,9 @@ function PerformanceComparison({
     onHover,
     onOpen,
 }: ComparisonProps<BenchedPerformance> & { onOpen: (matchIndex: number, playerId: string) => void }) {
-    const [mode, setMode] = useState<"raw" | "percentile">("raw");
     const [ref, { width }] = useElementSize<HTMLDivElement>();
-    const season = seasonOf(data);
+    //Season distributions over every performance: heavy, so once per data set, not per hover.
+    const grid = useMemo(() => goalGrid(details, GOAL_HEIGHT_M), [details]);
 
     const resolved = items
         .map(item => {
@@ -477,7 +489,7 @@ function PerformanceComparison({
         };
     });
 
-    const strips = (lanes: typeof resolved, groups: typeof OUTFIELD_GROUPS, dists: Map<StatKey, Distribution | null>): StripGroup[] =>
+    const strips = (lanes: typeof resolved, groups: typeof OUTFIELD_GROUPS, dists: Map<string, Distribution | null>): StripGroup[] =>
         groups.map(([name, stats]) => ({
             name,
             rows: stats.map(([key, label, decimals]) => ({
@@ -527,42 +539,67 @@ function PerformanceComparison({
                     />
                 )}
             </section>
-            <section>
-                <div className="cmp-section-head">
-                    <h3 className="comparison__heading">Stats against the season</h3>
-                    <ModeToggle mode={mode} onChange={setMode} />
-                </div>
-                <p className="comparison__muted">
-                    Match values as recorded (no per-90 scaling). Outfield players are set against all outfield performances of the season,
-                    goalkeepers only against goalkeepers.
-                </p>
-                {outfield.length > 0 && (
-                    <>
-                        {keepers.length > 0 && <h4 className="cmp-subhead">Outfield players</h4>}
-                        <SeasonStrips
-                            groups={strips(outfield, OUTFIELD_GROUPS, season.outfield)}
-                            items={outfield.map(entry => entry.item)}
-                            mode={mode}
-                            peerNoun="outfield performances"
+            <Later frames={1}>
+                {() => (
+                    <section>
+                        <h3 className="comparison__heading">Stats against the season</h3>
+                        <p className="comparison__muted">
+                            Match values as recorded (no per-90 scaling). Outfield players are set against all outfield performances of the season,
+                            goalkeepers only against goalkeepers.
+                        </p>
+                        {outfield.length > 0 && (
+                            <>
+                                {keepers.length > 0 && <h4 className="cmp-subhead">Outfield players</h4>}
+                                <SeasonStrips
+                                    groups={strips(outfield, OUTFIELD_GROUPS, seasonOf(data, "outfield"))}
+                                    items={outfield.map(entry => entry.item)}
+                                    peerNoun="outfield performances"
+                                    hovered={hovered}
+                                    onHover={onHover}
+                                />
+                            </>
+                        )}
+                        {keepers.length > 0 && (
+                            <>
+                                <h4 className="cmp-subhead">Goalkeepers</h4>
+                                <SeasonStrips
+                                    groups={strips(keepers, KEEPER_GROUPS, seasonOf(data, "keeper"))}
+                                    items={keepers.map(entry => entry.item)}
+                                    peerNoun="keeper performances"
+                                    hovered={hovered}
+                                    onHover={onHover}
+                                />
+                            </>
+                        )}
+                    </section>
+                )}
+            </Later>
+            <Later frames={2}>
+                {() => (
+                    <section>
+                        <h3 className="comparison__heading">Where his shots on target went</h3>
+                        <p className="comparison__muted">
+                            Each player’s shots in that match, seen from the front of the goal, against where all {formatCount(grid.n)}{" "}
+                            on-target shots of the season went. Off-target and blocked shots are counted below each goal but have no place on it.
+                        </p>
+                        <GoalMouthCompare
+                            panels={resolved.map(({ item, performance, match }) => ({
+                                item,
+                                title: `${performance.player.name} · ${match.home.shortName} ${match.home.score}–${match.away.score} ${match.away.shortName}`,
+                                goals: [
+                                    {
+                                        label: "His shots",
+                                        shots: (details.get(match.index)?.shots ?? []).filter(shot => shot.playerId === performance.player.playerId),
+                                    },
+                                ],
+                            }))}
+                            grid={grid}
                             hovered={hovered}
                             onHover={onHover}
                         />
-                    </>
+                    </section>
                 )}
-                {keepers.length > 0 && (
-                    <>
-                        <h4 className="cmp-subhead">Goalkeepers</h4>
-                        <SeasonStrips
-                            groups={strips(keepers, KEEPER_GROUPS, season.keeper)}
-                            items={keepers.map(entry => entry.item)}
-                            mode={mode}
-                            peerNoun="keeper performances"
-                            hovered={hovered}
-                            onHover={onHover}
-                        />
-                    </>
-                )}
-            </section>
+            </Later>
         </div>
     );
 }
@@ -579,10 +616,9 @@ function MatchComparison({
     onHover,
     onOpen,
 }: ComparisonProps<number> & { onOpen: (matchIndex: number) => void }) {
-    const [mode, setMode] = useState<"raw" | "percentile">("raw");
     const [ref, { width }] = useElementSize<HTMLDivElement>();
-    const season = seasonOf(data);
-    const band = useMemo(() => momentumBand(details), [details]);
+    //Season distributions over every performance: heavy, so once per data set, not per hover.
+    const seasonMomentum = useMemo(() => momentumMean(details), [details]);
     const grid = useMemo(() => goalGrid(details, GOAL_HEIGHT_M), [details]);
 
     const resolved = items
@@ -651,6 +687,7 @@ function MatchComparison({
         };
     });
 
+    const matchSeason = seasonOf(data, "match");
     const stripGroups: StripGroup[] = MATCH_GROUPS.map(([name, stats]) => ({
         name,
         rows: stats.map(([key, statLabel, decimals]) => ({
@@ -658,7 +695,7 @@ function MatchComparison({
             label: statLabel,
             decimals,
             values: resolved.map(({ facts }) => facts[key]),
-            season: season.match.get(key) ?? null,
+            season: matchSeason.get(key) ?? null,
         })),
     }));
 
@@ -697,44 +734,55 @@ function MatchComparison({
                     />
                 )}
             </section>
-            <section>
-                <h3 className="comparison__heading">Momentum</h3>
-                <p className="comparison__muted">
-                    Which side was on top, minute by minute (home above the line). {resolved.length === 2 ? "The two matches share one axis." : "One panel per match, identical scales."} Grey band = the season’s middle half (25th–75th percentile) for each minute.
-                </p>
-                <MomentumCompare
-                    series={resolved.map(({ item, match, detail }) => ({ item, title: label(match), momentum: detail.momentum }))}
-                    band={band}
-                    hovered={hovered}
-                    onHover={onHover}
-                />
-            </section>
-            <section>
-                <div className="cmp-section-head">
-                    <h3 className="comparison__heading">Match stats against the season</h3>
-                    <ModeToggle mode={mode} onChange={setMode} />
-                </div>
-                <p className="comparison__muted">Each compared match against all 380 matches of the season.</p>
-                <SeasonStrips groups={stripGroups} items={resolved.map(entry => entry.item)} mode={mode} peerNoun="matches" hovered={hovered} onHover={onHover} />
-            </section>
-            <section>
-                <h3 className="comparison__heading">Where the shots on target went</h3>
-                <p className="comparison__muted">
-                    Seen from the front of the goal they were aimed at. Filled = goal, open = saved, area ∝ xG. Grey cells = where all{" "}
-                    {grid.n.toLocaleString("en-GB")} on-target shots of the season went (darker = more). Own goals are not shots and don’t appear.
-                </p>
-                <GoalMouthCompare
-                    matches={resolved.map(({ item, match, detail }) => ({
-                        item,
-                        title: label(match),
-                        home: { shortName: match.home.shortName, shots: detail.shots.filter(s => s.teamSide === "home") },
-                        away: { shortName: match.away.shortName, shots: detail.shots.filter(s => s.teamSide === "away") },
-                    }))}
-                    grid={grid}
-                    hovered={hovered}
-                    onHover={onHover}
-                />
-            </section>
+            <Later frames={1}>
+                {() => (
+                    <section>
+                        <h3 className="comparison__heading">Momentum</h3>
+                        <p className="comparison__muted">
+                            Which side was on top, minute by minute (home above the line). {resolved.length === 2 ? "The two matches share one axis." : "One panel per match, identical scales."} Below: the season’s average for each minute as one series, so you can see in which minutes home sides are usually on top.
+                        </p>
+                        <MomentumCompare
+                            series={resolved.map(({ item, match, detail }) => ({ item, title: label(match), momentum: detail.momentum }))}
+                            season={seasonMomentum}
+                            hovered={hovered}
+                            onHover={onHover}
+                        />
+                    </section>
+                )}
+            </Later>
+            <Later frames={2}>
+                {() => (
+                    <section>
+                        <h3 className="comparison__heading">Match stats against the season</h3>
+                        <p className="comparison__muted">Each compared match against all 380 matches of the season.</p>
+                        <SeasonStrips groups={stripGroups} items={resolved.map(entry => entry.item)} peerNoun="matches" hovered={hovered} onHover={onHover} />
+                    </section>
+                )}
+            </Later>
+            <Later frames={3}>
+                {() => (
+                    <section>
+                        <h3 className="comparison__heading">Where the shots on target went</h3>
+                        <p className="comparison__muted">
+                            Seen from the front of the goal they were aimed at, against where all {formatCount(grid.n)} on-target shots of
+                            the season went. Own goals are not shots and don’t appear.
+                        </p>
+                        <GoalMouthCompare
+                            panels={resolved.map(({ item, match, detail }) => ({
+                                item,
+                                title: label(match),
+                                goals: [
+                                    { label: `${match.home.shortName} shots (home)`, shots: detail.shots.filter(s => s.teamSide === "home") },
+                                    { label: `${match.away.shortName} shots (away)`, shots: detail.shots.filter(s => s.teamSide === "away") },
+                                ],
+                            }))}
+                            grid={grid}
+                            hovered={hovered}
+                            onHover={onHover}
+                        />
+                    </section>
+                )}
+            </Later>
         </div>
     );
 }

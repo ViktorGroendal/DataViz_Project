@@ -22,6 +22,9 @@ import { EVENT_LABEL, STEM, type EventKind } from "./matchEvents";
 //(goals reach the edge, substitutions stay short), so a glance shows when
 //something happened and what kind of thing it was. WHO did it is not
 //printed on the chart: it is in the tooltip when the icon is hovered.
+//Events of the same kind and side that would overlap (e.g. three
+//substitutions at half-time) are aggregated into ONE lollipop with a count
+//("×3"); the tooltip lists them all. Stems are drawn under every icon.
 //VAR reviews and disallowed goals are not in our event data, so they can't
 //be shown.
 
@@ -29,6 +32,8 @@ const HEIGHT_PLOT = 210;
 const PAD = 14; //room above / below the plot for the outermost icons
 const MARGIN = { left: 84, right: 18, axis: 22 };
 const HALF_TIME_X = 45.75; //between the 45+ bucket and minute 46
+//Same-kind, same-side events closer than this (px) become one lollipop.
+const GROUP_PX = 16;
 
 interface Props {
     momentum: MomentumPoint[];
@@ -72,6 +77,33 @@ interface ChartEvent {
     playerId: string | null;
     incident?: MatchIncident;
     shot?: MatchShot;
+}
+
+interface EventGroup {
+    kind: EventKind;
+    side: "home" | "away";
+    //Pixel position: the mean of the members'.
+    px: number;
+    events: ChartEvent[];
+}
+
+//Chains same-kind, same-side events whose icons would overlap.
+function groupEvents(events: ChartEvent[], toPx: (minute: number) => number): EventGroup[] {
+    const groups: EventGroup[] = [];
+    const sorted = events.slice().sort((a, b) => a.kind.localeCompare(b.kind) || a.side.localeCompare(b.side) || a.x - b.x);
+    for (const event of sorted) {
+        const last = groups[groups.length - 1];
+        const lastEvent = last?.events[last.events.length - 1];
+        if (last && last.kind === event.kind && last.side === event.side && toPx(event.x) - toPx(lastEvent.x) < GROUP_PX) {
+            last.events.push(event);
+        } else {
+            groups.push({ kind: event.kind, side: event.side, px: 0, events: [event] });
+        }
+    }
+    for (const group of groups) {
+        group.px = d3.mean(group.events, event => toPx(event.x)) ?? 0;
+    }
+    return groups;
 }
 
 //A shot's place on the momentum axis (stoppage time -> 45.5 / 90.5).
@@ -185,7 +217,7 @@ export function MomentumChart({
     const [hover, setHover] = useState<{ minute: number; clientX: number; clientY: number } | null>(null);
 
     const events = eventsOf(incidents, shots);
-    const [hoveredEvent, setHoveredEvent] = useState<{ event: ChartEvent; clientX: number; clientY: number } | null>(null);
+    const [hoveredEvent, setHoveredEvent] = useState<{ group: EventGroup; clientX: number; clientY: number } | null>(null);
 
     const x = d3
         .scaleLinear()
@@ -289,53 +321,73 @@ export function MomentumChart({
                     />
 
                     {/* Events as lollipops: stem from the zero line into the
-                        team's side, icon at the end. Same-kind events in the
-                        same minute stack outwards. */}
+                        team's side, icon at the end; overlapping same-kind
+                        events are one lollipop with a count. All stems first,
+                        so no stem crosses an icon. */}
                     {(() => {
-                        const seen = new Map<string, number>();
                         const half = (plotBottom - plotTop) / 2;
-                        return events
-                            .slice()
-                            .sort((a, b) => STEM[a.kind] - STEM[b.kind])
-                            .map((event, i) => {
-                                const key = `${event.side}-${event.x}-${event.kind}`;
-                                const stack = seen.get(key) ?? 0;
-                                seen.set(key, stack + 1);
-                                const direction = event.side === "home" ? -1 : 1;
-                                const ex = x(event.x);
-                                const ey = y(0) + direction * (STEM[event.kind] * half + stack * 13);
-                                const colour = event.side === "home" ? home.colour : away.colour;
-                                const faded =
-                                    highlightedPlayerId !== null &&
-                                    event.playerId !== highlightedPlayerId &&
-                                    event.incident?.otherPlayerId !== highlightedPlayerId;
-                                return (
-                                    <g
-                                        key={i}
-                                        className={event.playerId ? "momentum-chart__event is-clickable" : "momentum-chart__event"}
+                        const groups = groupEvents(events, minute => x(minute)).sort((a, b) => STEM[a.kind] - STEM[b.kind]);
+                        const placed = groups.map(group => {
+                            const direction = group.side === "home" ? -1 : 1;
+                            const playerIds = group.events.flatMap(event => [event.playerId, event.incident?.otherPlayerId ?? null]);
+                            return {
+                                group,
+                                ey: y(0) + direction * STEM[group.kind] * half,
+                                direction,
+                                faded: highlightedPlayerId !== null && !playerIds.includes(highlightedPlayerId),
+                                single: group.events.length === 1 ? group.events[0] : null,
+                            };
+                        });
+                        return (
+                            <g>
+                                {placed.map(({ group, ey, faded }, i) => (
+                                    <line
+                                        key={`s${i}`}
+                                        x1={group.px}
+                                        x2={group.px}
+                                        y1={y(0)}
+                                        y2={ey}
+                                        className="momentum-chart__stem"
                                         opacity={faded ? 0.2 : 1}
-                                        onMouseEnter={mouse => {
-                                            setHoveredEvent({ event, clientX: mouse.clientX, clientY: mouse.clientY });
-                                            if (event.playerId) {
-                                                onHoverPlayer?.(event.playerId);
-                                            }
-                                        }}
-                                        onMouseLeave={() => {
-                                            setHoveredEvent(null);
-                                            onHoverPlayer?.(null);
-                                        }}
-                                        {...benchHandlers(
-                                            () => event.playerId && onSelectPlayer?.(event.playerId),
-                                            () => event.playerId && onBenchPlayer?.(event.playerId)
-                                        )}
-                                    >
-                                        <line x1={ex} x2={ex} y1={y(0)} y2={ey} className="momentum-chart__stem" />
-                                        <g transform={`translate(${ex},${ey})`}>
-                                            <EventIcon kind={event.kind} colour={colour} />
+                                    />
+                                ))}
+                                {placed.map(({ group, ey, faded, single }, i) => {
+                                    const colour = group.side === "home" ? home.colour : away.colour;
+                                    const playerId = single?.playerId ?? null;
+                                    return (
+                                        <g
+                                            key={i}
+                                            className={playerId ? "momentum-chart__event is-clickable" : "momentum-chart__event"}
+                                            opacity={faded ? 0.2 : 1}
+                                            onMouseEnter={mouse => {
+                                                setHoveredEvent({ group, clientX: mouse.clientX, clientY: mouse.clientY });
+                                                if (playerId) {
+                                                    onHoverPlayer?.(playerId);
+                                                }
+                                            }}
+                                            onMouseLeave={() => {
+                                                setHoveredEvent(null);
+                                                onHoverPlayer?.(null);
+                                            }}
+                                            {...benchHandlers(
+                                                () => playerId && onSelectPlayer?.(playerId),
+                                                () => playerId && onBenchPlayer?.(playerId)
+                                            )}
+                                        >
+                                            <g transform={`translate(${group.px},${ey})`}>
+                                                <circle r={9} fill="transparent" />
+                                                <EventIcon kind={group.kind} colour={colour} />
+                                                {group.events.length > 1 && (
+                                                    <text x={8} dy="0.35em" className="momentum-chart__count">
+                                                        ×{group.events.length}
+                                                    </text>
+                                                )}
+                                            </g>
                                         </g>
-                                    </g>
-                                );
-                            });
+                                    );
+                                })}
+                            </g>
+                        );
                     })()}
 
                     {/* Highlighted player's involvements */}
@@ -384,16 +436,21 @@ export function MomentumChart({
                         top: hoveredEvent.clientY + 14,
                     }}
                 >
-                    <div className="momentum-chart__tooltip-meta">{EVENT_LABEL[hoveredEvent.event.kind]}</div>
-                    <div className="momentum-chart__tooltip-line">
-                        {hoveredEvent.event.incident
-                            ? describeIncident(hoveredEvent.event.incident, home.shortName, away.shortName)
-                            : hoveredEvent.event.shot
-                            ? `${minuteLabel(hoveredEvent.event.shot)} Missed penalty ${
-                                  hoveredEvent.event.side === "home" ? home.shortName : away.shortName
-                              }: ${hoveredEvent.event.shot.playerName} (${SHOT_LABEL[hoveredEvent.event.shot.result].toLowerCase()})`
-                            : ""}
+                    <div className="momentum-chart__tooltip-meta">
+                        {EVENT_LABEL[hoveredEvent.group.kind]}
+                        {hoveredEvent.group.events.length > 1 ? ` ×${hoveredEvent.group.events.length}` : ""}
                     </div>
+                    {hoveredEvent.group.events.map((event, i) => (
+                        <div key={i} className="momentum-chart__tooltip-line">
+                            {event.incident
+                                ? describeIncident(event.incident, home.shortName, away.shortName)
+                                : event.shot
+                                ? `${minuteLabel(event.shot)} Missed penalty ${event.side === "home" ? home.shortName : away.shortName}: ${
+                                      event.shot.playerName
+                                  } (${SHOT_LABEL[event.shot.result].toLowerCase()})`
+                                : ""}
+                        </div>
+                    ))}
                 </div>
             )}
 
