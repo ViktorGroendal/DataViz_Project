@@ -3,6 +3,7 @@ import { memo } from "react";
 import { useElementSize } from "../shared/useElementSize";
 import { CONTEXT_GREY, dimClass, type CompareItem, formatCount } from "./compareItems";
 import { ItemMark } from "./ItemMark";
+import { ChartLegend, LegendItem } from "../shared/ChartLegend";
 import type { Distribution } from "./seasonContext";
 
 //Season strips: one row per stat. The whole season (the right peer group)
@@ -149,7 +150,7 @@ export function SeasonStrips({ groups, items, peerNoun, hovered, onHover }: Prop
     const plotRight = valuesLeft - 34;
     const rowH = HIST_H + AXIS_H + 4 + LANE * items.length + 16;
     const headH = 46;
-    const height = headH + groups.reduce((sum, group) => sum + GROUP_H + group.rows.length * rowH, 0) + 26;
+    const height = headH + groups.reduce((sum, group) => sum + GROUP_H + group.rows.length * rowH, 0) + 4;
 
     //Top of every group and row, laid out once before drawing.
     const layout = groups.reduce<{ top: number; groups: { top: number; rowTops: number[] }[] }>(
@@ -257,11 +258,30 @@ export function SeasonStrips({ groups, items, peerNoun, hovered, onHover }: Prop
                             </g>
                         );
                     })}
-                    <text className="cmp-caption" x={0} y={height - 8}>
-                        {`Grey histograms: how many of the season’s ${peerNoun} fell in each bin (hover a bin for the count). Each mark sits at the item’s own value.`}
-                    </text>
                 </svg>
             )}
+            <ChartLegend>
+                <LegendItem
+                    swatch={
+                        <svg width={18} height={12} aria-hidden="true">
+                            <path d="M0,12V5H6V1H12V7H18V12Z" fill={CONTEXT_GREY} />
+                        </svg>
+                    }
+                >
+                    the season’s {peerNoun} per bin
+                </LegendItem>
+                <LegendItem
+                    swatch={
+                        <svg width={items.length * 14} height={12} aria-hidden="true">
+                            {items.map((item, k) => (
+                                <ItemMark key={item.letter} item={item} x={6 + k * 14} y={6} size={46} />
+                            ))}
+                        </svg>
+                    }
+                >
+                    each compared {peerNoun === "matches" ? "match" : "performance"}
+                </LegendItem>
+            </ChartLegend>
         </div>
     );
 }

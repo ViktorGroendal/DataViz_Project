@@ -1,20 +1,18 @@
 import * as d3 from "d3";
 import type { MomentumPoint } from "../../../types/MatchDetail";
 import { useElementSize } from "../shared/useElementSize";
-import { CONTEXT_GREY, dimClass, type CompareItem } from "./compareItems";
-import { ItemMark } from "./ItemMark";
-import type { MomentumMean } from "./seasonContext";
+import { DASHES, dimClass, type CompareItem } from "./compareItems";
+import { ItemBadge, ItemMark } from "./ItemMark";
+import { ChartLegend } from "../shared/ChartLegend";
 
 //Momentum of the compared matches, minute by minute (home side above the
-//zero line, as stored). Two matches are SUPERPOSED on one axis, so they are
-//compared directly; from three on the lines would tangle, so each match gets
-//its own panel on identical scales (juxtaposition) - the trade-off between
-//the two designs in Lecture05 s30.
-//Under them, on the same minute axis, the season as context: ONE signed
-//series, the per-minute mean over all 380 matches (above the line = home
-//sides on top in that minute on average). Its values are a few points
-//against the matches' tens, so it gets its own, labelled y scale in its own
-//strip - drawn on the match axis it would be a flat line on zero.
+//zero line, as stored). Up to three matches are SUPERPOSED on one axis, so
+//they are compared directly, like the score lines above: each keeps its
+//colour and gets its own line pattern (the same patterns as the score
+//chart), and hovering a match (line or legend) dims the others. These lines
+//are jagged and cross zero constantly, so from four on they would tangle:
+//each match then gets its own panel on identical scales (juxtaposition) -
+//the trade-off between the two designs in Lecture05 s30.
 
 export interface MomentumSeries {
     item: CompareItem;
@@ -24,7 +22,6 @@ export interface MomentumSeries {
 
 interface Props {
     series: MomentumSeries[];
-    season: MomentumMean[];
     hovered: string | null;
     onHover: (letter: string | null) => void;
 }
@@ -32,13 +29,14 @@ interface Props {
 const LEFT = 52;
 const RIGHT = 24;
 const SUPER_H = 170;
+//Most matches drawn on one plot.
+const MAX_SUPERPOSED = 3;
 const MULTI_H = 78;
-const SEASON_H = 64;
-const SEASON_GAP = 46;
 
-export function MomentumCompare({ series, season, hovered, onHover }: Props) {
+export function MomentumCompare({ series, hovered, onHover }: Props) {
     const [ref, { width }] = useElementSize<HTMLDivElement>();
-    const superposed = series.length === 2;
+    const superposed = series.length <= MAX_SUPERPOSED;
+    const superH = series.length === 3 ? SUPER_H + 30 : SUPER_H;
     const extent = d3.max(series.flatMap(s => s.momentum.map(p => Math.abs(p.value)))) || 1;
     const x = d3.scaleLinear().domain([1, 90.5]).range([LEFT, Math.max(LEFT + 100, width - RIGHT)]);
     const ticks = [1, 15, 30, 45, 60, 75, 90];
@@ -73,7 +71,7 @@ export function MomentumCompare({ series, season, hovered, onHover }: Props) {
                                 fill="none"
                                 stroke={s.item.colour}
                                 strokeWidth={1.8}
-                                strokeDasharray={k === 1 ? "5 3" : undefined}
+                                strokeDasharray={list.length > 1 ? DASHES[k] : undefined}
                             />
                             <path
                                 d={d3.line<MomentumPoint>().x(p => x(p.minute)).y(p => y(p.value))(s.momentum) ?? undefined}
@@ -101,68 +99,14 @@ export function MomentumCompare({ series, season, hovered, onHover }: Props) {
         );
     };
 
-    const matchesH = superposed ? SUPER_H + 40 : series.length * (MULTI_H + 44);
-    const height = matchesH + SEASON_GAP + SEASON_H + 20;
-
-    //The season strip: own symmetric scale, rounded up to a whole number.
-    const seasonTop = matchesH + SEASON_GAP;
-    const seasonMax = Math.max(1, Math.ceil(d3.max(season, m => Math.abs(m.mean)) ?? 1));
-    const sy = d3.scaleLinear().domain([-seasonMax, seasonMax]).range([seasonTop + SEASON_H, seasonTop]);
-    const step = season.length > 1 ? x(season[1].minute) - x(season[0].minute) : 4;
-    const seasonStrip = (
-        <g>
-            <text className="cmp-row-title" x={0} y={seasonTop - 20}>
-                Season average · all {d3.max(season, m => m.n) ?? 0} matches
-            </text>
-            <text className="cmp-caption" x={0} y={seasonTop - 7}>
-                Mean momentum per minute, home minus away · own scale
-            </text>
-            <path
-                d={
-                    d3
-                        .area<MomentumMean>()
-                        .x(m => x(m.minute))
-                        .y0(sy(0))
-                        .y1(m => sy(m.mean))(season) ?? undefined
-                }
-                fill={CONTEXT_GREY}
-                fillOpacity={0.55}
-                stroke={CONTEXT_GREY}
-                strokeWidth={1}
-            />
-            <line className="cmp-zero" x1={x.range()[0]} x2={x.range()[1]} y1={sy(0)} y2={sy(0)} />
-            {[seasonMax, -seasonMax].map(v => (
-                <g key={v}>
-                    <line className="cmp-grid" x1={x.range()[0]} x2={x.range()[1]} y1={sy(v)} y2={sy(v)} />
-                    <text className="cmp-tick" x={LEFT - 6} y={sy(v) + 3.5} textAnchor="end">
-                        {v > 0 ? `+${v} home` : `−${-v} away`}
-                    </text>
-                </g>
-            ))}
-            {season.map(m => (
-                <rect key={m.minute} x={x(m.minute) - step / 2} width={step} y={seasonTop} height={SEASON_H} fill="transparent">
-                    <title>{`Minute ${m.minute}: ${m.mean >= 0 ? "home" : "away"} sides on top by ${Math.abs(m.mean).toFixed(1)} on average (${m.n} matches)`}</title>
-                </rect>
-            ))}
-            <g className="cmp-axis">
-                {ticks.map(m => (
-                    <text key={m} x={x(m)} y={seasonTop + SEASON_H + 13} textAnchor="middle">
-                        {m}′
-                    </text>
-                ))}
-            </g>
-        </g>
-    );
+    const height = superposed ? superH + 40 : series.length * (MULTI_H + 44);
     return (
         <div ref={ref} className="cmp-chart">
             {width > 0 && (
                 <svg width={width} height={height} role="img" aria-label="Momentum of the compared matches">
                     {superposed ? (
                         <>
-                            <text className="cmp-caption" x={LEFT} y={12}>
-                                {series[0].item.letter} solid · {series[1].item.letter} dashed
-                            </text>
-                            {panel(24, SUPER_H, series, "super")}
+                            {panel(24, superH, series, "super")}
                         </>
                     ) : (
                         series.map((s, k) => {
@@ -178,8 +122,24 @@ export function MomentumCompare({ series, season, hovered, onHover }: Props) {
                             );
                         })
                     )}
-                    {season.length > 0 && seasonStrip}
                 </svg>
+            )}
+            {superposed && (
+                <ChartLegend>
+                    {series.map((s, k) => (
+                        <span
+                            key={s.item.letter}
+                            className={`chart-legend__item ${dimClass(hovered, s.item.letter) ?? ""}`}
+                            onMouseEnter={() => onHover(s.item.letter)}
+                            onMouseLeave={() => onHover(null)}
+                        >
+                            <svg width={30} height={12} aria-hidden="true">
+                                <line x1={1} x2={29} y1={6} y2={6} stroke={s.item.colour} strokeWidth={2} strokeDasharray={DASHES[k]} />
+                            </svg>
+                            <ItemBadge item={s.item} /> <span className="cmp-legend-title">{s.title}</span>
+                        </span>
+                    ))}
+                </ChartLegend>
             )}
         </div>
     );

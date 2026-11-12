@@ -1,6 +1,6 @@
-import { benchHandlers } from "../shared/benchGesture";
+import { PLAYER_GESTURES, playerHandlers } from "../shared/benchGesture";
 import * as d3 from "d3";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { Match } from "../../../types/Match";
 import type { MatchDetail } from "../../../types/MatchDetail";
 import type { TeamPositionsMap } from "../../../types/TeamPosition";
@@ -8,15 +8,16 @@ import type { ClubColourMap } from "../../../types/ClubColours";
 import { MatchDetailAccessor } from "../../../data/MatchDetailAccessor";
 import { ClubColourAccessor } from "../../../data/ClubColourAccessor";
 import { PopupWindow } from "../shared/PopupWindow";
-import { formatStanding, matchStanding, standingCaption } from "../shared/matchStanding";
+import { formatStanding, matchStanding } from "../shared/matchStanding";
 import { matchSideColours } from "../shared/matchColours";
 import { usePrefersDark } from "../shared/usePrefersDark";
 import { EventIcon, MomentumChart } from "./MomentumChart";
 import { EVENT_LABEL, type EventKind } from "./matchEvents";
-import { buildPercentileTable, glyphValues, type PercentileTable } from "../../../data/performancePercentiles";
+import { buildGlyphScale, glyphValues, type GlyphScale } from "../../../data/matchGlyphs";
 import { ShotsSection } from "./ShotsSection";
 import { LineupPitches, type LineupMode } from "./LineupPitches";
 import { PlayerWindow } from "./PlayerWindow";
+import { ChartLegend, LegendGroup, LegendItem } from "../shared/ChartLegend";
 import type { FilterResult } from "../../../data/matchFilters";
 import "./MatchWindow.css";
 import "./MatchParts.css";
@@ -41,8 +42,6 @@ const SURFACE_LIGHT = "#fcfcfb";
 const SURFACE_DARK = "#1a1a19";
 
 let clubColoursPromise: Promise<ClubColourMap> | null = null;
-//Season percentiles for the player glyphs, built once from every match.
-let percentilePromise: Promise<PercentileTable> | null = null;
 
 interface Props {
     match: Match;
@@ -62,6 +61,9 @@ interface Props {
     onTogglePlayerBench?: (playerId: string) => void;
 }
 
+//The glyphs' season reference values, built once from every match.
+let glyphScalePromise: Promise<GlyphScale> | null = null;
+
 export function MatchWindow({
     match,
     positions,
@@ -75,9 +77,38 @@ export function MatchWindow({
 }: Props) {
     const [detail, setDetail] = useState<{ index: number; data: MatchDetail } | null>(null);
     const [clubColours, setClubColours] = useState<ClubColourMap | null>(null);
-    const [highlightedPlayerId, setHighlightedPlayerId] = useState<string | null>(null);
+    const [hoveredPlayerId, setHighlightedPlayerId] = useState<string | null>(null);
+    //A player picked by a click, like a selected club in the Overview: he
+    //stays highlighted in every view (his shots, events, place on the pitch)
+    //while you scroll, until clicked again or cleared.
+    const [markedPlayerId, setMarkedPlayerId] = useState<string | null>(null);
+    const highlightedPlayerId = hoveredPlayerId ?? markedPlayerId;
+    //A double click on a player selects him (or clears him again) and, from
+    //the momentum chart or the lineups, brings his shots into view; a click
+    //opens his profile (shared/benchGesture.ts).
+    const toggleMarked = (playerId: string, showShots = false) => {
+        const selecting = markedPlayerId !== playerId;
+        setMarkedPlayerId(selecting ? playerId : null);
+        if (selecting && showShots) {
+            document.getElementById(`shots-${match.index}`)?.scrollIntoView({ behavior: "smooth", block: "start" });
+        }
+    };
+    const selectAndShowShots = (playerId: string) => toggleMarked(playerId, true);
     const [selectedPlayerId, setSelectedPlayerId] = useState<string | null>(initialPlayerId);
     const [lineupMode, setLineupMode] = useState<LineupMode>("formation");
+    const [glyphScale, setGlyphScale] = useState<GlyphScale | null>(null);
+    useEffect(() => {
+        let cancelled = false;
+        glyphScalePromise ??= new MatchDetailAccessor().getAllMatchDetails().then(buildGlyphScale);
+        glyphScalePromise.then(scale => {
+            if (!cancelled) {
+                setGlyphScale(scale);
+            }
+        });
+        return () => {
+            cancelled = true;
+        };
+    }, []);
 
     function openPlayer(playerId: string) {
         setHighlightedPlayerId(null);
@@ -97,19 +128,6 @@ export function MatchWindow({
         };
     }, [match.index]);
 
-    const [percentiles, setPercentiles] = useState<PercentileTable | null>(null);
-    useEffect(() => {
-        let cancelled = false;
-        percentilePromise ??= new MatchDetailAccessor().getAllMatchDetails().then(buildPercentileTable);
-        percentilePromise.then(table => {
-            if (!cancelled) {
-                setPercentiles(table);
-            }
-        });
-        return () => {
-            cancelled = true;
-        };
-    }, []);
 
     useEffect(() => {
         let cancelled = false;
@@ -139,8 +157,11 @@ export function MatchWindow({
     const goalsInData = data?.incidents.filter(incident => incident.type === "goal").length ?? 0;
     const goalsInScore = home.score + away.score;
     const selectedPlayer = data?.players.find(player => player.playerId === selectedPlayerId) ?? null;
-    const glyphs =
-        data && percentiles ? new Map(data.players.map(player => [player.playerId, glyphValues(player, percentiles)])) : null;
+    //Star glyph spokes: each player's match stats on the fixed season scale.
+    const glyphs = useMemo(
+        () => (data && glyphScale ? new Map(data.players.map(player => [player.playerId, glyphValues(player, glyphScale)])) : null),
+        [data, glyphScale]
+    );
     //Event kinds that occur in this match (for the momentum legend).
     const eventKinds: EventKind[] = data
         ? (Object.keys(EVENT_LABEL) as EventKind[]).filter(kind =>
@@ -203,10 +224,11 @@ export function MatchWindow({
                     </div>
                     <div className="match-window__standing">
                         <span>{formatStanding(standing.home)}</span>
-                        <span className="match-window__muted">position</span>
+                        <span className="match-window__muted">
+                            {match.gameweek <= 1 ? "position after GW1" : `position GW${match.gameweek - 1} → GW${match.gameweek}`}
+                        </span>
                         <span>{formatStanding(standing.away)}</span>
                     </div>
-                    <div className="match-window__muted match-window__center">{standingCaption(match.gameweek)}</div>
                     {filter?.active && (
                         <div className="match-window__filter">
                             {!filter.passing.has(match.index) ? (
@@ -221,7 +243,9 @@ export function MatchWindow({
                                             className="match-window__filter-player"
                                             onMouseEnter={() => setHighlightedPlayerId(performance.player.playerId)}
                                             onMouseLeave={() => setHighlightedPlayerId(null)}
-                                            {...benchHandlers(
+                                            title={PLAYER_GESTURES}
+                                            {...playerHandlers(
+                                                () => selectAndShowShots(performance.player.playerId),
                                                 () => openPlayer(performance.player.playerId),
                                                 () => onTogglePlayerBench?.(performance.player.playerId)
                                             )}
@@ -238,10 +262,10 @@ export function MatchWindow({
                     )}
                 </header>
 
+
                 <section className="match-window__section">
                     <div className="match-window__section-head">
                         <h3 className="match-window__section-title">Momentum</h3>
-                        <span className="match-window__muted">which side was on top, minute by minute</span>
                     </div>
                     {data ? (
                         <>
@@ -253,22 +277,31 @@ export function MatchWindow({
                                 away={{ shortName: away.shortName, teamName: away.teamName, colour: colours.away }}
                                 highlightedPlayerId={highlightedPlayerId}
                                 onHoverPlayer={setHighlightedPlayerId}
-                                onSelectPlayer={openPlayer}
+                                onSelectPlayer={selectAndShowShots}
+                                onOpenPlayer={openPlayer}
                                 onBenchPlayer={onTogglePlayerBench}
                             />
-                            <div className="match-window__legend">
-                                {eventKinds.map(kind => (
-                                    <span key={kind}>
-                                        <svg width={16} height={16} aria-hidden="true">
-                                            <g transform="translate(8,8)">
-                                                <EventIcon kind={kind} colour="#8a8984" />
-                                            </g>
-                                        </svg>
-                                        {EVENT_LABEL[kind]}
-                                    </span>
-                                ))}
-                                <span className="match-window__muted">×3 = three events close together · hover an icon for who and when</span>
-                            </div>
+                            <ChartLegend align="center">
+                                <LegendGroup>
+                                    {eventKinds.map(kind => (
+                                        <LegendItem
+                                            key={kind}
+                                            swatch={
+                                                <svg width={16} height={16} aria-hidden="true">
+                                                    <g transform="translate(8,8)">
+                                                        <EventIcon kind={kind} colour="#8a8984" />
+                                                    </g>
+                                                </svg>
+                                            }
+                                        >
+                                            {EVENT_LABEL[kind]}
+                                        </LegendItem>
+                                    ))}
+                                </LegendGroup>
+                                <LegendGroup>
+                                    <LegendItem swatch={<span className="match-window__legend-count">×2</span>}>events close together</LegendItem>
+                                </LegendGroup>
+                            </ChartLegend>
                             {goalsInData !== goalsInScore && (
                                 <p className="match-window__note">
                                     The event data for this match lists {goalsInData} goal{goalsInData === 1 ? "" : "s"}, while the
@@ -283,10 +316,9 @@ export function MatchWindow({
 
                 {data && (
                     <>
-                        <section className="match-window__section">
+                        <section className="match-window__section" id={`shots-${match.index}`}>
                             <div className="match-window__section-head">
                                 <h3 className="match-window__section-title">Shots</h3>
-                                <span className="match-window__muted">where each shot crossed the goal line (seen from the shooter) and where it was taken from · drag on a pitch to select an area</span>
                             </div>
                             <ShotsSection
                                 shots={data.shots}
@@ -294,7 +326,8 @@ export function MatchWindow({
                                 away={{ side: "away", shortName: away.shortName, teamName: away.teamName }}
                                 highlightedPlayerId={highlightedPlayerId}
                                 onHoverPlayer={setHighlightedPlayerId}
-                                onSelectPlayer={openPlayer}
+                                onSelectPlayer={toggleMarked}
+                                onOpenPlayer={openPlayer}
                                 onBenchPlayer={onTogglePlayerBench}
                             />
                         </section>
@@ -302,9 +335,6 @@ export function MatchWindow({
                         <section className="match-window__section">
                             <div className="match-window__section-head">
                                 <h3 className="match-window__section-title">Lineups</h3>
-                                <span className="match-window__muted">
-                                    {lineupMode === "formation" ? "starting XI in its formation" : "average position of the starting XI"}
-                                </span>
                             </div>
                             <LineupPitches
                                 key={match.index}
@@ -317,7 +347,8 @@ export function MatchWindow({
                                 glyphs={glyphs}
                                 highlightedPlayerId={highlightedPlayerId}
                                 onHoverPlayer={setHighlightedPlayerId}
-                                onSelectPlayer={openPlayer}
+                                onSelectPlayer={selectAndShowShots}
+                                onOpenPlayer={openPlayer}
                                 onBenchPlayer={onTogglePlayerBench}
                             />
                         </section>
@@ -333,6 +364,9 @@ export function MatchWindow({
                     colour={selectedPlayer.teamSide === "home" ? colours.home : colours.away}
                     incidents={data.incidents}
                     shots={data.shots}
+                    players={data.players}
+                    momentum={data.momentum}
+                    glyph={glyphs?.get(selectedPlayer.playerId) ?? null}
                     parentCrumbs={[
                         { label: "Overview", onSelect: onClose },
                         { label: title, onSelect: () => setSelectedPlayerId(null) },

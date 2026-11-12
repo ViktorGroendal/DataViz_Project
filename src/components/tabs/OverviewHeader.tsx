@@ -23,7 +23,6 @@ interface Props {
     onSelectionChange: (next: Set<string>) => void;
     hoveredTeam: string | null;
     onHoverTeam: (teamCode: string | null) => void;
-    topSix: string[];
     gwRange: [number, number];
     canUndo: boolean;
     canRedo: boolean;
@@ -45,7 +44,6 @@ export function OverviewHeader({
     onSelectionChange,
     hoveredTeam,
     onHoverTeam,
-    topSix,
     gwRange,
     canUndo,
     canRedo,
@@ -66,7 +64,6 @@ export function OverviewHeader({
         }
         onSelectionChange(next);
     };
-    const isTopSix = topSix.length > 0 && topSix.length === selectedTeams.size && topSix.every(code => selectedTeams.has(code));
 
     return (
         <header className="ov-header">
@@ -91,9 +88,6 @@ export function OverviewHeader({
                         </button>
                     );
                 })}
-                <button type="button" className="ov-button" disabled={isTopSix || topSix.length === 0} onClick={() => onSelectionChange(new Set(topSix))}>
-                    Select top six
-                </button>
                 <button type="button" className="ov-button" disabled={selectedTeams.size === 0} onClick={() => onSelectionChange(new Set())}>
                     Clear
                 </button>

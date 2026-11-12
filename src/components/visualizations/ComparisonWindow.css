@@ -235,25 +235,8 @@
     gap: 12px 28px;
 }
 
-.cmp-goal-legend {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 6px 18px;
-    margin: 4px 0 10px;
-    font-size: 0.75rem;
-    color: var(--color-text-secondary, #52514e);
-}
 
-.cmp-goal-legend__item {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-}
 
-.cmp-goal-legend__note {
-    font-size: 0.6875rem;
-}
 
 .cmp-goal-cell:hover {
     stroke: var(--color-brush-hover, #8a21fc);
@@ -264,4 +247,14 @@
     font-weight: 700;
     font-size: 0.85rem;
     margin-bottom: 4px;
+}
+
+/* Legend of the overlaid score timeline (comparison/GameStateTimelines.tsx) */
+
+
+
+/* Item name inside a chart legend */
+.cmp-legend-title {
+    font-weight: 600;
+    color: var(--color-text-primary);
 }

@@ -21,6 +21,7 @@ import { MiniLeague } from "../visualizations/MiniLeague";
 import { OverviewPanel } from "./OverviewPanel";
 import { OverviewHeader, type HeaderClub } from "./OverviewHeader";
 import { useHistory } from "./useHistory";
+import { loadPresets, storePresets, type Preset } from "../../data/filterPresets";
 import "./OverviewTab.css";
 
 const MIN_GAMEWEEK = 1;
@@ -89,6 +90,12 @@ export function OverviewTab({ teamPositions }: OverviewTabProps) {
         storeBench(bench);
     }, [bench]);
     const benchedMatches = useMemo(() => new Set(bench.matches), [bench]);
+
+    //Saved filter sets (shown in the filter panel), kept in localStorage.
+    const [presets, setPresets] = useState<Preset[]>(loadPresets);
+    useEffect(() => {
+        storePresets(presets);
+    }, [presets]);
 
     //Comparison of ticked bench items, in its own pop-up window (the bench
     //panel is too small to hold it).
@@ -199,16 +206,21 @@ export function OverviewTab({ teamPositions }: OverviewTabProps) {
             }))
             .filter(club => teamPositions.has(club.teamCode));
     }, [table, teamPositions]);
-    const topSix = clubs.slice(0, 6).map(club => club.teamCode);
     const clubLabels = useMemo(() => new Map(clubs.map(club => [club.teamCode, club.shortName])), [clubs]);
 
-    //Undo / redo over what the user explores with: selection, range, filters.
-    const historyKey = JSON.stringify({ selected: [...selectedTeams], range: gwRange, filters });
-    const restore = useCallback((state: { selected: string[]; range: [number, number]; filters: FilterRow[] }) => {
-        setSelectedTeams(new Set(state.selected));
-        setGwRange(state.range);
-        setFilters(state.filters);
-    }, []);
+    //Undo / redo over every change the user makes: selection, range, filters,
+    //the bench and the saved filter sets.
+    const historyKey = JSON.stringify({ selected: [...selectedTeams], range: gwRange, filters, bench, presets });
+    const restore = useCallback(
+        (state: { selected: string[]; range: [number, number]; filters: FilterRow[]; bench: Bench; presets: Preset[] }) => {
+            setSelectedTeams(new Set(state.selected));
+            setGwRange(state.range);
+            setFilters(state.filters);
+            setBench(state.bench);
+            setPresets(state.presets);
+        },
+        []
+    );
     const history = useHistory(historyKey, restore);
     const [miniLeagueOpen, setMiniLeagueOpen] = useState(false);
     const windowOpen = openMatch !== null || comparison !== null || miniLeagueOpen;
@@ -258,7 +270,6 @@ export function OverviewTab({ teamPositions }: OverviewTabProps) {
                 onSelectionChange={setSelectedTeams}
                 hoveredTeam={hoveredTeam}
                 onHoverTeam={setHoveredTeam}
-                topSix={topSix}
                 gwRange={gwRange}
                 canUndo={history.canUndo}
                 canRedo={history.canRedo}
@@ -342,6 +353,12 @@ export function OverviewTab({ teamPositions }: OverviewTabProps) {
                                         On the bench
                                     </span>
                                 )}
+                                {selectedTeams.size >= 2 && (
+                                    <span>
+                                        <i className="ov-swatch ov-swatch--h2h" />
+                                        Played each other
+                                    </span>
+                                )}
                                 {passingCount !== null && (
                                     <>
                                         <span>
@@ -390,7 +407,6 @@ export function OverviewTab({ teamPositions }: OverviewTabProps) {
                         style={{ flex: "0 0 auto" }}
                         body="auto"
                         title="Filters"
-                        caption="Click a tag to add it; type numbers. Everything combines with AND."
                         help={
                             <>
                                 Match filters are about the match (e.g. comeback, total goals); player filters are about one player’s
@@ -406,12 +422,14 @@ export function OverviewTab({ teamPositions }: OverviewTabProps) {
                             data={filterData}
                             result={filterResult}
                             totalMatches={matches?.length ?? 0}
+                            presets={presets}
+                            onPresetsChange={setPresets}
                         />
                     </OverviewPanel>
                 </div>
                 <div className="ov__column ov__column--right">
                     <OverviewPanel
-                        style={{ flex: "1 1 0", minHeight: 470 }}
+                        style={{ flex: "1 1 0", minHeight: 300 }}
                         label={`Points ladder, GW ${startGw}–${endGw}`}
                         legend={
                             isSeasonTable && (
@@ -449,8 +467,9 @@ export function OverviewTab({ teamPositions }: OverviewTabProps) {
                         )}
                     </OverviewPanel>
                     <OverviewPanel
-                        style={{ flex: "0 0 auto", height: MINI_LEAGUE_HEIGHT }}
+                        style={{ flex: "0 0 auto", height: selectedTeams.size >= 2 ? MINI_LEAGUE_HEIGHT : undefined }}
                         body="auto"
+                        floatingBar
                         label="Selection mini-league"
                         actions={
                             selectedTeams.size >= 2 && (
@@ -464,8 +483,8 @@ export function OverviewTab({ teamPositions }: OverviewTabProps) {
                                 Only the matches the selected clubs played against each other inside the gameweek range. Bar: share of the
                                 points available in those matches that the club won. Grid: the row club’s result against the column club,
                                 one letter per meeting in kick-off order; outlined = passes the filter. Hover a letter to find the match in
-                                the other views; click it to open it. The panel holds the first {MINI_LEAGUE_CLUBS} clubs selected; Expand
-                                shows all of them.
+                                the other views; click it to open it. The league is counted over all selected clubs; the panel shows its top{" "}
+                                {MINI_LEAGUE_CLUBS} and Expand shows all of them.
                             </>
                         }
                     >
@@ -474,9 +493,19 @@ export function OverviewTab({ teamPositions }: OverviewTabProps) {
                         )}
                     </OverviewPanel>
                     <OverviewPanel
-                        style={{ flex: "0 0 auto", height: 300 }}
+                        style={{ flex: "0 1 auto", minHeight: 190 }}
                         title="The bench"
-                        caption="Sorted by date. ⌘/Ctrl-click a match or a player to bench it."
+                        caption="⌘/Ctrl-click a match or a player to bench it."
+                        actions={
+                            <button
+                                type="button"
+                                className="bench__clear"
+                                disabled={bench.matches.length === 0 && bench.performances.length === 0}
+                                onClick={() => setBench(EMPTY_BENCH)}
+                            >
+                                Clear all
+                            </button>
+                        }
                         help={
                             <>
                                 Matches and player performances you put aside while exploring. Cmd/Ctrl-click a match cell, or a player in a
@@ -496,7 +525,6 @@ export function OverviewTab({ teamPositions }: OverviewTabProps) {
                             onOpenPerformance={openPerformanceWindow}
                             onRemoveMatch={toggleBenchMatch}
                             onRemovePerformance={toggleBenchPerformance}
-                            onClear={() => setBench(EMPTY_BENCH)}
                             onCompareMatches={items => setComparison({ kind: "matches", items })}
                             onComparePerformances={items => setComparison({ kind: "performances", items })}
                             maxCompare={MAX_COMPARE}
@@ -513,6 +541,7 @@ export function OverviewTab({ teamPositions }: OverviewTabProps) {
                     ]}
                     label="Selection mini-league"
                     onClose={() => setMiniLeagueOpen(false)}
+                    fit
                 >
                     <div className="mini-league-window">
                         <MiniLeague

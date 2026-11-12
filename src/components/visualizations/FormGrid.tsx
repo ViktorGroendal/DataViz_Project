@@ -256,6 +256,20 @@ export function FormGrid({
     useEffect(() => {
         latest.current = { selectedTeams, onSelectionChange, onHoverTeam, onHoverMatch, onOpenMatch, onToggleBench, hoveredMatch };
     });
+    //Head to head: with two or more clubs selected, the matches they played
+    //against each other are ringed in both clubs' rows.
+    const h2h = useMemo(() => {
+        const out = new Set<number>();
+        if (selectedTeams.size >= 2) {
+            for (const match of matches) {
+                if (selectedTeams.has(match.home.teamCode) && selectedTeams.has(match.away.teamCode)) {
+                    out.add(match.index);
+                }
+            }
+        }
+        return out;
+    }, [matches, selectedTeams]);
+
     const handlers = useMemo<RowHandlers>(() => {
         //Double gameweek: the triangle under the pointer (the hovered match).
         const target = (entries: FormEntry[]) =>
@@ -381,6 +395,7 @@ export function FormGrid({
                                     isHovered={isHovered}
                                     showLetters={showLettersAtThisSize && (isSelected || isHovered || filterOn)}
                                     filter={filterOn ? filter : null}
+                                    h2h={h2h}
                                     handlers={handlers}
                                 />
                             );
@@ -522,6 +537,8 @@ interface RowProps {
     showLetters: boolean;
     //Filter result while a filter is on, else null.
     filter: FilterResult | null;
+    //Matches between two selected clubs (head to head), ringed.
+    h2h: Set<number>;
     handlers: RowHandlers;
 }
 
@@ -553,6 +570,7 @@ const RowBody = memo(function RowBody({
     isHovered,
     showLetters,
     filter,
+    h2h,
     handlers,
 }: Omit<RowProps, "opacity">) {
     const layout = gameweekLayout(width);
@@ -682,6 +700,16 @@ const RowBody = memo(function RowBody({
                                     y2={y + cellHeight}
                                 />
                             </>
+                        )}
+                        {entries.some(entry => h2h.has(entry.match.index)) && (
+                            <rect
+                                className="form-grid__h2h"
+                                x={x - 2.5}
+                                y={y - 2.5}
+                                width={cellWidth + 5}
+                                height={cellHeight + 5}
+                                rx={3.5}
+                            />
                         )}
                     </g>
                 );

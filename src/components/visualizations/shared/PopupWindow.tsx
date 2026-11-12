@@ -32,10 +32,13 @@ interface Props {
     nested?: boolean;
     //Buttons for the title bar, left of the close button (e.g. "Put on bench").
     actions?: ReactNode;
+    //Size the window to its content (up to the usual maximum) instead of the
+    //fixed size, for content that is smaller than the window.
+    fit?: boolean;
     children: ReactNode;
 }
 
-export function PopupWindow({ crumbs, label, onClose, nested = false, actions, children }: Props) {
+export function PopupWindow({ crumbs, label, onClose, nested = false, actions, fit = false, children }: Props) {
     const id = useId();
     const windowRef = useRef<HTMLDivElement>(null);
     const onCloseRef = useRef(onClose);
@@ -79,7 +82,7 @@ export function PopupWindow({ crumbs, label, onClose, nested = false, actions, c
         >
             <div
                 ref={windowRef}
-                className={`popup-window${nested ? " popup-window--nested" : ""}`}
+                className={`popup-window${nested ? " popup-window--nested" : ""}${fit ? " popup-window--fit" : ""}`}
                 role="dialog"
                 aria-modal="true"
                 aria-label={label}

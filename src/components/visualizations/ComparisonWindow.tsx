@@ -8,12 +8,11 @@ import { MatchDetailAccessor } from "../../data/MatchDetailAccessor";
 import { goalMeaning, goalsInOrder, winningGoalOf } from "../../data/gameState";
 import { PopupWindow } from "./shared/PopupWindow";
 import { ordinal } from "./shared/matchStanding";
-import { useElementSize } from "./shared/useElementSize";
-import { COMPARE_ITEMS, dimClass, type CompareItem, formatCount } from "./comparison/compareItems";
+import { COMPARE_ITEMS, dimClass, type CompareItem } from "./comparison/compareItems";
 import { ItemBadge } from "./comparison/ItemMark";
-import { distribution, goalGrid, momentumMean, type Distribution } from "./comparison/seasonContext";
+import { distribution, goalGrid, type Distribution } from "./comparison/seasonContext";
 import { matchClock, minuteText, type ClockEvent } from "./comparison/matchClock";
-import { GameStateTimelines, type TimelineMark, type TimelineRow } from "./comparison/GameStateTimelines";
+import { GameStateOverlay, GameStateTimelines, type TimelineMark, type TimelineRow } from "./comparison/GameStateTimelines";
 import { SeasonStrips, type StripGroup } from "./comparison/SeasonStrips";
 import { MomentumCompare } from "./comparison/MomentumCompare";
 import { GoalMouthCompare } from "./comparison/GoalMouthCompare";
@@ -26,18 +25,19 @@ import "./ComparisonWindow.css";
 //is only context and is always grey (Lecture04 s47). Views, top to bottom:
 //
 //Performances
-//- What happened: a game-state timeline per performance (small multiples on
-//  identical scales) with his goals / assists and his minutes, plus the
-//  match context next to it (opponent and positions after GW g−1, result,
-//  comeback, derby). From 4 items the rows become compact event rows and
-//  the context moves into a table.
+//- What happened: the game-state timelines of all performances on ONE plot
+//  (superposed for direct comparison) with his goals / assists and his
+//  minutes, and the match context in a table under it (opponent and
+//  positions after GW g−1, result, comeback, derby). From 4 items the
+//  timelines become compact event rows.
 //- Stats against the season: season strips in the stats' own units, set
 //  against all outfield performances (keepers only against keepers).
 //
 //Matches
-//- How the score developed (score-state timelines + match facts),
-//  momentum (superposed for two, small multiples from three), match stats
-//  against all 380 matches, and where the on-target shots went.
+//- How the score developed (score-state timelines on one plot + a table
+//  of match facts), momentum (superposed for two, small multiples from
+//  three), match stats against all 380 matches, and where the on-target
+//  shots went - also for performances, the player's own shots.
 //
 //Fixed rules: no radial charts, no per-90 scaling, missing is shown as
 //missing (never 0), keepers only against keepers, and there is no combined
@@ -379,7 +379,6 @@ function PerformanceComparison({
     onHover,
     onOpen,
 }: ComparisonProps<BenchedPerformance> & { onOpen: (matchIndex: number, playerId: string) => void }) {
-    const [ref, { width }] = useElementSize<HTMLDivElement>();
     //Season distributions over every performance: heavy, so once per data set, not per hover.
     const grid = useMemo(() => goalGrid(details, GOAL_HEIGHT_M), [details]);
 
@@ -399,7 +398,6 @@ function PerformanceComparison({
     }
 
     const compact = resolved.length >= 4;
-    const showFacts = !compact && width > 760;
 
     //Shared clock over every compared match's goals, substitutions and red cards.
     const clock = matchClock(resolved.flatMap(entry => entry.incidents.filter(i => i.type !== "card" || i.detail !== "yellow")));
@@ -461,6 +459,7 @@ function PerformanceComparison({
             title: player.name,
             subtitle: `${match.home.shortName} ${match.home.score}–${match.away.score} ${match.away.shortName}`,
             note: `GW${match.gameweek} · ${formatDate(match.kickoff)}${unnamed > 0 ? ` · +${unnamed} assist${unnamed === 1 ? "" : "s"}, time not recorded` : ""}`,
+            caveat: unnamed > 0 ? `+${unnamed} assist${unnamed === 1 ? "" : "s"}, time not recorded` : undefined,
             steps: complete ? goals.map(goal => ({ event: goal, diff: diffOf(goal) })) : null,
             marks,
             onPitch: {
@@ -504,7 +503,7 @@ function PerformanceComparison({
     const keepers = resolved.filter(entry => entry.performance.player.position === "G");
 
     return (
-        <div ref={ref} className="cmp-sections">
+        <div className="cmp-sections">
             <ItemHeader
                 entries={resolved.map(({ item, performance, match }) => ({
                     item,
@@ -517,36 +516,37 @@ function PerformanceComparison({
             />
             <section>
                 <h3 className="comparison__heading">What happened</h3>
-                <p className="comparison__muted">
-                    The score over time from his team’s side. Filled mark = his goal, open mark = his assist (only where the data names the
-                    assister), grey dot = any other goal, grey bar = his time on the pitch. Same scales in every row.
-                </p>
-                <GameStateTimelines
-                    rows={rows}
-                    clock={clock}
-                    yCaption="Goal difference from his team’s side"
-                    compact={compact}
-                    showFacts={showFacts}
-                    hovered={hovered}
-                    onHover={onHover}
-                />
-                {!showFacts && (
-                    <ContextTable
-                        items={resolved.map(entry => entry.item)}
-                        names={rows.map(row => row.title)}
+                {compact ? (
+                    <GameStateTimelines
+                        rows={rows}
+                        clock={clock}
+                        yCaption="Goal difference from his team’s side"
+                        compact
+                        markKey={{ filled: "his goal", open: "his assist", context: "other goal", pitch: "his time on the pitch" }}
                         hovered={hovered}
-                        rows={rows[0].facts.map(([label], f) => [label, rows.map(row => row.facts[f][1])] as [string, ReactNode[]])}
+                        onHover={onHover}
+                    />
+                ) : (
+                    <GameStateOverlay
+                        rows={rows}
+                        clock={clock}
+                        yCaption="Goal difference from his team’s side"
+                        hovered={hovered}
+                        onHover={onHover}
+                        markKey={{ filled: "his goal", open: "his assist", context: "other goal", pitch: "his time on the pitch" }}
                     />
                 )}
+                <ContextTable
+                    items={resolved.map(entry => entry.item)}
+                    names={rows.map(row => row.title)}
+                    hovered={hovered}
+                    rows={rows[0].facts.map(([label], f) => [label, rows.map(row => row.facts[f][1])] as [string, ReactNode[]])}
+                />
             </section>
             <Later frames={1}>
                 {() => (
                     <section>
                         <h3 className="comparison__heading">Stats against the season</h3>
-                        <p className="comparison__muted">
-                            Match values as recorded (no per-90 scaling). Outfield players are set against all outfield performances of the season,
-                            goalkeepers only against goalkeepers.
-                        </p>
                         {outfield.length > 0 && (
                             <>
                                 {keepers.length > 0 && <h4 className="cmp-subhead">Outfield players</h4>}
@@ -578,10 +578,6 @@ function PerformanceComparison({
                 {() => (
                     <section>
                         <h3 className="comparison__heading">Where his shots on target went</h3>
-                        <p className="comparison__muted">
-                            Each player’s shots in that match, seen from the front of the goal, against where all {formatCount(grid.n)}{" "}
-                            on-target shots of the season went. Off-target and blocked shots are counted below each goal but have no place on it.
-                        </p>
                         <GoalMouthCompare
                             panels={resolved.map(({ item, performance, match }) => ({
                                 item,
@@ -616,9 +612,7 @@ function MatchComparison({
     onHover,
     onOpen,
 }: ComparisonProps<number> & { onOpen: (matchIndex: number) => void }) {
-    const [ref, { width }] = useElementSize<HTMLDivElement>();
     //Season distributions over every performance: heavy, so once per data set, not per hover.
-    const seasonMomentum = useMemo(() => momentumMean(details), [details]);
     const grid = useMemo(() => goalGrid(details, GOAL_HEIGHT_M), [details]);
 
     const resolved = items
@@ -637,7 +631,6 @@ function MatchComparison({
     }
 
     const compact = resolved.length >= 4;
-    const showFacts = !compact && width > 760;
     const clock = matchClock(resolved.flatMap(entry => entry.detail.incidents.filter(i => i.type === "goal")));
     const label = (match: Match) => `${match.home.shortName} ${match.home.score}–${match.away.score} ${match.away.shortName}`;
 
@@ -700,7 +693,7 @@ function MatchComparison({
     }));
 
     return (
-        <div ref={ref} className="cmp-sections">
+        <div className="cmp-sections">
             <ItemHeader
                 entries={resolved.map(({ item, match }) => ({
                     item,
@@ -713,38 +706,40 @@ function MatchComparison({
             />
             <section>
                 <h3 className="comparison__heading">How the score developed</h3>
-                <p className="comparison__muted">
-                    Goal difference from the home side. Filled mark = home goal, open mark = away goal. Same scales in every row.
-                </p>
-                <GameStateTimelines
-                    rows={rows}
-                    clock={clock}
-                    yCaption="Goal difference from the home side"
-                    compact={compact}
-                    showFacts={showFacts}
-                    hovered={hovered}
-                    onHover={onHover}
-                />
-                {!showFacts && (
-                    <ContextTable
-                        items={resolved.map(entry => entry.item)}
-                        names={rows.map(row => row.title)}
+                {compact ? (
+                    <GameStateTimelines
+                        rows={rows}
+                        clock={clock}
+                        yCaption="Goal difference from the home side"
+                        compact
+                        markKey={{ filled: "home goal", open: "away goal" }}
                         hovered={hovered}
-                        rows={rows[0].facts.map(([factLabel], f) => [factLabel, rows.map(row => row.facts[f][1])] as [string, ReactNode[]])}
+                        onHover={onHover}
+                    />
+                ) : (
+                    <GameStateOverlay
+                        rows={rows}
+                        clock={clock}
+                        yCaption="Goal difference from the home side"
+                        hovered={hovered}
+                        onHover={onHover}
+                        markKey={{ filled: "home goal", open: "away goal" }}
                     />
                 )}
+                <ContextTable
+                    items={resolved.map(entry => entry.item)}
+                    names={rows.map(row => row.title)}
+                    hovered={hovered}
+                    rows={rows[0].facts.map(([factLabel], f) => [factLabel, rows.map(row => row.facts[f][1])] as [string, ReactNode[]])}
+                />
             </section>
             <Later frames={1}>
                 {() => (
                     <section>
                         <h3 className="comparison__heading">Momentum</h3>
-                        <p className="comparison__muted">
-                            Which side was on top, minute by minute (home above the line). {resolved.length === 2 ? "The two matches share one axis." : "One panel per match, identical scales."} Below: the season’s average for each minute as one series, so you can see in which minutes home sides are usually on top.
-                        </p>
                         <MomentumCompare
                             series={resolved.map(({ item, match, detail }) => ({ item, title: label(match), momentum: detail.momentum }))}
-                            season={seasonMomentum}
-                            hovered={hovered}
+                                    hovered={hovered}
                             onHover={onHover}
                         />
                     </section>
@@ -754,7 +749,6 @@ function MatchComparison({
                 {() => (
                     <section>
                         <h3 className="comparison__heading">Match stats against the season</h3>
-                        <p className="comparison__muted">Each compared match against all 380 matches of the season.</p>
                         <SeasonStrips groups={stripGroups} items={resolved.map(entry => entry.item)} peerNoun="matches" hovered={hovered} onHover={onHover} />
                     </section>
                 )}
@@ -763,10 +757,6 @@ function MatchComparison({
                 {() => (
                     <section>
                         <h3 className="comparison__heading">Where the shots on target went</h3>
-                        <p className="comparison__muted">
-                            Seen from the front of the goal they were aimed at, against where all {formatCount(grid.n)} on-target shots of
-                            the season went. Own goals are not shots and don’t appear.
-                        </p>
                         <GoalMouthCompare
                             panels={resolved.map(({ item, match, detail }) => ({
                                 item,

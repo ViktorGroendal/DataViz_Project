@@ -82,6 +82,7 @@
 
 /* Sections */
 .match-window__section {
+    scroll-margin-top: 60px;
     display: flex;
     flex-direction: column;
     gap: 6px;
@@ -99,13 +100,10 @@
     font-weight: 600;
 }
 
-.match-window__legend {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 4px 16px;
-    font-size: 0.75rem;
-    color: var(--color-text-secondary);
-    padding-left: 84px; /* lines up with the chart's plot area */
+.match-window__legend-count {
+    font-size: 10px;
+    font-weight: 700;
+    color: #0b0b0b;
 }
 
 .match-window__key {
@@ -263,3 +261,6 @@
     padding: 1px 9px;
     cursor: pointer;
 }
+
+/* The selected player: sticky, so it stays in view while you scroll from
+   the lineups up to his shots. */

@@ -7,6 +7,7 @@ import { ShotPitch } from "./ShotPitch";
 import { pitchScale } from "./pitchScale";
 import { SHOT_LEGEND, SHOT_TYPES, rectOf, type Region } from "./shotEncoding";
 import { XgSizeKey } from "../shared/XgSizeKey";
+import { ChartLegend, LegendGroup, LegendItem } from "../shared/ChartLegend";
 import { ShotLegendGlyph } from "./shotMarks";
 
 //Both teams' shots side by side (same views, same scales - juxtaposed for
@@ -32,10 +33,11 @@ interface Props {
     highlightedPlayerId: string | null;
     onHoverPlayer: (playerId: string | null) => void;
     onSelectPlayer: (playerId: string) => void;
+    onOpenPlayer: (playerId: string) => void;
     onBenchPlayer?: (playerId: string) => void;
 }
 
-export function ShotsSection({ shots, home, away, highlightedPlayerId, onHoverPlayer, onSelectPlayer, onBenchPlayer }: Props) {
+export function ShotsSection({ shots, home, away, highlightedPlayerId, onHoverPlayer, onSelectPlayer, onOpenPlayer, onBenchPlayer }: Props) {
     const [ref, { width }] = useElementSize<HTMLDivElement>();
     const [hoveredShot, setHoveredShot] = useState<MatchShot | null>(null);
     const [region, setRegion] = useState<Region | null>(null);
@@ -57,15 +59,6 @@ export function ShotsSection({ shots, home, away, highlightedPlayerId, onHoverPl
     return (
         <div className="shots">
             <div className="shots__controls">
-                <div className="shots__legend">
-                    {SHOT_LEGEND.map(({ result, label }) => (
-                        <span key={result}>
-                            <ShotLegendGlyph result={result} />
-                            {label}
-                        </span>
-                    ))}
-                    <XgSizeKey />
-                </div>
                 <div className="shots__types" role="group" aria-label="Shot type">
                     {SHOT_TYPES.map(t => (
                         <button
@@ -104,6 +97,7 @@ export function ShotsSection({ shots, home, away, highlightedPlayerId, onHoverPl
                             highlightedPlayerId,
                             onHoverPlayer,
                             onSelectPlayer,
+                            onOpenPlayer,
                             onBenchPlayer,
                             hoveredShot,
                             onHoverShot: setHoveredShot,
@@ -124,6 +118,16 @@ export function ShotsSection({ shots, home, away, highlightedPlayerId, onHoverPl
                         );
                     })}
             </div>
+            <ChartLegend align="center">
+                <LegendGroup title="Outcome">
+                    {SHOT_LEGEND.map(({ result, label }) => (
+                        <LegendItem key={result} swatch={<ShotLegendGlyph result={result} />}>
+                            {label}
+                        </LegendItem>
+                    ))}
+                </LegendGroup>
+                <XgSizeKey />
+            </ChartLegend>
         </div>
     );
 }

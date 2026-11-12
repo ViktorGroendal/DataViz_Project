@@ -25,10 +25,13 @@ interface Props {
     body?: "fill" | "auto";
     //Accessible name when there is no visible title.
     label?: string;
+    //Title-less panel without a legend: float the buttons in the bottom-right
+    //corner, so the content starts at the top instead of under an empty row.
+    floatingBar?: boolean;
     children: ReactNode;
 }
 
-export function OverviewPanel({ title, caption, legend, help, actions, style, body = "fill", label, children }: Props) {
+export function OverviewPanel({ title, caption, legend, help, actions, style, body = "fill", label, floatingBar = false, children }: Props) {
     const [open, setOpen] = useState(false);
     const helpId = useId();
     const helpButton = help && (
@@ -44,7 +47,7 @@ export function OverviewPanel({ title, caption, legend, help, actions, style, bo
         </button>
     );
     return (
-        <section className={`ov-panel${title ? "" : " ov-panel--bare"}`} style={style} aria-label={title ? undefined : label}>
+        <section className={`ov-panel${title ? "" : " ov-panel--bare"}${floatingBar && !title ? " ov-panel--floating-bar" : ""}`} style={style} aria-label={title ? undefined : label}>
             {title ? (
                 <header className="ov-panel__head">
                     <h2 className="ov-panel__title">{title}</h2>

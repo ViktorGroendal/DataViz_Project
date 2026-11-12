@@ -1,7 +1,8 @@
-import { useState } from "react";
-import { benchHandlers } from "../shared/benchGesture";
+import { useState, type ReactNode } from "react";
+import { ChartLegend, LegendGroup, LegendItem } from "../shared/ChartLegend";
+import { PLAYER_GESTURES, playerHandlers } from "../shared/benchGesture";
 import type { MatchIncident, MatchPlayer, Side } from "../../../types/MatchDetail";
-import { KEEPER_AXES, OUTFIELD_AXES } from "../../../data/performancePercentiles";
+import { KEEPER_AXES, OUTFIELD_AXES, axesOf } from "../../../data/matchGlyphs";
 import { useElementSize } from "../shared/useElementSize";
 import { HOVER_ACCENT, minuteText, shortName } from "./matchVisuals";
 import { PitchMarkings } from "./Pitch";
@@ -15,8 +16,9 @@ const PITCH_SURFACE = "#f2f1ec";
 //Both lineups on two pitches side by side, both attacking upwards, each
 //with its own bench beside it.
 //
-//- Every player is a star glyph (StarGlyph.tsx) of his match stats as
-//  season percentiles, so performances can be compared at a glance by
+//- Every player is a star glyph (StarGlyph.tsx) of his stats in this match
+//  on a fixed season scale (data/matchGlyphs.ts), so performances can be
+//  compared at a glance - within the match and with any other match - by
 //  shape; the exact numbers are in the player window (details on demand).
 //- Toggle FORMATION (the starting XI in its announced shape) vs AVERAGE
 //  POSITION (where each player actually was on average). Switching
@@ -58,11 +60,13 @@ interface Props {
     away: Team;
     mode: LineupMode;
     onModeChange: (mode: LineupMode) => void;
-    //Percentile glyph values per player id (null until the season is loaded).
+    //Glyph spoke lengths per player id, in % of the season reference (null
+    //until the season is loaded).
     glyphs: Map<string, (number | null)[]> | null;
     highlightedPlayerId: string | null;
     onHoverPlayer: (playerId: string | null) => void;
     onSelectPlayer: (playerId: string) => void;
+    onOpenPlayer: (playerId: string) => void;
     //Cmd/Ctrl-click: put the player's performance on the bench.
     onBenchPlayer?: (playerId: string) => void;
 }
@@ -112,7 +116,6 @@ export function LineupPitches(props: Props) {
                         </button>
                     ))}
                 </div>
-                <GlyphLegend />
             </div>
             <div ref={ref} className="lineups__pitches">
                 {width > 0 &&
@@ -132,36 +135,86 @@ export function LineupPitches(props: Props) {
                         />
                     ))}
             </div>
+            <GlyphLegend />
         </div>
     );
 }
 
+//Details on demand: the raw match values behind the glyph's spokes.
+function playerTitle(player: MatchPlayer): string {
+    const head = `${player.name}${player.jersey !== null ? ` (#${player.jersey})` : ""}${
+        player.rating !== null ? ` · rating ${player.rating.toFixed(1)}` : ""
+    }`;
+    const values = axesOf(player).map(axis => {
+        const value = player.stats?.[axis.key];
+        return `${axis.label} ${value === undefined || value === null ? "–" : Number.isInteger(value) ? value : value.toFixed(2)}`;
+    });
+    return `${head}\n${values.join(" · ")}\n${PLAYER_GESTURES}`;
+}
+
 //An example shape for the legend (not a real player).
-const LEGEND_VALUES = [85, 40, 65, 95, 30, 55];
+const LEGEND_VALUES = [85, 40, 65, 120, 30, 55];
 
 //Reference glyphs with the axis names (outfield and keeper).
 function GlyphLegend() {
     const r = 22;
+    const ink = "#52514e";
+    const frame = "#8a8984";
+    //Small swatches: one spoke against its dashed full-length frame.
+    const spoke = (extra: ReactNode, length = 9) => (
+        <svg width={22} height={16} aria-hidden="true">
+            <line x1={3} y1={8} x2={19} y2={8} stroke={frame} strokeWidth={0.8} strokeDasharray="2 2" />
+            <circle cx={3} cy={8} r={1.4} fill={ink} />
+            <line x1={3} y1={8} x2={3 + length} y2={8} stroke={ink} strokeWidth={1.6} strokeLinecap="round" />
+            {extra}
+        </svg>
+    );
     return (
-        <div className="lineups__legend">
+        <ChartLegend align="center">
             {[
                 { title: "Outfield", axes: OUTFIELD_AXES },
                 { title: "Goalkeeper", axes: KEEPER_AXES },
             ].map(({ title, axes }) => (
-                <figure key={title} className="lineups__legend-glyph">
-                    <svg width={190} height={78} aria-hidden="true">
-                        <g transform="translate(95,40)">
-                            <StarGlyph values={LEGEND_VALUES} radius={r} colour="#52514e" labels={axes.map(axis => axis.label)} />
-                        </g>
-                    </svg>
-                    <figcaption>{title}</figcaption>
-                </figure>
+                <LegendGroup key={title}>
+                    <figure className="lineups__legend-glyph">
+                        <svg width={190} height={78} aria-hidden="true">
+                            <g transform="translate(95,40)">
+                                <StarGlyph values={LEGEND_VALUES} radius={r} colour={ink} labels={axes.map(axis => axis.label)} />
+                            </g>
+                        </svg>
+                        <figcaption>{title}</figcaption>
+                    </figure>
+                </LegendGroup>
             ))}
-            <p className="lineups__legend-note">
-                Spoke length = percentile among the season’s outfield (or keeper) performances: centre 0, dashed frame 100 · × = not
-                recorded · dashed outline = came on as a substitute
-            </p>
-        </div>
+            <LegendGroup
+                stacked
+                title="Spoke = match value"
+                hint="On a fixed season scale per stat: 0 at the centre, the dashed frame is the season's 99th percentile (outfield players among outfield players, keepers among keepers). Raw match totals."
+            >
+                <LegendItem swatch={spoke(null)}>frame = season’s 99th percentile</LegendItem>
+                <LegendItem swatch={spoke(<line x1={19} y1={4.5} x2={19} y2={11.5} stroke={ink} strokeWidth={1.8} strokeLinecap="round" />, 16)}>
+                    above it
+                </LegendItem>
+                <LegendItem
+                    swatch={
+                        <svg width={10} height={10} aria-hidden="true">
+                            <path d="M3.2,3.2L6.8,6.8M6.8,3.2L3.2,6.8" stroke={ink} strokeWidth={1} />
+                        </svg>
+                    }
+                >
+                    not recorded
+                </LegendItem>
+                <LegendItem
+                    swatch={
+                        <svg width={18} height={16} aria-hidden="true">
+                            <polygon points="9,2 15,8 9,14 3,8" fill="none" stroke={ink} strokeWidth={1.2} strokeDasharray="2.5 1.5" />
+                        </svg>
+                    }
+                >
+                    substitute
+                </LegendItem>
+            </LegendGroup>
+        </ChartLegend>
     );
 }
 
@@ -183,6 +236,7 @@ function TeamLineup({
     highlightedPlayerId,
     onHoverPlayer,
     onSelectPlayer,
+    onOpenPlayer,
     onBenchPlayer,
 }: Props & {
     team: Team;
@@ -268,8 +322,9 @@ function TeamLineup({
     const interaction = (playerId: string) => ({
         onMouseEnter: () => onHoverPlayer(playerId),
         onMouseLeave: () => onHoverPlayer(null),
-        ...benchHandlers(
+        ...playerHandlers(
             () => onSelectPlayer(playerId),
+            () => onOpenPlayer(playerId),
             () => onBenchPlayer?.(playerId)
         ),
     });
@@ -333,9 +388,7 @@ function TeamLineup({
                                 }}
                                 {...interaction(player.playerId)}
                             >
-                                <title>{`${player.name}${player.jersey !== null ? ` (#${player.jersey})` : ""}${
-                                    player.rating !== null ? ` · rating ${player.rating.toFixed(1)}` : ""
-                                }`}</title>
+                                <title>{playerTitle(player)}</title>
                                 {(isHighlighted || replacedByHighlighted) && (
                                     <circle
                                         r={STARTER_R + 4}
@@ -413,8 +466,10 @@ function TeamLineup({
                                 <button
                                     type="button"
                                     className="lineups__bench-open"
-                                    {...benchHandlers(
+                                    title={PLAYER_GESTURES}
+                                    {...playerHandlers(
                                         () => onSelectPlayer(benched.playerId),
+                                        () => onOpenPlayer(benched.playerId),
                                         () => onBenchPlayer?.(benched.playerId)
                                     )}
                                     onFocus={() => onHoverPlayer(benched.playerId)}

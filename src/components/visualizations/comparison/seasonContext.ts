@@ -3,8 +3,7 @@ import type { MatchDetail } from "../../../types/MatchDetail";
 import { GOAL_WIDTH_M, goalYToMetres, goalZToMetres } from "../shared/goalDimensions";
 
 //The season as context for the compared items: per-stat distributions
-//(histogram + quartiles), the per-minute season momentum and where
-//on-target shots went. Everything is computed from the
+//(histogram + quartiles) and where on-target shots went. Everything is computed from the
 //project data at run time; missing values are left out (never counted as 0).
 
 export interface Distribution {
@@ -67,31 +66,6 @@ export function distribution(values: (number | null | undefined)[]): Distributio
 }
 
 //---------------------------------------------------------------- momentum
-
-export interface MomentumMean {
-    minute: number;
-    //Mean signed momentum over every match with that minute recorded
-    //(home side positive), and how many matches that is.
-    mean: number;
-    n: number;
-}
-
-//The season's momentum as ONE signed series: per minute, the mean over all
-//matches of the home-minus-away value. Above zero = home sides were on top
-//in that minute on average, below = away sides.
-export function momentumMean(details: Map<number, MatchDetail>): MomentumMean[] {
-    const byMinute = new Map<number, number[]>();
-    details.forEach(detail => {
-        for (const point of detail.momentum) {
-            const list = byMinute.get(point.minute) ?? [];
-            list.push(point.value);
-            byMinute.set(point.minute, list);
-        }
-    });
-    return [...byMinute.entries()]
-        .sort((a, b) => a[0] - b[0])
-        .map(([minute, values]) => ({ minute, mean: d3.mean(values) ?? 0, n: values.length }));
-}
 
 //---------------------------------------------------------------- goal mouth
 

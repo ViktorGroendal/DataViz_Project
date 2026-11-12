@@ -1,7 +1,9 @@
 import * as d3 from "d3";
+import type { ReactNode } from "react";
 import { useElementSize } from "../shared/useElementSize";
-import { CONTEXT_GREY, dimClass, type CompareItem } from "./compareItems";
-import { ItemMark } from "./ItemMark";
+import { CONTEXT_GREY, DASHES, dimClass, type CompareItem } from "./compareItems";
+import { ItemBadge, ItemMark } from "./ItemMark";
+import { ChartLegend, LegendGroup, LegendItem } from "../shared/ChartLegend";
 import type { ClockEvent, MatchClock } from "./matchClock";
 
 //Game-state timelines: the running goal difference over the match as a
@@ -40,6 +42,16 @@ export interface TimelineRow {
     onPitch?: { from: ClockEvent | null; to: ClockEvent | null; fromLabel?: string; toLabel?: string };
     facts: [string, string][];
     note?: string;
+    //A data caveat shown in the legend, e.g. an assist without a time.
+    caveat?: string;
+}
+
+//What the filled / open marks, grey dots and grey bars mean here.
+export interface MarkKey {
+    filled: string;
+    open: string;
+    context?: string;
+    pitch?: string;
 }
 
 interface Props {
@@ -50,9 +62,10 @@ interface Props {
     compact: boolean;
     //Draw the facts next to each row (wide windows); otherwise the caller
     //shows them in a table.
-    showFacts: boolean;
+    showFacts?: boolean;
     hovered: string | null;
     onHover: (letter: string | null) => void;
+    markKey: MarkKey;
 }
 
 const LABEL_W = 168;
@@ -70,7 +83,7 @@ interface PlacedLabel {
 
 //Labels sit in up to three tiers above the plot; each takes the lowest
 //tier where it doesn't overlap the previous label in that tier.
-function placeLabels(marks: { x: number; y: number; text: string }[], left: number, right: number): PlacedLabel[] {
+function placeLabels<T extends { x: number; y: number; text: string }>(marks: T[], left: number, right: number): (T & PlacedLabel)[] {
     const ends = [-Infinity, -Infinity, -Infinity];
     return marks.map(mark => {
         const width = mark.text.length * CHAR_W;
@@ -85,7 +98,23 @@ function placeLabels(marks: { x: number; y: number; text: string }[], left: numb
     });
 }
 
-export function GameStateTimelines({ rows, clock, yCaption, compact, showFacts, hovered, onHover }: Props) {
+function MarkKeyGroup({ markKey }: { markKey: MarkKey }) {
+    const swatch = (child: ReactNode, w = 12) => (
+        <svg width={w} height={12} aria-hidden="true">
+            {child}
+        </svg>
+    );
+    return (
+        <LegendGroup>
+            <LegendItem swatch={swatch(<circle cx={6} cy={6} r={4.5} fill="#52514e" />)}>{markKey.filled}</LegendItem>
+            <LegendItem swatch={swatch(<circle cx={6} cy={6} r={4} fill="#fcfcfb" stroke="#52514e" strokeWidth={1.6} />)}>{markKey.open}</LegendItem>
+            {markKey.context && <LegendItem swatch={swatch(<circle cx={6} cy={6} r={2.6} fill={CONTEXT_GREY} />)}>{markKey.context}</LegendItem>}
+            {markKey.pitch && <LegendItem swatch={swatch(<rect x={0} y={3.5} width={18} height={5} fill={CONTEXT_GREY} />, 18)}>{markKey.pitch}</LegendItem>}
+        </LegendGroup>
+    );
+}
+
+export function GameStateTimelines({ rows, clock, yCaption, compact, showFacts = false, hovered, onHover, markKey }: Props) {
     const [ref, { width }] = useElementSize<HTMLDivElement>();
     const plotLeft = LABEL_W + 36;
     const plotRight = Math.max(plotLeft + 200, width - (showFacts ? FACTS_W + 24 : 16));
@@ -287,6 +316,188 @@ export function GameStateTimelines({ rows, clock, yCaption, compact, showFacts, 
                     {compact && axis(rows.length * rowH + 14)}
                 </svg>
             )}
+            <ChartLegend>
+                <MarkKeyGroup markKey={markKey} />
+            </ChartLegend>
+        </div>
+    );
+}
+
+
+//All compared items on ONE plot (superposition on shared axes, Lecture05
+//s30), so the score lines can be compared directly: same minute axis, same
+//goal-difference axis. Each item keeps its colour, its mark shape and its
+//own line pattern; lines that run on the same level are nudged apart by a
+//pixel or two so none hides another. Goal labels share three tiers above
+//the plot. Minutes on the pitch (performances) are one grey bar per item
+//under the plot. The match facts go in the table below (caller).
+export function GameStateOverlay({
+    rows,
+    clock,
+    yCaption,
+    hovered,
+    onHover,
+    markKey,
+}: Pick<Props, "rows" | "clock" | "yCaption" | "hovered" | "onHover" | "markKey">) {
+    const [ref, { width }] = useElementSize<HTMLDivElement>();
+    const plotLeft = 52;
+    const plotRight = Math.max(plotLeft + 200, width - 24);
+    const x = d3.scaleLinear().domain([0, clock.end]).range([plotLeft, plotRight]);
+    const diffs = rows.flatMap(row => [...(row.steps ?? []).map(step => step.diff), ...row.marks.map(mark => mark.diff)]);
+    const lo = Math.min(-1, d3.min(diffs) ?? 0);
+    const hi = Math.max(1, d3.max(diffs) ?? 0);
+    const tiers = 3;
+    const plotTop = 22 + tiers * TIER + 10;
+    const plotH = Math.max(110, Math.min(220, (hi - lo) * 34));
+    const y = d3.scaleLinear().domain([lo, hi]).range([plotTop + plotH, plotTop]);
+    const withPitch = rows.filter(row => row.onPitch);
+    const barTop = plotTop + plotH + 18;
+    const axisY = barTop + withPitch.length * 12 + 16;
+    const height = axisY + 8;
+    const nudge = (r: number) => (r - (rows.length - 1) / 2) * 2.5;
+
+    const labels = placeLabels(
+        rows
+            .flatMap((row, r) =>
+                row.marks
+                    .filter(mark => mark.label && mark.style !== "context")
+                    .map(mark => ({
+                        x: x(clock.at(mark.event)),
+                        y: y(mark.diff) + nudge(r),
+                        text: `${row.item.letter} ${mark.label!}`,
+                        r,
+                    }))
+            )
+            .sort((a, b) => a.x - b.x),
+        plotLeft,
+        plotRight + 20
+    );
+
+    return (
+        <div ref={ref} className="cmp-chart">
+            {width > 0 && (
+                <svg width={width} height={height} role="img" aria-label={`${yCaption}, all compared items on one plot`}>
+                    <text className="cmp-caption" x={plotLeft} y={12}>
+                        {yCaption}
+                    </text>
+                    {clock.stoppage.map(([a, b]) => (
+                        <rect key={a} className="cmp-band" x={x(a)} width={x(b) - x(a)} y={y(hi)} height={y(lo) - y(hi)} />
+                    ))}
+                    {d3.range(lo, hi + 1).map(v => (
+                        <g key={v}>
+                            <line className={v === 0 ? "cmp-zero" : "cmp-grid"} x1={plotLeft} x2={plotRight} y1={y(v)} y2={y(v)} />
+                            <text className="cmp-tick" x={plotLeft - 6} y={y(v) + 3.5} textAnchor="end">
+                                {v > 0 ? `+${v}` : v === 0 ? "level" : `−${-v}`}
+                            </text>
+                        </g>
+                    ))}
+                    {rows.map((row, r) => {
+                        const dy = nudge(r);
+                        const points: [number, number][] = [[0, 0]];
+                        for (const step of row.steps ?? []) {
+                            const at = clock.at(step.event);
+                            points.push([at, points[points.length - 1][1]], [at, step.diff]);
+                        }
+                        points.push([clock.end, points[points.length - 1][1]]);
+                        return (
+                            <g
+                                key={row.item.letter}
+                                className={dimClass(hovered, row.item.letter)}
+                                onMouseEnter={() => onHover(row.item.letter)}
+                                onMouseLeave={() => onHover(null)}
+                            >
+                                {row.steps === null ? (
+                                    <text className="cmp-muted-svg" x={plotLeft + 6} y={y(lo) - 6 - r * 14} fill={row.item.colour}>
+                                        {row.item.letter}: running score not recorded for this match
+                                    </text>
+                                ) : (
+                                    <path
+                                        d={d3.line().x(p => x(p[0])).y(p => y(p[1]) + dy)(points) ?? undefined}
+                                        fill="none"
+                                        stroke={row.item.colour}
+                                        strokeWidth={2.2}
+                                        strokeDasharray={DASHES[r]}
+                                    />
+                                )}
+                                {row.marks.map((mark, i) =>
+                                    mark.style === "context" ? (
+                                        <circle key={i} cx={x(clock.at(mark.event))} cy={y(mark.diff) + dy} r={2.6} fill={CONTEXT_GREY}>
+                                            {mark.label && <title>{`${row.item.letter}: ${mark.label}`}</title>}
+                                        </circle>
+                                    ) : (
+                                        <ItemMark
+                                            key={i}
+                                            item={row.item}
+                                            x={x(clock.at(mark.event))}
+                                            y={y(mark.diff) + dy}
+                                            size={110}
+                                            open={mark.style === "open"}
+                                            title={mark.label && `${row.item.letter}: ${mark.label}`}
+                                        />
+                                    )
+                                )}
+                                {row.onPitch &&
+                                    (() => {
+                                        const k = withPitch.indexOf(row);
+                                        const on = row.onPitch.from ? clock.at(row.onPitch.from) : 0;
+                                        const off = row.onPitch.to ? clock.at(row.onPitch.to) : clock.end;
+                                        const by = barTop + k * 12;
+                                        return (
+                                            <>
+                                                <ItemMark item={row.item} x={plotLeft - 12} y={by + 2.5} size={40} />
+                                                <rect fill={CONTEXT_GREY} x={x(on)} width={Math.max(1, x(off) - x(on))} y={by} height={5}>
+                                                    <title>{`${row.item.letter} on the pitch ${row.onPitch.fromLabel ?? "from the start"} – ${
+                                                        row.onPitch.toLabel ?? "to the end"
+                                                    }`}</title>
+                                                </rect>
+                                            </>
+                                        );
+                                    })()}
+                            </g>
+                        );
+                    })}
+                    {labels.map((label, i) => {
+                        const ty = 22 + 11 + label.tier * TIER;
+                        const row = rows[label.r];
+                        return (
+                            <g key={i} className={dimClass(hovered, row.item.letter)}>
+                                <text className="cmp-label" x={label.textX} y={ty}>
+                                    {label.text}
+                                </text>
+                                <line className="cmp-leader" stroke={row.item.colour} x1={label.x} x2={label.x} y1={ty + 3} y2={label.y - 7} />
+                            </g>
+                        );
+                    })}
+                    <g className="cmp-axis">
+                        {clock.ticks.map(tick => (
+                            <text key={tick.label} x={x(tick.at)} y={axisY} textAnchor={tick.anchor ?? "middle"}>
+                                {tick.label}
+                            </text>
+                        ))}
+                    </g>
+                </svg>
+            )}
+            <ChartLegend>
+                <LegendGroup>
+                    {rows.map((row, r) => (
+                        <span
+                            key={row.item.letter}
+                            className={`chart-legend__item ${dimClass(hovered, row.item.letter) ?? ""}`}
+                            title={[row.subtitle, row.note].filter(Boolean).join(" · ")}
+                            onMouseEnter={() => onHover(row.item.letter)}
+                            onMouseLeave={() => onHover(null)}
+                        >
+                            <svg width={30} height={12} aria-hidden="true">
+                                <line x1={1} x2={29} y1={6} y2={6} stroke={row.item.colour} strokeWidth={2.2} strokeDasharray={DASHES[r]} />
+                            </svg>
+                            <ItemBadge item={row.item} />
+                            <span className="cmp-legend-title">{row.title}</span>
+                            {row.caveat && <span>· {row.caveat}</span>}
+                        </span>
+                    ))}
+                </LegendGroup>
+                <MarkKeyGroup markKey={markKey} />
+            </ChartLegend>
         </div>
     );
 }

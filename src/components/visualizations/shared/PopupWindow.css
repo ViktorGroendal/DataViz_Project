@@ -112,6 +112,15 @@
     outline: none;
 }
 
+/* Sized to the content, never larger than the fixed window. */
+.popup-window--fit {
+    width: fit-content;
+    height: auto;
+    min-width: min(420px, 92vw);
+    max-width: min(1100px, 92vw);
+    max-height: min(780px, 90vh);
+}
+
 .popup-window__body {
     flex: 1;
     min-height: 0;

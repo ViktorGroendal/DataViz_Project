@@ -17,9 +17,10 @@ import "./MiniLeague.css";
 //
 //Fixed size: rows, columns and the bar track have the same pixel size
 //whether 2 or 6 clubs are compared, so the chart never stretches or
-//shrinks with the selection. The Overview panel holds up to `maxClubs`
-//(six) - the first clubs selected; with more, "Expand" opens every selected
-//club in a pop-up window with the same layout.
+//shrinks with the selection. The league is always computed over ALL
+//selected clubs, so the panel and the expanded window agree; the Overview
+//panel shows the top `maxClubs` (six) of that table (rows and columns), and
+//"Expand" opens every selected club in a pop-up window with the same layout.
 //Every number is counted from matches.csv at run time.
 
 export interface MiniLeagueClub {
@@ -40,7 +41,7 @@ interface Props {
     hoveredTeam: string | null;
     onHoverTeam: (teamCode: string | null) => void;
     onOpenMatch: (matchIndex: number) => void;
-    //How many clubs fit (the first ones selected); undefined = all.
+    //How many clubs to show (the top of the table); undefined = all.
     maxClubs?: number;
 }
 
@@ -75,10 +76,8 @@ export function MiniLeague({
     const order = selectionOrder(selectedTeams);
     const clubByCode = new Map(clubs.map(club => [club.teamCode, club]));
     const allSelected = [...selectedTeams].filter(code => clubByCode.has(code));
-    const selected = maxClubs === undefined ? allSelected : allSelected.slice(0, maxClubs);
-    const hidden = allSelected.length - selected.length;
 
-    if (selected.length < 2) {
+    if (allSelected.length < 2) {
         return (
             <div className="mini-league">
                 <p className="mini-league__empty">Select two or more clubs to compare them head to head.</p>
@@ -87,7 +86,7 @@ export function MiniLeague({
     }
 
     const rows = new Map<string, Row>(
-        selected.map(code => [
+        allSelected.map(code => [
             code,
             { club: clubByCode.get(code)!, order: order.get(code) ?? 0, points: 0, played: 0, goalDifference: 0, against: new Map() },
         ])
@@ -110,9 +109,12 @@ export function MiniLeague({
             row.against.set(other.teamCode, list);
         }
     }
-    const table = [...rows.values()].sort(
+    const fullTable = [...rows.values()].sort(
         (a, b) => b.points - a.points || b.goalDifference - a.goalDifference || a.club.shortName.localeCompare(b.club.shortName)
     );
+    //The rows (and columns) shown: the top of the full table.
+    const table = maxClubs === undefined ? fullTable : fullTable.slice(0, maxClubs);
+    const hidden = fullTable.length - table.length;
     const filterOn = filter?.active === true;
 
     return (
@@ -217,7 +219,7 @@ export function MiniLeague({
             </table>
             {hidden > 0 && (
                 <p className="mini-league__more">
-                    First {selected.length} of {allSelected.length} selected clubs · Expand to see all
+                    Top {table.length} of {fullTable.length} clubs, points against all {fullTable.length} · Expand to see all
                 </p>
             )}
         </div>

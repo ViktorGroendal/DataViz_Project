@@ -1,10 +1,10 @@
-import { benchHandlers } from "../shared/benchGesture";
+import { PLAYER_GESTURES, playerHandlers } from "../shared/benchGesture";
 import * as d3 from "d3";
 import { useState } from "react";
 import type { MatchIncident, MatchShot, MomentumPoint } from "../../../types/MatchDetail";
 import { useElementSize } from "../shared/useElementSize";
 import { HOVER_ACCENT, SHOT_LABEL, inkOn } from "./matchVisuals";
-import { EVENT_LABEL, STEM, type EventKind } from "./matchEvents";
+import { EVENT_LABEL, HALF_TIME_X, STEM, shotX, type EventKind } from "./matchEvents";
 
 //Match momentum, minute by minute: which side was on top.
 //
@@ -31,7 +31,6 @@ import { EVENT_LABEL, STEM, type EventKind } from "./matchEvents";
 const HEIGHT_PLOT = 210;
 const PAD = 14; //room above / below the plot for the outermost icons
 const MARGIN = { left: 84, right: 18, axis: 22 };
-const HALF_TIME_X = 45.75; //between the 45+ bucket and minute 46
 //Same-kind, same-side events closer than this (px) become one lollipop.
 const GROUP_PX = 16;
 
@@ -47,6 +46,7 @@ interface Props {
     highlightedPlayerId?: string | null;
     onHoverPlayer?: (playerId: string | null) => void;
     onSelectPlayer?: (playerId: string) => void;
+    onOpenPlayer?: (playerId: string) => void;
     //Cmd/Ctrl-click a goal: put the scorer's performance on the bench.
     onBenchPlayer?: (playerId: string) => void;
 }
@@ -104,17 +104,6 @@ function groupEvents(events: ChartEvent[], toPx: (minute: number) => number): Ev
         group.px = d3.mean(group.events, event => toPx(event.x)) ?? 0;
     }
     return groups;
-}
-
-//A shot's place on the momentum axis (stoppage time -> 45.5 / 90.5).
-function shotX(shot: MatchShot): number {
-    if (shot.addedTime && shot.minute <= 45) {
-        return 45.5;
-    }
-    if ((shot.addedTime && shot.minute >= 90) || shot.minute > 90) {
-        return 90.5;
-    }
-    return shot.minute;
 }
 
 function eventsOf(incidents: MatchIncident[], shots: MatchShot[]): ChartEvent[] {
@@ -211,6 +200,7 @@ export function MomentumChart({
     highlightedPlayerId = null,
     onHoverPlayer,
     onSelectPlayer,
+    onOpenPlayer,
     onBenchPlayer,
 }: Props) {
     const [ref, { width }] = useElementSize<HTMLDivElement>();
@@ -369,8 +359,9 @@ export function MomentumChart({
                                                 setHoveredEvent(null);
                                                 onHoverPlayer?.(null);
                                             }}
-                                            {...benchHandlers(
+                                            {...playerHandlers(
                                                 () => playerId && onSelectPlayer?.(playerId),
+                                                () => playerId && onOpenPlayer?.(playerId),
                                                 () => playerId && onBenchPlayer?.(playerId)
                                             )}
                                         >
@@ -451,6 +442,7 @@ export function MomentumChart({
                                 : ""}
                         </div>
                     ))}
+                    {onOpenPlayer && <div className="match-hint">{PLAYER_GESTURES}</div>}
                 </div>
             )}
 

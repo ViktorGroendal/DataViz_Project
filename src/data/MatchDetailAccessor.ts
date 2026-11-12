@@ -172,7 +172,46 @@ async function loadMatches(): Promise<Map<number, MatchDetail>> {
     incidents.forEach(({ index, value }) => get(index).incidents.push(value));
     shots.forEach(({ index, value }) => get(index).shots.push(value));
     players.forEach(({ index, value }) => get(index).players.push(value));
+    byMatch.forEach(repairStoppageTime);
     return byMatch;
+}
+
+//The source's incident log often leaves out the added time of a goal in
+//stoppage time (e.g. NEW-MUN GW29: Gordon's penalty and Casemiro's header
+//are logged at "45'" with no added time), while its shot log has it (45+6,
+//45+9). A goal logged at 45' or 90' without added time takes the added time
+//of the scorer's goal shot in that minute, when there is exactly one; it
+//then sits in the stoppage-time bucket of the momentum axis like any other
+//stoppage-time incident. Cards and substitutions have no such second
+//source and stay as logged.
+function repairStoppageTime(detail: MatchDetail) {
+    let changed = false;
+    for (const incident of detail.incidents) {
+        if (
+            incident.type !== "goal" ||
+            incident.detail === "ownGoal" ||
+            incident.addedTime !== null ||
+            (incident.minute !== 45 && incident.minute !== 90)
+        ) {
+            continue;
+        }
+        const shots = detail.shots.filter(
+            shot => shot.result === "goal" && shot.playerId === incident.playerId && shot.minute === incident.minute
+        );
+        const added = shots.length === 1 ? shots[0].addedTime : null;
+        if (added !== null && added > 0) {
+            incident.addedTime = added;
+            incident.x = incident.minute + 0.5;
+            changed = true;
+        }
+    }
+    if (changed) {
+        //Keep the log in time order (ties keep their logged order).
+        detail.incidents = detail.incidents
+            .map((incident, order) => ({ incident, order }))
+            .sort((a, b) => a.incident.x - b.incident.x || (a.incident.addedTime ?? 0) - (b.incident.addedTime ?? 0) || a.order - b.order)
+            .map(({ incident }) => incident);
+    }
 }
 
 async function loadSeason(): Promise<Map<string, PlayerSeason>> {

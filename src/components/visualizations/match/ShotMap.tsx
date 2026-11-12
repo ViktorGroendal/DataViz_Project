@@ -1,4 +1,4 @@
-import { benchHandlers } from "../shared/benchGesture";
+import { PLAYER_GESTURES, playerHandlers } from "../shared/benchGesture";
 import { useState } from "react";
 import type { MatchShot } from "../../../types/MatchDetail";
 import { GOAL_HEIGHT_M, GOAL_WIDTH_M, goalYToMetres, goalZToMetres } from "../shared/goalDimensions";
@@ -79,6 +79,7 @@ interface Props {
     highlightedPlayerId: string | null;
     onHoverPlayer?: (playerId: string | null) => void;
     onSelectPlayer?: (playerId: string) => void;
+    onOpenPlayer?: (playerId: string) => void;
     //Cmd/Ctrl-click: put the shooter's performance on the bench.
     onBenchPlayer?: (playerId: string) => void;
     //Linked with the pitch view.
@@ -94,6 +95,7 @@ export function ShotMap({
     highlightedPlayerId,
     onHoverPlayer,
     onSelectPlayer,
+    onOpenPlayer,
     onBenchPlayer,
     hoveredShot = null,
     onHoverShot,
@@ -177,12 +179,19 @@ export function ShotMap({
 
                 <g
                     className={onSelectPlayer ? "shot-map__hit is-clickable" : "shot-map__hit"}
-                    {...benchHandlers(
+                    {...playerHandlers(
                         () => {
                             const playerId = hovered ? playerOf(hovered.cluster) : null;
                             if (playerId && onSelectPlayer) {
                                 setHovered(null);
                                 onSelectPlayer(playerId);
+                            }
+                        },
+                        () => {
+                            const playerId = hovered ? playerOf(hovered.cluster) : null;
+                            if (playerId && onOpenPlayer) {
+                                setHovered(null);
+                                onOpenPlayer(playerId);
                             }
                         },
                         () => {
@@ -242,6 +251,7 @@ export function ShotMap({
                             </div>
                         );
                     })}
+                    {onOpenPlayer && <div className="match-hint">{PLAYER_GESTURES}</div>}
                 </div>
             )}
         </div>

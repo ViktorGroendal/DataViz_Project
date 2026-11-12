@@ -74,3 +74,7 @@ export function dimClass(hovered: string | null, letter: string): string | undef
 //Thousands separators ("10,711"). One shared formatter: toLocaleString()
 //builds a new one on every call, which adds up over hundreds of tooltips.
 export const formatCount = new Intl.NumberFormat("en-GB").format;
+
+//Line pattern per compared item (by position), shared by every chart that
+//overlays the items' lines, so overlaid lines differ by more than colour.
+export const DASHES = [undefined, "7 4", "2 3", "9 3 2 3", "4 2", "1 2"];

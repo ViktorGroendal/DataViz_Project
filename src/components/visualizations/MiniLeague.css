@@ -116,7 +116,18 @@ tr.is-hovered .mini-league__club {
 }
 
 /* Pop-up with every selected club. */
+/* The expanded table, in a window sized to it (centred if the window is
+   wider, e.g. for its title). */
 .mini-league-window {
+    box-sizing: border-box;
+    min-height: 100%;
+    display: flex;
     padding: 16px 20px;
     overflow: auto;
+}
+
+/* margin: auto centres it, yet still scrolls from the top-left edge when
+   the table is larger than the window. */
+.mini-league-window > .mini-league {
+    margin: auto;
 }

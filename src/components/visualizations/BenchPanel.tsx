@@ -31,7 +31,6 @@ interface Props {
     onOpenPerformance: (matchIndex: number, playerId: string) => void;
     onRemoveMatch: (matchIndex: number) => void;
     onRemovePerformance: (matchIndex: number, playerId: string) => void;
-    onClear: () => void;
     //Open the comparison window for the ticked items (2 or more).
     onCompareMatches: (matchIndexes: number[]) => void;
     onComparePerformances: (items: BenchedPerformance[]) => void;
@@ -90,7 +89,6 @@ export function BenchPanel({
     onOpenPerformance,
     onRemoveMatch,
     onRemovePerformance,
-    onClear,
     onCompareMatches,
     onComparePerformances,
     maxCompare,
@@ -127,21 +125,9 @@ export function BenchPanel({
 
     return (
         <section className="bench" onMouseLeave={() => onHoverMatch(null)}>
-            <div className="bench__head">
-                <span className="bench__muted">
-                    {benchedMatches.length} match{benchedMatches.length === 1 ? "" : "es"} · {benchedPerformances.length}{" "}
-                    performance{benchedPerformances.length === 1 ? "" : "s"}
-                </span>
-                <button type="button" className="bench__clear" disabled={isEmpty} onClick={onClear}>
-                    Clear all
-                </button>
-            </div>
 
             {isEmpty ? (
-                <p className="bench__muted bench__empty">
-                    Nothing here yet. Cmd/Ctrl-click a match in the form chart, or a player in a match
-                    window - or use “Put on bench” in a match or player window. Click again to take it off.
-                </p>
+                <p className="bench__muted bench__empty">Nothing here yet.</p>
             ) : (
                 <div className="bench__lists">
                     <div className="bench__section">
@@ -271,7 +257,6 @@ export function BenchPanel({
                     </div>
                 </div>
             )}
-            <div className="bench__muted bench__foot">Kept in this browser. Only ids are stored; every number is read from the data.</div>
         </section>
     );
 }

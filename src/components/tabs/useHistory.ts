@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
-//Undo / redo over the Overview's exploration state (club selection,
-//gameweek range, filters). A change is recorded once the state has been
+//Undo / redo over the Overview's state (club selection, gameweek range,
+//filters, the bench, saved filter sets). A change is recorded once the state has been
 //still for `settleMs`, so one drag of the range handles is one step, not
 //thirty. The state is passed as a JSON string, so only real changes count.
 

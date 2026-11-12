@@ -374,11 +374,6 @@
     gap: 24px;
 }
 
-.player-window__column {
-    display: flex;
-    flex-direction: column;
-    gap: 16px;
-}
 
 .player-window__heading {
     margin: 0 0 6px;
@@ -391,12 +386,6 @@
     font-weight: 400;
 }
 
-.player-window__note {
-    margin: 0 0 6px;
-    font-size: 0.75rem;
-    font-style: italic;
-    color: var(--color-text-secondary);
-}
 
 .player-window__events {
     list-style: none;
@@ -414,132 +403,174 @@
     font-variant-numeric: tabular-nums;
 }
 
-.player-window__shot-legend {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 2px 10px;
-    font-size: 0.72rem;
-    color: var(--color-text-secondary);
-    margin-bottom: 4px;
-}
-
-.player-window__groups {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 10px 20px;
-}
-
-.player-window__group-title {
-    font-size: 0.72rem;
-    font-weight: 600;
-    color: var(--color-text-secondary);
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
-    margin-bottom: 2px;
-}
-
-.player-window__stats {
+.player-window__glyph {
+    flex: none;
     margin: 0;
-}
-
-.player-window__stats div {
     display: flex;
-    justify-content: space-between;
-    gap: 8px;
-    padding: 1px 0;
-    border-bottom: 1px solid var(--color-border);
+    flex-direction: column;
+    align-items: center;
 }
 
-.player-window__stats dt {
+.player-window__glyph figcaption {
+    max-width: 300px;
+    text-align: center;
+    font-size: 0.68rem;
     color: var(--color-text-secondary);
-}
-
-.player-window__stats dd {
-    margin: 0;
-    font-weight: 600;
     font-variant-numeric: tabular-nums;
 }
 
-/* Bullet bars: this match (bar) vs rest of season (tick), per 90 */
-.bullet-list {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
+.player-window__header .player-window__events {
+    margin-top: 6px;
+    font-size: 0.76rem;
 }
 
-.bullet {
+
+/* His match, minute by minute */
+.player-timeline {
+    width: 100%;
+}
+
+.player-timeline__label {
+    font-size: 0.72rem;
+    fill: var(--color-text-secondary);
+}
+
+.player-timeline__tick {
+    font-size: 0.66rem;
+    fill: var(--color-text-secondary);
+}
+
+.player-timeline__ht {
+    stroke: var(--color-text-muted);
+    stroke-width: 1;
+    stroke-dasharray: 3 3;
+}
+
+.player-timeline__track {
+    stroke: var(--color-border);
+    stroke-width: 1;
+}
+
+.player-timeline__axis text {
+    font-size: 0.66rem;
+    fill: var(--color-text-secondary);
+    font-variant-numeric: tabular-nums;
+}
+
+/* His shots */
+.player-shots {
+    display: flex;
+    gap: 16px;
+    align-items: flex-start;
+}
+
+.player-shots__caption {
+    font-size: 0.7rem;
+    color: var(--color-text-secondary);
+    margin-bottom: 2px;
+}
+
+.player-shots__pitch {
+    display: block;
+}
+
+/* His share of the team */
+.player-share {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.player-share__row {
     display: grid;
-    grid-template-columns: 130px 1fr 92px;
+    grid-template-columns: 118px minmax(60px, 1fr) auto;
     align-items: center;
     gap: 8px;
 }
 
-.bullet__label {
-    color: var(--color-text-secondary);
+.player-share__label {
+    white-space: nowrap;
     font-size: 0.75rem;
+    color: var(--color-text-secondary);
 }
 
-.bullet__track {
+/* The whole bar = the team's total: an outline (team-mates' part left
+   unfilled), his part filled - his ink only ever sits on the surface. */
+.player-share__bar {
     position: relative;
     height: 12px;
-    background: var(--color-surface-alt);
+    background: var(--color-surface);
+    box-shadow: inset 0 0 0 1px #8a8984;
     border-radius: 2px;
+    overflow: hidden;
 }
 
-.bullet__bar {
+.player-share__his {
     position: absolute;
-    top: 2px;
-    bottom: 2px;
-    border-radius: 1px;
-    opacity: 0.9;
-}
-
-.bullet__tick {
-    position: absolute;
-    top: -2px;
-    bottom: -2px;
-    width: 2px;
-    margin-left: -1px;
-    background: var(--color-text-primary);
-}
-
-.bullet__zero {
-    position: absolute;
+    left: 0;
     top: 0;
     bottom: 0;
-    width: 1px;
-    background: var(--color-text-muted);
 }
 
-.bullet__values {
+.player-share__value {
+    min-width: 128px;
+    white-space: nowrap;
     font-size: 0.75rem;
-    text-align: right;
     font-variant-numeric: tabular-nums;
 }
 
-.bullet-list__key {
-    display: flex;
-    gap: 14px;
-    font-size: 0.72rem;
+.player-share__pct {
     color: var(--color-text-secondary);
-    margin-top: 4px;
 }
 
-.bullet-list__key-bar {
+.player-share__swatch {
     display: inline-block;
     width: 14px;
     height: 8px;
-    margin-right: 4px;
-    vertical-align: 0;
+    border-radius: 1px;
 }
 
-.bullet-list__key-tick {
-    display: inline-block;
-    width: 2px;
-    height: 12px;
-    margin-right: 4px;
-    vertical-align: -2px;
-    background: var(--color-text-primary);
+.player-share__swatch--team {
+    background: var(--color-surface);
+    box-shadow: inset 0 0 0 1px #8a8984;
+}
+
+/* This match in his season */
+.player-strips {
+    width: 100%;
+}
+
+.player-strips__rule {
+    stroke: var(--color-border);
+    stroke-width: 1;
+}
+
+.player-strips__label {
+    font-size: 0.75rem;
+    fill: var(--color-text-secondary);
+}
+
+.player-strips__axis {
+    stroke: var(--color-border);
+    stroke-width: 1;
+}
+
+.player-strips__tick {
+    font-size: 0.62rem;
+    fill: var(--color-text-secondary);
+    font-variant-numeric: tabular-nums;
+}
+
+.player-strips__value {
+    font-size: 0.75rem;
+    fill: var(--color-text-primary);
+    font-variant-numeric: tabular-nums;
+}
+
+.player-strips__muted {
+    font-size: 0.68rem;
+    fill: var(--color-text-secondary);
+    font-weight: 400;
 }
 
 /* ---------- shots on goal (goal view) ---------- */
@@ -581,7 +612,6 @@
     gap: 6px;
 }
 
-.shots__legend,
 .shots__types {
     display: flex;
     flex-wrap: wrap;
@@ -591,8 +621,6 @@
     font-size: 0.75rem;
     color: var(--color-text-secondary);
 }
-
-.shots__legend > span,
 
 .shots__muted {
     color: var(--color-text-secondary);
@@ -684,14 +712,6 @@
     gap: 4px;
 }
 
-.lineups__legend {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    align-items: center;
-    gap: 0 18px;
-}
-
 .lineups__legend-glyph {
     margin: 0;
     text-align: center;
@@ -701,14 +721,6 @@
 
 .lineups__legend-glyph svg {
     overflow: visible;
-}
-
-.lineups__legend-note {
-    flex-basis: 100%;
-    margin: 0;
-    text-align: center;
-    font-size: 0.72rem;
-    color: var(--color-text-secondary);
 }
 
 .lineups__row {
@@ -806,4 +818,13 @@
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
+}
+
+/* Player gestures, at the foot of a player's tooltip */
+.match-hint {
+    margin-top: 4px;
+    padding-top: 3px;
+    border-top: 1px solid rgba(255, 255, 255, 0.2);
+    font-size: 11px;
+    color: #c3c2b7;
 }

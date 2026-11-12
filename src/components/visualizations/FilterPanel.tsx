@@ -16,6 +16,7 @@ import {
     type FilterScope,
     type Operator,
 } from "../../data/matchFilters";
+import type { Preset } from "../../data/filterPresets";
 import "./FilterPanel.css";
 
 //Filter panel, directly under the form chart so the filters sit next to the
@@ -26,33 +27,9 @@ import "./FilterPanel.css";
 //variable, operator and a typed value. The panel only sets the filter and
 //reports how many matches / performances meet it - the matches themselves
 //are picked out in the form chart, the position chart and the mini-league.
-//Filter sets can be saved
-//(kept in this browser's localStorage) and loaded again with one click.
-
-const PRESET_KEY = "pl-explorer.filter-presets.v1";
-
-interface Preset {
-    label: string;
-    rows: FilterRow[];
-}
-
-function loadPresets(): Preset[] {
-    try {
-        const raw = window.localStorage.getItem(PRESET_KEY);
-        const parsed: unknown = raw ? JSON.parse(raw) : [];
-        return Array.isArray(parsed) ? (parsed as Preset[]) : [];
-    } catch {
-        return [];
-    }
-}
-
-function storePresets(presets: Preset[]) {
-    try {
-        window.localStorage.setItem(PRESET_KEY, JSON.stringify(presets));
-    } catch {
-        //Storage full or blocked: presets just won't survive a reload.
-    }
-}
+//Filter sets can be saved and loaded again with one click; the saved sets
+//are held by the Overview (data/filterPresets.ts), so undo / redo covers
+//them too.
 
 let nextId = 0;
 const newId = () => `f${Date.now().toString(36)}-${nextId++}`;
@@ -65,10 +42,12 @@ interface Props {
     data: FilterData | null;
     result: FilterResult | null;
     totalMatches: number;
+    //Saved filter sets.
+    presets: Preset[];
+    onPresetsChange: (presets: Preset[]) => void;
 }
 
-export function FilterPanel({ rows, onRowsChange, data, result, totalMatches }: Props) {
-    const [presets, setPresets] = useState<Preset[]>(loadPresets);
+export function FilterPanel({ rows, onRowsChange, data, result, totalMatches, presets, onPresetsChange }: Props) {
 
     function update(id: string, change: Partial<FilterRow>) {
         onRowsChange(rows.map(row => (row.id === id ? ({ ...row, ...change } as FilterRow) : row)));
@@ -93,14 +72,10 @@ export function FilterPanel({ rows, onRowsChange, data, result, totalMatches }: 
         if (usable.length === 0 || presets.some(preset => preset.label === currentLabel)) {
             return;
         }
-        const next = [...presets, { label: currentLabel, rows: usable }];
-        setPresets(next);
-        storePresets(next);
+        onPresetsChange([...presets, { label: currentLabel, rows: usable }]);
     }
     function deletePreset(label: string) {
-        const next = presets.filter(preset => preset.label !== label);
-        setPresets(next);
-        storePresets(next);
+        onPresetsChange(presets.filter(preset => preset.label !== label));
     }
     function loadPreset(preset: Preset) {
         onRowsChange(preset.rows.map(row => ({ ...row, id: newId() })));
@@ -119,7 +94,6 @@ export function FilterPanel({ rows, onRowsChange, data, result, totalMatches }: 
                     <div key={scope} className="filter-panel__group">
                         <div className="filter-panel__heading">
                             <span className="filter-panel__title">{scope === "match" ? "Match filters" : "Player filters"}</span>
-                            {scope === "player" && <span className="filter-panel__muted">one player must meet all of them</span>}
                         </div>
                         <div className="filter-panel__rows">
                             {rows
@@ -197,7 +171,7 @@ export function FilterPanel({ rows, onRowsChange, data, result, totalMatches }: 
                             )}
                         </>
                     ) : (
-                        <div className="filter-panel__muted">{data ? "No filters: every match is drawn as usual." : "Loading match events…"}</div>
+                        !data && <div className="filter-panel__muted">Loading match events…</div>
                     )}
                     <div className="filter-panel__actions">
                         <button type="button" className="filter-panel__primary" disabled={usable.length === 0} onClick={savePreset}>

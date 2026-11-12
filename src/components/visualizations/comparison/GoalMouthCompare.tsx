@@ -7,6 +7,7 @@ import { XgSizeKey } from "../shared/XgSizeKey";
 import { minuteText } from "../match/matchVisuals";
 import { SURFACE, dimClass, type CompareItem, formatCount } from "./compareItems";
 import { ItemBadge } from "./ItemMark";
+import { ChartLegend, LegendGroup, LegendItem } from "../shared/ChartLegend";
 import { GRID_COLUMNS, GRID_ROWS, placeOnTarget } from "./seasonContext";
 
 //Where the compared items' on-target shots went, seen from the front of
@@ -141,42 +142,57 @@ function Goal({ item, shots, label, grid }: { item: CompareItem; shots: MatchSho
 //the xG size key and the season grey scale with its count range.
 function Legend({ grid }: { grid: Grid }) {
     const maxCount = d3.max(grid.counts.flat()) || 1;
-    const rampW = 120;
+    const rampW = 90;
     return (
-        <div className="cmp-goal-legend">
-            <span className="cmp-goal-legend__item">
-                <svg width={14} height={14} aria-hidden="true">
-                    <circle cx={7} cy={7} r={5.5} fill="#52514e" stroke={SURFACE} />
-                </svg>
-                Goal
-            </span>
-            <span className="cmp-goal-legend__item">
-                <svg width={14} height={14} aria-hidden="true">
-                    <circle cx={7} cy={7} r={5.1} fill={SURFACE} stroke="#52514e" strokeWidth={1.8} />
-                </svg>
-                Saved
-            </span>
+        <ChartLegend>
+            <LegendGroup>
+                <LegendItem
+                    swatch={
+                        <svg width={14} height={14} aria-hidden="true">
+                            <circle cx={7} cy={7} r={5.5} fill="#52514e" stroke={SURFACE} />
+                        </svg>
+                    }
+                >
+                    Goal
+                </LegendItem>
+                <LegendItem
+                    swatch={
+                        <svg width={14} height={14} aria-hidden="true">
+                            <circle cx={7} cy={7} r={5.1} fill={SURFACE} stroke="#52514e" strokeWidth={1.8} />
+                        </svg>
+                    }
+                >
+                    Saved
+                </LegendItem>
+            </LegendGroup>
             <XgSizeKey />
-            <span className="cmp-goal-legend__item">
-                Season on-target shots per cell
-                <svg width={rampW + 40} height={24} aria-hidden="true">
-                    <defs>
-                        <linearGradient id="cmp-goal-ramp">
-                            <stop offset="0" stopColor={LIGHT} />
-                            <stop offset="1" stopColor={DARK} />
-                        </linearGradient>
-                    </defs>
-                    <rect x={14} y={2} width={rampW} height={9} fill="url(#cmp-goal-ramp)" stroke="#b4b2a9" strokeWidth={0.5} />
-                    <text className="cmp-tick" x={14} y={22} textAnchor="middle">
-                        1
-                    </text>
-                    <text className="cmp-tick" x={14 + rampW} y={22} textAnchor="middle">
-                        {maxCount}
-                    </text>
-                </svg>
-            </span>
-            <span className="cmp-goal-legend__note">empty cell = none · hover a cell for its count</span>
-        </div>
+            <LegendGroup title={`Season’s ${formatCount(grid.n)} on-target shots per cell`}>
+                <LegendItem
+                    swatch={
+                        <svg width={12} height={10} aria-hidden="true">
+                            <rect x={0.5} y={0.5} width={11} height={9} fill={SURFACE} stroke="#b4b2a9" strokeWidth={0.5} />
+                        </svg>
+                    }
+                >
+                    0
+                </LegendItem>
+                <LegendItem
+                    swatch={
+                        <svg width={rampW} height={10} aria-hidden="true">
+                            <defs>
+                                <linearGradient id="cmp-goal-ramp">
+                                    <stop offset="0" stopColor={LIGHT} />
+                                    <stop offset="1" stopColor={DARK} />
+                                </linearGradient>
+                            </defs>
+                            <rect x={0.5} y={0.5} width={rampW - 1} height={9} fill="url(#cmp-goal-ramp)" stroke="#b4b2a9" strokeWidth={0.5} />
+                        </svg>
+                    }
+                >
+                    1 – {maxCount}
+                </LegendItem>
+            </LegendGroup>
+        </ChartLegend>
     );
 }
 
@@ -184,7 +200,6 @@ export function GoalMouthCompare({ panels, grid, hovered, onHover }: Props) {
     const goalBlock = GOAL_H + 46;
     return (
         <>
-            <Legend grid={grid} />
             <div className="cmp-goals">
                 {panels.map(panel => (
                     <div
@@ -206,6 +221,7 @@ export function GoalMouthCompare({ panels, grid, hovered, onHover }: Props) {
                     </div>
                 ))}
             </div>
+            <Legend grid={grid} />
         </>
     );
 }

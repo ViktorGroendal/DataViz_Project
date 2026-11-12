@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { MatchShot } from "../../../types/MatchDetail";
-import { benchHandlers } from "../shared/benchGesture";
+import { PLAYER_GESTURES, playerHandlers } from "../shared/benchGesture";
 import { PitchMarkings } from "./Pitch";
 import { pitchScale } from "./pitchScale";
 import { BODY_PART, SHOT_LABEL, SITUATION, minuteText } from "./matchVisuals";
@@ -25,6 +25,7 @@ interface Props {
     highlightedPlayerId: string | null;
     onHoverPlayer?: (playerId: string | null) => void;
     onSelectPlayer?: (playerId: string) => void;
+    onOpenPlayer?: (playerId: string) => void;
     onBenchPlayer?: (playerId: string) => void;
     hoveredShot: MatchShot | null;
     onHoverShot: (shot: MatchShot | null) => void;
@@ -41,6 +42,7 @@ export function ShotPitch({
     highlightedPlayerId,
     onHoverPlayer,
     onSelectPlayer,
+    onOpenPlayer,
     onBenchPlayer,
     hoveredShot,
     onHoverShot,
@@ -117,8 +119,9 @@ export function ShotPitch({
                                 onHoverPlayer?.(null);
                                 setPointer(null);
                             }}
-                            {...benchHandlers(
+                            {...playerHandlers(
                                 () => onSelectPlayer?.(shot.playerId),
+                                () => onOpenPlayer?.(shot.playerId),
                                 () => onBenchPlayer?.(shot.playerId)
                             )}
                         >
@@ -159,6 +162,7 @@ export function ShotPitch({
                         xG {hoveredHere.xg.toFixed(2)}
                         {hoveredHere.xgot !== null ? ` · xGOT ${hoveredHere.xgot.toFixed(2)}` : ""}
                     </div>
+                    {onOpenPlayer && <div className="match-hint">{PLAYER_GESTURES}</div>}
                 </div>
             )}
         </div>

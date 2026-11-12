@@ -112,8 +112,9 @@ const NEUTRAL_STROKE = "#999";
 //Horizontal layout, in px (the SVG is drawn at the panel's real pixel size,
 //so text stays a fixed readable size instead of scaling with the panel).
 const LOGO_X = 8;
-//One size for every competition logo, also for one-row zones (the panel's
-//minimum height in OverviewTab keeps the rows tall enough for it).
+//One size for every competition logo, also for one-row zones: 20 px, or
+//less on a short screen - the same for all logos either way, and never
+//more than the 1.5 rows between the Europa and Conference League logos.
 const LOGO_SIZE = 20;
 const RANK_X = 46; //right edge of the rank number
 const NAME_X = 52;
@@ -535,7 +536,7 @@ function PointsLadderView({
                         {isSeason && ZONES.map(zone => {
                             const top = rankScale(zone.from) - rowHeight / 2 + 2;
                             const bottom = rankScale(zone.to) + rowHeight / 2 - 2;
-                            const logoSize = LOGO_SIZE;
+                            const logoSize = Math.min(LOGO_SIZE, Math.floor(rowHeight * 1.5) - 1);
                             return (
                                 <g key={zone.key}>
                                     <rect x={0} y={top} width={4} height={bottom - top} rx={1} fill={zone.colour} />
