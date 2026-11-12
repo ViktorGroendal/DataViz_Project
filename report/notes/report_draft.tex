@@ -9,6 +9,7 @@
 \usepackage{mathtools}
 \usepackage[margin=3cm]{geometry}
 \usepackage{titlesec}
+\usepackage{comment}
 \titleformat{\chapter}[block]{\normalfont\huge\bfseries}{\thechapter.}{6pt}{}
 \titlespacing*{\chapter}{0pt}{-30pt}{20pt}
 \usepackage{hyperref}
@@ -43,7 +44,8 @@
 %%   myatt2014    = reading week 6 (preparing data tables)
 %%   reading12    = reading week 12 (value of 3D)
 %%   reading13     = reading week 13 (visual analytics)
-%%   L1 ... L7, TA2, TA5 = slides (print as [L4] etc.)
+%%   L1 ... L8, TA2, TA5 = slides (print as [L4] etc.); slide numbers are
+%%                given as e.g. \cite[s.~47]{L4} where one slide makes the point
 %%
 %% MARKERS:  \todo{...}  = something we still have to do / fill in
 %%           \doubt{...} = Claude was unsure -- decide or verify before using
@@ -51,6 +53,16 @@
 %% FACTS CHECKED AGAINST THE CODE AND DATA (13 Oct): counts, data sources,
 %% the use-case numbers, which interactions exist, and all colour numbers
 %% (computed with the same formulas as shared/matchColours.ts).
+%%
+%% UPDATED 12 Nov to the current app (player window rebuilt, comparison
+%% windows, filters + bench, undo/redo, legends instead of free text, colour
+%% concept). Re-checked against code and data on 12 Nov: every number in the
+%% colour section (contrast in normal vision and simulated deuteranopia,
+%% protanopia, tritanopia, against the #fcfcfb background), the glyph
+%% reference values, the stoppage-time repair (72 of 91 goals), the
+%% appearance counts and the ARS--MCI meetings in the use case. Slide numbers
+%% were checked in the slide PDFs. Earlier TODO/IN DOUBT markers that could be
+%% answered are now written into the text; the markers left are open.
 
 \begin{document}
 
@@ -66,6 +78,26 @@
 \label{ch:intro}
 \todo{length: ca. 0.5 pages}
 
+Football data are traditionally communicated through tables, such as league standings, top-scorer lists, and match reports. 
+While these tables effectively answer questions such as \textit{“where is club X right now?”}, they provide limited insight into how the season unfolded. 
+League positions are ordinal data: they represent an ordering of teams, but the distances between positions have no inherent meaning \cite{tominski2020interactive}. 
+Consequently, the evenly spaced rows of a league table conceal the actual differences in points between clubs, as well as the matches and periods of form that shaped the final standings.
+
+For a fan or analyst who is already familiar with the league, the final table is therefore often less interesting than understanding \textit{why} \todo{maybe remove italics atound why. cant remember how you emph these things correctly.} it ended that way. 
+Questions such as when a title race changed direction, which run of results a club's season depended on, which matches between direct rivals were decisive, and which players influenced those matches require information from several interconnected datasets. 
+Results, standings, match events, and player performances must be considered together. 
+This motivates an interactive visualization that allows these relationships to be explored rather than presenting each dataset in isolation.
+
+This project presents a visualization of the complete 2025/26 Premier League season, comprising 20 clubs, 38 gameweeks, and 380 matches. 
+The goal is to enable users to explore trends, patterns, and individual matches throughout the season. 
+Following Berinato's design space, the system is positioned as a data-driven and exploratory tool for visual discovery \cite{L1}. It uses a \emph{multiple coordinated views} dashboard to give an overview of the season, connected through \emph{brushing and linking}, and follows \emph{Scheidermanns manta}: “overview first, zoom and filter, then details-on-demand” \cite{L4}. 
+This allows users to move from an overview of the season to individual matches and player performances while maintaining the connections between these levels.
+
+The project contributes a data pipeline that transforms raw gameweek data into visualization-ready tables, including cross-checks and corrections of the source data. 
+The Overview combines a \emph{position bump chart}, \emph{form chart}, shared gameweek range selector, points ladder, selection mini-league, filter panel, and a \textit{"bench"} \todo{Maybe find a better name for this? Kinda makes sense though given the football theme?} for matches and player performances. 
+These views are linked and support undo/redo \todo{cite the place where it mentions these things are smart}, while dedicated match, player, and comparison windows provide details on demand.
+
+\begin{comment}
 \begin{itemize}
   \item Football data are traditionally communicated as \emph{tables}: the
         league table, top-scorer lists, match reports. A table answers
@@ -75,6 +107,14 @@
   \item League positions are ordinal data -- order, but no meaningful
         distance \cite[Ch.~2]{tominski2020interactive}: a table's evenly
         spaced rows show the order but not the points gaps between clubs.
+  \item Motivation: a fan or analyst who knows the league already knows the
+        final table. What they want to find out is \emph{why} it ended that
+        way -- when a title race turned, which run of results a club's season
+        hinged on, which matches between direct rivals decided it, and which
+        players carried those matches. Each of these questions needs several
+        tables at once (results, standings, match events, player stats) and
+        the connections between them, which is exactly what a set of linked
+        views can show and a table cannot.
   \item Goal: an interactive, web-based visualization of the complete Premier
         League 2025/26 season (20 clubs, 38 gameweeks, 380 matches) that lets a
         user explore trends, patterns and single matches across the season.
@@ -90,15 +130,17 @@
       \item A data pipeline from the raw per-gameweek season data to
             visualization-ready tables, including cross-checks and corrections
             of the raw data.
-      \item The Overview: position (bump) chart, form chart, points ladder,
-            match waffle and a gameweek range selector -- all linked.
-      \item Match and player windows for details on demand.
-      \item A colour concept for using the clubs' own colours (semantic
+      \item The Overview on one screen: position (bump) chart, form chart and
+            gameweek range selector on a shared gameweek axis; points ladder;
+            selection mini-league; a filter panel; and a bench for matches and
+            player performances -- all linked, with undo/redo.
+      \item Match and player windows for details on demand, and comparison
+            windows for 2--6 benched matches or performances.
+      \item A colour concept for using the clubs' own colours safely (semantic
             colours vs.\ clashes, colour-vision deficiency and contrast).
     \end{itemize}
-  \item \todo{one paragraph on motivation: why fans / analysts care, what they cannot see in a table}
 \end{itemize}
-
+\end{comment}
 %% =====================================================================
 \chapter{The Visualization Problem}
 \label{ch:problem}
@@ -111,7 +153,7 @@
     \begin{itemize}
       \item recognise the 20 clubs by crest, and to some degree by 3-letter
             code and club colour;
-      \item know football concepts like gameweeks, stoppage time,
+      \item know football concepts like gameweeks, stoppage time, xG,
             qualification and relegation zones.
     \end{itemize}
   \item Domain experts / casual users rather than visual analysis experts
@@ -120,20 +162,24 @@
         golden rules \cite[Ch.~4]{tominski2020interactive}).
   \item Context (Five Ws \cite[Ch.~1]{tominski2020interactive}): single user,
         desktop browser, mouse + keyboard, after the season.
-  \item \todo{we did not interview real domain experts. Refer to limitations? (inaccurate domain characterization?)}
+  \item The domain characterization is our own (we are the users we design
+        for); we did not interview other domain experts. In nested-model
+        terms this leaves the threat ``wrong problem'' at the outermost level
+        open \cite{L5}\cite[Ch.~2]{tominski2020interactive} -- discussed in
+        the limitations (Ch.~\ref{ch:limitations}).
 \end{itemize}
 
 \section{Data abstraction (what?)}
 \begin{itemize}
   \item \textbf{Source}: all match and player data come from the open GitHub
-        repository \texttt{olbauday/FPL-Core-Insights}: per gameweek it has
-        matches, fixtures, incidents (goals, cards, substitutions), shots
-        (with pitch and goal-mouth coordinates, xG), lineups, average
-        positions, momentum and player match stats.
-        Club colours (primary/secondary/accent) and SVG crests were collected
-        by us. (An early scraper for fbref.com was dropped when we switched to
-        this repository.)
-        \doubt{Add a footnote to the repository?}
+        repository \texttt{olbauday/FPL-Core-Insights}\footnote{\url{https://github.com/olbauday/FPL-Core-Insights}}:
+        per gameweek it has matches, fixtures, incidents (goals, cards,
+        substitutions), shots (with pitch and goal-mouth coordinates, xG),
+        lineups, average positions, momentum and player match stats. Club
+        colours (primary/secondary/accent) and SVG crests were collected by
+        us. (An early scraper for fbref.com was dropped when we switched to
+        this repository.) The repository is a data source, not literature,
+        so it goes in a footnote rather than the bibliography.
   \item Data space: reference space (independent variables: club, gameweek,
         kickoff time, minute, pitch/goal position) vs.\ attribute space
         (dependent variables: result, points, rank, goals, xG, player stats)
@@ -147,16 +193,19 @@
             the selected range are \emph{intervals}; \emph{multiple
             granularities} (minute $\rightarrow$ match $\rightarrow$ gameweek
             $\rightarrow$ month $\rightarrow$ season).
-      \item \textbf{Spatial} ($S \rightarrow A$): shot positions on the goal
-            mouth and players' average positions on the pitch -- a spatial,
-            but not geographic, frame of reference \cite[Sec.~3.4]{tominski2020interactive}.
+      \item \textbf{Spatial} ($S \rightarrow A$): shot positions on the pitch
+            and on the goal mouth, and players' formation slots and average
+            positions -- a spatial, but not geographic, frame of reference
+            \cite[Sec.~3.4]{tominski2020interactive}.
       \item \textbf{Relational} ($R$): a match is a relation between two
             clubs. Every pair of clubs meets twice, so the fixture graph is
-            complete -- a dense graph, for which a matrix would suit better
-            than a node-link diagram \cite[Sec.~3.5]{tominski2020interactive}.
-            We only use this relation for head-to-head highlighting.
-      \item \textbf{Multivariate} ($A$): per-player match stats
-            \cite[Sec.~3.2]{tominski2020interactive}.
+            complete -- a dense graph, for which a matrix suits better than a
+            node-link diagram \cite[Sec.~3.5]{tominski2020interactive}. This
+            is what the selection mini-league is: a matrix of the selected
+            clubs' meetings.
+      \item \textbf{Multivariate} ($A$): per-player match stats (about 40
+            per appearance; 11{,}478 appearances with minutes played, 767 of
+            them by goalkeepers) \cite[Sec.~3.2]{tominski2020interactive}.
     \end{itemize}
   \item Data types \cite{L2,L5}\cite[Ch.~2]{tominski2020interactive}:
     \begin{itemize}
@@ -165,11 +214,14 @@
             identifiers (like the zip-code example in
             \cite[Ch.~2]{tominski2020interactive}).
       \item Result W/D/L and league position 1--20: \emph{ordinal}.
-      \item Gameweek: discrete, ordered time.
-      \item Points, goals, shots, xG, minutes: \emph{quantitative}.
+      \item Gameweek: discrete, ordered time; match minute: ordered, with the
+            stoppage time of each half as its own interval (45+, 90+).
+      \item Points, goals, shots, xG, minutes, player stats:
+            \emph{quantitative}.
     \end{itemize}
-  \item Size: 380 matches, 1{,}045 goals, 9{,}502 shots, 92 penalties,
-        565 players with season stats, $20 \times 38$ club--gameweek cells.
+  \item Size: 380 matches, 1{,}045 goals, 9{,}502 shots (3{,}182 on target),
+        92 penalties, 565 players with season stats, $20 \times 38$
+        club--gameweek cells.
   \item Data quality (lecture 6's profiling and wrangling \cite{L6};
         cleaning and consistency checks \cite{myatt2014}):
     \begin{itemize}
@@ -180,6 +232,15 @@
       \item Two incident logs (GW35) stop at 90+2, so two late goals were
             missing; they are added from the shot data when building the
             match files (fusing sources \cite{L6}).
+      \item Stoppage time: 91 goals are logged at exactly 45 or 90 with no
+            added time, although many were scored deep in stoppage time. For
+            72 of them the matching goal shot records the added minute (e.g.\
+            45+6), which we copy over when a match is loaded; the other 19
+            stay at 45/90.
+      \item Missing values: a stat the data does not record is kept as
+            \emph{missing} and shown as such (``--'', ``not recorded'', a
+            $\times$ on a glyph spoke), never as 0 -- explicit encoding of
+            missing values \cite[s.~26]{L6}.
       \item Rescheduled matches: the data assign every match to a gameweek,
             which gives 10 blank and 10 double club--gameweeks.
       \item Inconsistent number formats (team codes stored as \texttt{54.0}),
@@ -192,26 +253,34 @@
   \item Overall goal: \emph{exploration} (``detect the expected and discover
         the unexpected''), followed by \emph{description}/\emph{explanation}
         of what was found \cite[Ch.~2]{tominski2020interactive}.
-  \item Tasks, phrased with Andrienko \& Andrienko's framework (lookup,
-        inverse lookup, comparison; elementary vs.\ synoptic) \cite{L5} and
-        the elementary/synoptic questions in \cite[Ch.~2]{tominski2020interactive}:
+  \item Tasks, phrased with Andrienko \& Andrienko's task framework (lookup,
+        comparison, relation seeking; each elementary or synoptic)
+        \cite[s.~25--29]{L5} and the elementary/synoptic questions in
+        \cite[Ch.~2]{tominski2020interactive}:
     \begin{itemize}
       \item T1 \emph{Lookup (elementary)}: what was club X's position /
             result in gameweek $g$?
-      \item T2 \emph{Inverse lookup (elementary)}: when did club X lose or
+      \item T2 \emph{Inverse lookup (elementary)}: when did club X lose, or
             drop out of the top four?
       \item T3 \emph{Comparison}: how do clubs X and Y compare in rank
-            \emph{and} in points; who can still catch whom?
+            \emph{and} in points; how did they do against each other; who can
+            still catch whom?
       \item T4 \emph{Synoptic -- trends}: how did a club's form develop over
             the season or a chosen interval of gameweeks?
       \item T5 \emph{Details on demand}: what happened in one match, and how
-            did a player perform in it?
+            did a player perform in it -- also measured against his own
+            season?
+      \item T6 \emph{Relation seeking}: which matches or player performances
+            meet a set of conditions (e.g.\ a comeback with a red card, a
+            player rated $\geq 8$ in a derby)?
+      \item T7 \emph{Comparison of stored items}: how do a few matches or
+            performances that were put aside compare, against each other and
+            against the whole season?
     \end{itemize}
   \item Task as the level between goal (why) and action (how): exploration
         $\rightarrow$ overview / zoom+filter / details on demand
         $\rightarrow$ hover, click, drag \cite{L5}.
-  \item \todo{keep the T1--T5 labels consistent in the solution and use-case chapters}
-  \item \todo{Use Andrienkos models?}
+  \item The labels T1--T7 are used in the solution and use-case chapters.
 \end{itemize}
 
 %% =====================================================================
@@ -228,8 +297,17 @@
         for different categorical items'' \cite{kirk2019}.
   \item Table-based visualization: keep the spreadsheet layout but replace
         text by visual encodings \cite[Sec.~3.2]{tominski2020interactive} --
-        the idea behind our form chart.
-  \item \doubt{existing football sites (Premier League site, FBref, FotMob) are the obvious existing solutions. Add a footnote to them?}
+        the idea behind our form chart and mini-league.
+  \item Existing football sites -- the Premier League's own
+        site\footnote{\url{https://www.premierleague.com}},
+        FBref\footnote{\url{https://fbref.com}} and
+        FotMob\footnote{\url{https://www.fotmob.com}} -- are the solutions our
+        users already know: league tables, fixture lists and one page per
+        match with momentum, shot maps and lineups. They are footnoted, not
+        cited, as they are not course literature. What they do not offer is
+        the link between those pages: the season overview and the match
+        details are separate pages, not coordinated views.
+        \doubt{check this description against the current sites before submission}
 \end{itemize}
 
 %% =====================================================================
@@ -246,12 +324,33 @@
   \item Guiding principles from lecture 5: functional, deliberate (``no
         visual feature without justification''), intuitive and ethical design
         \cite{L5}.
-  \item Iteration examples: the league table was replaced by the points
-        ladder because a table hides the points gaps; slope lines and
-        ``previous position'' markers in the ladder were tried and removed as
-        clutter; for the waffle we chose strict kickoff order over one row per
-        gameweek because of rescheduled matches.
-  \item \doubt{Do we confess that we did not use the Design sheet method (TA session 5) or do we just thug it out and say we did. If we say we did perhaps explain it / what we did / what we got out of it. Can be we did it and figured out we did not want to do a chart like X Y Z}
+  \item Process: we did \emph{not} run the Five Design-Sheet method
+        \cite{TA5} formally, and we do not claim to have. Our process was
+        iterative: an ideas list, notes on screenshots of each version with
+        what to change, and the next version built from those notes -- the
+        same diverge/converge idea as the design sheets, but on the running
+        app rather than on paper.
+  \item Iteration examples (each replaced by something that serves a task
+        better):
+    \begin{itemize}
+      \item the league table $\rightarrow$ the points ladder, because a table
+            hides the points gaps (T3);
+      \item a goal-difference vs.\ xG-difference chart and the match waffle
+            were removed from the Overview: they did not serve a task the
+            other views did not already cover (rule of parsimony
+            \cite[s.~44]{L4}); their place went to the filter panel and the
+            bench (T6, T7);
+      \item a radar chart for a player's match stats was dropped -- we keep
+            radial forms only for small glyphs (Sec.~\ref{sec:glyphs});
+      \item per-90 bullet bars in the player window $\rightarrow$ raw match
+            totals against the player's other matches, because per-90
+            scaling inflates short substitute appearances;
+      \item percentile rankings in the comparison windows $\rightarrow$ raw
+            values on the season's histograms, so no number is a derived
+            rank the user has to decode;
+      \item explanatory free text under the charts $\rightarrow$ framed
+            legends and the ``?'' help, so the screens show data, not prose.
+    \end{itemize}
 \end{itemize}
 
 \section{Pipeline and van Wijk's model}
@@ -269,75 +368,120 @@
             \cite{L6}\cite{myatt2014}.
       \item \textbf{Analytical abstractions}: cumulative per-gameweek tables,
             so a table for any interval GW $a$--$b$ is a subtraction -- cheap
-            enough to recompute while the user drags the range selector.
+            enough to recompute while the user drags the range selector; the
+            filter data (per match and per performance); the glyphs'
+            season reference values (Sec.~\ref{sec:glyphs}).
       \item \textbf{Mapping and rendering}: React + d3, SVG drawn at each
             panel's real pixel size.
       \item The pipeline is a network, not a chain: e.g.\ the match list feeds
-            both the waffle and the form chart (Fig.~2.15 in
-            \cite[Ch.~2]{tominski2020interactive}).
+            the form chart, the mini-league, the filters and the bench
+            (Fig.~2.15 in \cite[Ch.~2]{tominski2020interactive}).
     \end{itemize}
   \item Van Wijk's model \cite{L7}: data $D$ and specification $S$ go into
         the visualization $V$, giving image $I$; perception $P$ adds to
         knowledge $K$; knowledge drives interactive exploration $E$, which
         changes $S$. In our tool $S$ is the interaction state (selected
-        clubs, hovered club/match, gameweek range, open windows), and the
-        $K \rightarrow E \rightarrow S$ loop is the brushing \& linking
-        described below.
+        clubs, hovered club/match, gameweek range, filters, bench, open
+        windows), and the $K \rightarrow E \rightarrow S$ loop is the
+        brushing \& linking described below; undo/redo lets the user step
+        back through earlier $S$.
   \item ``Analyse first, show the important'' \cite{reading13}: our ``analysis''
         is limited to derived values computed in the pipeline (interval
-        tables, points still reachable, per-90 rates); there are no automatic
-        models -- so the tool is visualization rather than visual analytics.
+        tables, points still reachable, season reference values, filter
+        results); there are no automatic models -- so the tool is
+        visualization rather than visual analytics.
 \end{itemize}
 
 \section{The Overview: views and encodings}
 \label{sec:encoding}
-\todo{Change depending on the charts we choose to use}
-\doubt{Maybe just explain the most important}
 \begin{itemize}
+  \item One screen, no scrolling, no chart titles or explanatory captions:
+        each chart is read from its axes and a legend; the longer explanation
+        of every panel is behind a ``?'' button (details on demand
+        \cite{L4}).
   \item Marks \& channels (Munzner) \cite{L2}; Bertin's marks and visual
         variables \cite[Sec.~3.1]{tominski2020interactive}. Channels follow
         Mackinlay's ranking: position is most effective for every data type;
         hue is effective only for nominal data
         \cite{L2}\cite[Sec.~3.1, Fig.~3.3]{tominski2020interactive}.
-  \item \textbf{Position chart} (bump chart \cite{kirk2019}): one line per
-        club; x = gameweek, y = rank -- both on position. Club identity by a
-        crest at the end of the line (``favor direct labeling over legends''
-        \cite{L2}). Hovering a match marks both clubs' positions before
-        (hollow ring) and after (filled ring) that match.
-        \doubt{Are we allowed to cut x-axis for line charts? I think no actually but cant remember?}
-  \item \textbf{Form chart}: a table-based visualization
+  \item \textbf{Position chart} (bump chart \cite{kirk2019}; T1, T2, T4): one
+        line per club; x = gameweek, y = rank -- both on position. Club
+        identity by crest and code at the end of the line (``favor direct
+        labeling over legends'' \cite{L2}). Hovering a match marks both
+        clubs' positions before (hollow ring) and after (filled ring) that
+        match. Axes: x is the full season (GW1--38) and y the full rank range
+        (1--20); a gameweek range dims what is outside it instead of cutting
+        the axis. The lecture's ``always show the full axis'' rule is for bar
+        charts, where length encodes the value \cite[s.~61]{L3}; for line
+        charts the axis scale is a design consideration \cite[s.~36]{L3} --
+        and we do not cut either axis.
+  \item \textbf{Form chart} (T1, T2, T4): a table-based visualization
         \cite[Sec.~3.2]{tominski2020interactive} with one row per club and
         one column per gameweek, x-aligned with the position chart so a
         gameweek is the same column in both. Each cell is the result
-        (W/D/L, ordinal) in a blue--grey--red scheme; letters are added as a
-        redundant encoding on brushed rows when cells are big enough. Blank
-        gameweeks are drawn as dashed cells and double gameweeks as cells
-        split diagonally -- explicitly encoded instead of silently skipped
-        (cf.\ explicit encoding of missing values \cite{L6}).
-  \item \textbf{Points ladder} (replaced the league table): rank on the left,
-        evenly spaced (ordinal); points on a linear axis on the right
+        (W/D/L, ordinal) in a navy--grey--orange scheme
+        (Sec.~\ref{sec:colour}); letters are added as a redundant encoding on
+        brushed rows when cells are big enough. Blank gameweeks are drawn as
+        dashed cells and double gameweeks as cells split diagonally --
+        explicitly encoded instead of silently skipped \cite[s.~26]{L6}.
+        With two or more clubs selected, their meetings with each other are
+        outlined (head-to-head).
+  \item \textbf{Gameweek range selector}: dual-handle slider on the same
+        gameweek axis as the two charts above it; dragging a handle resizes,
+        dragging the middle pans the window; arrow keys move it.
+  \item \textbf{Points ladder} (replaced the league table; T3): rank on the
+        left, evenly spaced (ordinal); points on a linear axis on the right
         (quantitative); curves connect each club's rank to its points. Both
         rank and points are on position, so a tight pack shows as converging
         curves and a gap as curves fanning out -- what a table hides. Zones
         (Champions League, Europa League, Conference League, relegation) are
-        marked with their tournament logos. Focusing a club shows the points
-        difference to every other club and a ``reach'' bar from its points to
-        the most it can still get; when several clubs are brushed, their
-        ranges share one bar coloured as a combined colour map (a stretch
-        only one club can reach in its colour, overlap in grey)
+        marked with their tournament logos and a coloured bar. Focusing a club
+        shows the points difference to every other club and a ``reach'' bar
+        from its points to the most it can still get; when several clubs are
+        brushed, their ranges share one bar coloured as a combined colour map
+        (a stretch only one club can reach in its colour, overlap in grey)
         \cite[Sec.~3.1, Fig.~3.8]{tominski2020interactive}.
-  \item \textbf{Match waffle}: one cell per match, 38 columns $\times$ 10,
-        strictly in kickoff order and labelled by month -- a calendar-like
-        layout, using the month granularity for orientation
-        \cite[Sec.~3.3]{tominski2020interactive}.
-  \item \textbf{Gameweek range selector}: dual-handle slider; dragging a handle
-        resizes, dragging the middle pans the window; arrow keys move it.
+  \item \textbf{Selection mini-league} (T3): how the selected clubs did
+        \emph{against each other} in the gameweek range -- the relational
+        facet of the data as a matrix \cite[Sec.~3.5]{tominski2020interactive}:
+    \begin{itemize}
+      \item per club a bar = share of the points available in those meetings
+            that it won, on a fixed 0--100\,\% track (length from zero
+            \cite[s.~61]{L3}), with ``$x$ of $y$ pts'' printed;
+      \item a results grid, row club against column club, one letter per
+            meeting in kick-off order -- the letters are the data
+            (table-based visualization \cite[Sec.~3.2]{tominski2020interactive});
+      \item fixed size, so the chart looks the same for 2 or 6 clubs. The
+            league is always computed over \emph{all} selected clubs; the
+            panel shows its top six and ``Expand'' opens the whole table in a
+            window sized to it.
+    \end{itemize}
+  \item \textbf{Filter panel} (T6): match filters (tags such as comeback, red
+        card, derby; numbers such as total goals $\geq 4$) and player filters
+        (one player must meet all of them, e.g.\ rating $\geq 8.0$), combined
+        with AND -- a dynamic query, ``show me something conditionally''
+        \cite[Ch.~4]{tominski2020interactive}. Passing matches are picked out
+        in the form chart (full, outlined cell), the position chart and the
+        mini-league; the others \emph{shrink} instead of disappearing --
+        highlighting and dimming rather than filtering \cite[s.~47]{L4}, so
+        the context stays (focus+context
+        \cite[Sec.~3.1]{tominski2020interactive}). Size is used because it is
+        the one channel not already taken in the form chart (hue = result,
+        violet = hover, opacity = out of range). Filter sets can be saved and
+        reloaded. A value the data does not have never passes a filter.
+  \item \textbf{Bench} (T7): matches and player performances put aside while
+        exploring (Cmd/Ctrl-click anywhere, or ``Put on bench'' in a window) --
+        Tominski \& Schumann's \emph{storing/retrieving} action pattern, ``put
+        aside for later use, or [\ldots] bring stored items back into usage''
+        \cite[Ch.~4]{tominski2020interactive}. Ticking 2--6 items of one kind
+        opens a comparison window (Sec.~\ref{sec:compare}). Only ids are
+        stored; every number is read from the data when it is drawn.
   \item All views are 2D. 3D brings occlusion and perspective distortion
         \cite{L2}\cite[Sec.~3.1]{tominski2020interactive}; 3D is much less
         common in information than in scientific visualization, and the
         reading on 3D looks for its benefits mainly in immersive settings
         \cite{reading12}; our shot data is already a 2D position on the goal
-        plane.
+        plane and the pitch.
 \end{itemize}
 
 \section{Multiple coordinated views with brushing \& linking}
@@ -351,144 +495,312 @@
         one view highlights it in all others \cite[Ch.~1]{tominski2020interactive}.
   \item \textbf{How it works}:
     \begin{itemize}
-      \item \emph{Selection (persistent brush)}: clicking a club's label in
-            the form chart or its row in the points ladder toggles it in a
-            shared set of selected clubs. Selected clubs are highlighted in
-            every view, in their own club colour; all others stay visible but
-            greyed or dimmed.
-            Nothing is selected at the start.
-      \item \emph{Hover (transient)}: hovering a club (its line or crest in
-            the position chart, its row in the form chart or ladder)
-            highlights it in all views with a fixed gold accent that is not
-            used for selection, so ``just looking'' differs from ``selected'' --
-            transient vs.\ permanent marking (intent \emph{mark something as
-            interesting}) \cite[Ch.~4]{tominski2020interactive}.
-      \item \emph{Linked match hover}: a match is one cell in the waffle and
-            two cells in the form chart; hovering any copy rings all of them
-            and marks both clubs in the position chart.
-      \item \emph{Head-to-head}: with several clubs selected, matches between
-            them are split diagonally in both club colours in the waffle.
+      \item \emph{Selection (persistent brush)}: clicking a club (its chip in
+            the header, its label in the form chart, its row in the ladder)
+            toggles it in a shared set of selected clubs. Selected clubs are
+            drawn in their club colour \emph{and} their own line pattern in
+            every view; all others stay visible but grey and faded. Nothing is
+            selected at the start.
+      \item \emph{Hover (transient)}: hovering a club highlights it in all
+            views with one violet accent that no club uses, so ``just
+            looking'' differs from ``selected'' -- transient vs.\ permanent
+            marking (intent \emph{mark something as interesting})
+            \cite[Ch.~4]{tominski2020interactive}.
+      \item \emph{Linked match hover}: a match is two cells in the form chart,
+            up to two letters in the mini-league and a row on the bench;
+            hovering any copy rings all of them and marks both clubs in the
+            position chart.
+      \item \emph{Head-to-head}: with several clubs selected, their meetings
+            are outlined in the form chart and listed in the mini-league.
       \item \emph{Gameweek range}: out-of-range parts are dimmed in all views;
             the ladder ranks clubs by points won inside the range and
             \emph{animates} to the new state. Animated feedback helps users
             follow the change \cite[Ch.~4]{tominski2020interactive}; lecture
             4's smooth navigation interpolates for the same reason -- to keep
             the mental map \cite{L4}.
+      \item \emph{Filters}: picked out in three views at once (above).
       \item \emph{Details on demand}: tooltips on hover; a click on a match
             opens the match window (Sec.~\ref{sec:drill}).
+      \item \emph{Undo / redo} (buttons and Cmd/Ctrl-Z) over every change the
+            user makes: selection, range, filters, the bench and the saved
+            filter sets -- ``Let me go back to where I've been''
+            \cite[Ch.~4]{tominski2020interactive}, and Shneiderman's ``permit
+            easy reversal of actions'', which encourages exploration
+            \cite[Ch.~4]{tominski2020interactive}. A change becomes one step
+            once the state has been still for half a second, so one drag of
+            the range is one step, not thirty.
     \end{itemize}
   \item \textbf{Matching the literature}:
     \begin{itemize}
       \item Lecture 4's (de-)emphasis options: highlighting, dimming,
-            filtering \cite{L4}. We highlight and dim but never filter, so the
-            context stays visible.
-      \item Baldonado et al.'s rules for MCV, as listed in lecture 4 \cite{L4}:
+            filtering \cite[s.~47]{L4}. We highlight and dim but never
+            filter, so the context stays visible.
+      \item Baldonado et al.'s rules for MCV, as listed in lecture 4
+            \cite[s.~44]{L4}:
         \begin{itemize}
           \item \emph{Diversity / complementarity}: each view shows a
-                different aspect (rank over time, results, points gaps, the
-                match calendar).
+                different aspect (rank over time, results, points gaps,
+                results among the selected clubs).
           \item \emph{Decomposition}: the season split into manageable parts
                 instead of one overloaded chart.
-          \item \emph{Parsimony}: \todo{argue every view earns its place; one Overview panel is still a placeholder - fill it or remove it}
+          \item \emph{Parsimony}: every panel serves its own task -- position
+                chart T2/T4, form chart T1/T4, ladder T3, mini-league T3
+                among the selected clubs, filters T6, bench T7. The two views
+                that did not (goal-difference vs.\ xG chart, match waffle)
+                were removed.
           \item \emph{Self-evidence}: linked highlighting + the shared
-                gameweek axis between position and form chart.
-          \item \emph{Consistency}: one colour per club, one hover accent, one
-                grey, the same dimming in all views. \todo{This is not correct depending on what we decide to do for the colors}
+                gameweek axis between position chart, form chart and range
+                selector.
+          \item \emph{Consistency}: the same state means the same thing in
+                every view -- grey = not part of the brush; club colour + its
+                line pattern = selected; violet = hovered; an ink ring = the
+                hovered match; reduced opacity = outside the gameweek range;
+                a full outlined cell vs.\ a shrunk one = passes / fails the
+                filter. Each state has its own channel, so they combine.
+                The same holds in the windows: one shot encoding, one event
+                icon set and one legend style everywhere
+                (Sec.~\ref{sec:colour}).
           \item \emph{Attention management}: accent and dimming draw the eye
                 to the linked items.
         \end{itemize}
       \item Interaction intents and patterns
             \cite[Ch.~4]{tominski2020interactive}: \emph{show me related
-            things} (linking), \emph{show me something conditionally} (range),
-            \emph{show me more detail} (windows); selecting,
-            linking/unlinking, drilling.
+            things} (linking), \emph{show me something conditionally} (range,
+            filters), \emph{show me more detail} (windows); selecting,
+            linking/unlinking, drilling, storing/retrieving (bench).
       \item Three-state model \cite[Ch.~4]{tominski2020interactive}: hover
             is the pointing state (no click needed to explore); clicking is
             discrete interaction (select, open match); dragging the range is
             continuous interaction with feedback at every step.
       \item Directness \cite[Ch.~4]{tominski2020interactive}: most
             interaction happens directly on the charts (low spatial
-            separation); only the range selector is a separate control.
+            separation); the filter panel sits right under the form chart
+            whose cells it changes.
     \end{itemize}
 \end{itemize}
 
 \section{Drill-down: match and player windows}
 \label{sec:drill}
-\todo{Depending on the charts we go with needs to change}
 \begin{itemize}
   \item Overview $\rightarrow$ match $\rightarrow$ player as pop-up windows on
-        top of the Overview (the player window inside the match window), so
-        the previous level stays visible behind as context.
-  \item \textbf{Match window}: result and what it meant for the table; a
-        momentum chart with home above and away below the zero line (side on
-        position, colour only reinforcing it), goals labelled directly on the
-        chart; both teams' shots on the goal mouth, side by side at the same
-        scale; lineups on two pitches with a toggle between formation and
-        average position that animates the players between the two.
-  \item Shot maps: outcome (goal / saved / off target) by colour \emph{and}
-        shape -- nominal data on hue and shape
-        \cite{L2}\cite[Sec.~3.1]{tominski2020interactive}; overlapping shots
-        handled with semi-transparent fills and a hover that lists every shot
-        at that spot, instead of jittering (lecture 3 lists transparency and
-        jittering \cite{L3}), since position is the data here
-        \cite[Sec.~3.2]{tominski2020interactive}.
-  \item Players are linked within the match window: hovering a player on a
-        pitch, a shot or a goal highlights all their involvements.
-  \item \textbf{Player window}: involvements, shots and match stats, plus
-        bullet charts \cite{kirk2019} comparing the match with the rest of the
-        player's season per 90 minutes (bar = this match, tick = season
-        average, axis from zero); goalkeepers get their own stats; a note
-        warns when fewer than 30 minutes were played.
+        top of the Overview (the player window inside the match window), with
+        a breadcrumb, so the previous level stays visible behind as context.
+  \item One gesture everywhere: a click \emph{opens} (a match in the
+        Overview, a player in the match window), Cmd/Ctrl-click \emph{benches};
+        in the match window a double click on a player \emph{selects} him
+        instead, highlighting his events, shots and glyph in every view of
+        the window and scrolling to his shots.
+  \item \textbf{Match window} (T5): result and what it meant for the table
+        (position before $\rightarrow$ after), then three linked parts:
+    \begin{itemize}
+      \item \emph{Momentum}: home above, away below the zero line (side on
+            position, colour only reinforcing it). Events (goals, penalties,
+            cards, substitutions) are lollipops with icons, stems longer for
+            events that change a match more; events within a few pixels of
+            each other are grouped into one icon with a count (``$\times$2''),
+            and who and when is in the tooltip -- details on demand.
+      \item \emph{Shots}, both teams side by side at the same scale, each as
+            two linked views: where the shot crossed the goal line and where
+            it was taken from. One circle per shot: \emph{area} = xG (area,
+            not radius, so a 0.4 chance looks twice the size of a 0.2 chance
+            \cite{kirk2019}); outcome = colour \emph{and} fill (goal filled
+            blue, saved filled yellow, off target open ring, blocked dashed
+            ring). Hovering a shot rings it in both views; brushing an area
+            of a pitch, or picking a shot type (right foot, header, \ldots),
+            dims every other shot in all four views \cite[s.~47]{L4}.
+      \item \emph{Lineups}: two pitches with a toggle between formation and
+            average position; substitutes on a bench beside each pitch and
+            ``Bring on'' to put one on the pitch; each player a star glyph
+            (Sec.~\ref{sec:glyphs}).
+    \end{itemize}
+  \item \textbf{Player window} (T5), top to bottom:
+    \begin{itemize}
+      \item header with the same star glyph as on the pitch, larger and
+            labelled with the raw values (consistency between levels
+            \cite[s.~44]{L4});
+      \item ``his match, minute by minute'': one shared minute axis with his
+            team's momentum, his time on the pitch as a bar (Gantt chart
+            \cite{kirk2019}), his shots and his events (instance chart
+            \cite{kirk2019});
+      \item his shots in the match window's two shot views, with his other
+            shots of the season as small grey dots behind them -- de-emphasised
+            context \cite[s.~47]{L4}, a dot map \cite{kirk2019}; a keeper
+            gets the shots he faced;
+      \item his share of the team: per stat a stacked bar, his part filled,
+            the team-mates' part an empty outline, each bar 0--100\,\% of the
+            team's total in this match (part-to-whole \cite{kirk2019});
+      \item this match in his season: per stat a beeswarm of his other
+            matches (grey) with this match as a large ringed dot and his
+            median as a tick \cite{kirk2019} -- raw match totals, no per-90
+            scaling, so a short substitute appearance sits low, as it should.
+    \end{itemize}
+\end{itemize}
+
+\subsection{Star glyphs}
+\label{sec:glyphs}
+\begin{itemize}
+  \item Glyph-based visualization in Tominski \& Schumann's three steps
+        \cite[Sec.~3.2]{tominski2020interactive}:
+    \begin{itemize}
+      \item \emph{Glyph design}: a star glyph -- spokes from a centre point
+            whose lengths are the values, the spoke ends joined into an
+            outline -- one of the glyph variants in lecture 8
+            \cite[s.~42]{L8}. Small multiples of the same glyph let the user
+            compare players by shape at a glance.
+      \item \emph{Attribute-to-glyph mapping}: six stats per role, in the same
+            order for every player. Outfield: xG, xA, touches, accurate
+            passes, duels won, defensive contributions. Goalkeepers:
+            saves, goals prevented, xGOT faced, accurate passes, long balls,
+            recoveries -- keepers are only ever compared with keepers.
+            Spoke length = the match value on a \emph{fixed season scale}:
+            0 at the centre, full length = the season's 99th percentile for
+            that stat in that group (e.g.\ outfield xG 0.96, touches 111;
+            keeper saves 8, xGOT faced 3.79). The scale is linear from zero,
+            so 2.0 xG is ten times the spoke of 0.2 xG, and a glyph means
+            the same in every match. The 1\,\% of values above the reference
+            are drawn at full length with a bar across the tip; a stat the
+            data does not have gets a small $\times$ instead of a spoke.
+      \item \emph{Glyph placement}: on the pitch, at the player's formation
+            slot or average position -- glyphs embedded in a spatial frame
+            \cite[Sec.~3.4]{tominski2020interactive}.
+    \end{itemize}
+  \item Design history: season percentiles were tried first, but because
+        half of all performances have 0 xG, any decent value became ``high''
+        and a 2 xG and a 0.3 xG match looked almost the same; a scale
+        relative to the match made glyphs incomparable between matches.
+  \item Radial forms: the glyph is the one radial encoding in the tool, and
+        only at glyph size; everywhere else we use position on aligned axes
+        (lecture 8 also shows radar charts as small multiples
+        \cite[s.~28--29]{L8}).
+\end{itemize}
+
+\subsection{Comparison windows}
+\label{sec:compare}
+\begin{itemize}
+  \item 2--6 benched matches or performances side by side (T7). Each item
+        keeps one identity everywhere: a letter A--F, a colour \emph{and} a
+        mark shape (circle, square, diamond, \ldots), plus a line pattern
+        where items share a plot.
+  \item Gleicher's three ways to compare -- juxtaposition, superposition,
+        explicit encoding \cite[s.~30]{L5}; juxtaposition vs.\
+        superimposition also in \cite[Sec.~3.5]{tominski2020interactive}:
+    \begin{itemize}
+      \item ``How the score developed'' / ``What happened'' (goal difference
+            over time): all items \emph{superposed} on one plot -- step lines
+            are flat most of the time, so they rarely tangle;
+      \item momentum: superposed for up to three items, \emph{juxtaposed}
+            panels on identical scales from four on -- momentum lines are
+            jagged and cross zero constantly, so more lines would tangle;
+            hovering an item dims the others;
+      \item a context table below each plot for the facts (positions, points,
+            minutes, \ldots).
+    \end{itemize}
+  \item Against the whole season: per stat a histogram of all 380 matches
+        (or all outfield / all keeper performances), with each item's value
+        marked on it -- raw values, no percentiles. Histogram rules from
+        lecture 3 and the reading: equal bins without gaps, integer-aligned
+        bins for counts, ticks at bin centres \cite[s.~69--70]{L3}\cite{kirk2019}.
+  \item Where the shots on target went: each item's shots on the goal mouth
+        against a grey heat map of all 3{,}182 on-target shots of the season
+        (sequential grey ramp, empty cell = none).
 \end{itemize}
 
 \section{Colour}
 \label{sec:colour}
 
+\subsection{Rules we hold every colour to}
+\begin{itemize}
+  \item \emph{Contrast}: every mark that carries data keeps at least 3:1
+        against the background (\texttt{\#fcfcfb}) -- lecture 2's ``avoid
+        contrast ratios $<$ 3:1'' \cite[s.~71]{L2} -- in normal vision
+        \emph{and} under simulated deuteranopia, protanopia and tritanopia
+        (colour-blind-safe colours \cite[s.~73]{L2}). Contrast is a
+        luminance ratio, so passing it also means the mark survives
+        greyscale.
+  \item \emph{Colour is never the only channel}: every colour code has a
+        second channel (position, shape, fill, line pattern, letter or
+        label) -- redundant, 1-to-$n$ mapping
+        \cite[Sec.~3.1]{tominski2020interactive}.
+  \item \emph{Hue for identity, luminance/opacity for state}: following the
+        luminance-on-hue hierarchy and Mackinlay's ranking \cite{L2}.
+  \item Light mode only, so every colour is checked against one background.
+\end{itemize}
+
 \subsection{Club colours}
 \begin{itemize}
   \item Why club colours: \emph{semantic colour coding} -- colours that
         already mean something to the reader, so the legend is almost
-        unnecessary (Lin et al., lecture 2) \cite{L2}; fits our user
-        assumption.
+        unnecessary \cite[s.~109]{L2}; fits our user assumption.
   \item The problem:
     \begin{itemize}
       \item 20 nominal categories -- far more hues than can be told apart
-            reliably. Many clubs colours are too close, e.g.\
-            Liverpool--Sunderland, Brentford--Nottingham Forest, Arsenal--Brentford,
-            Brighton--Crystal Palace.
-      \item Red--green colour-vision deficiency \cite{L2}; human factors
-            need accommodating encodings \cite[Ch.~2]{tominski2020interactive}.
-      \item Contrast: several club colours are below 3:1 against the
-            background \cite{L2} -- Leeds, Wolves, Aston Villa and Man City on the
-            light background.
-      \item Club colours are not perceptually equidistant \cite{L2}.
+            reliably. Many club colours are too close, e.g.\
+            Liverpool--Sunderland, Brentford--Nottingham Forest,
+            Arsenal--Brentford, Brighton--Crystal Palace.
+      \item Red--green colour-vision deficiency \cite[s.~73]{L2}; human
+            factors need accommodating encodings
+            \cite[Ch.~2]{tominski2020interactive}.
+      \item Contrast: four primary colours are below 3:1 against our
+            background -- Leeds 1.3:1, Wolves 1.7:1, Aston Villa 1.9:1, Man
+            City 2.4:1 \cite[s.~71]{L2}.
+      \item Club colours are not perceptually equidistant \cite[s.~72]{L2}.
     \end{itemize}
   \item How we handle it:
-  \item \todo{Needs to be rewritten depending on what we end up doing}
     \begin{itemize}
-      \item \emph{Colour is never the only identity channel}: position,
-            crests and 3-letter codes always identify the club -- redundant
-            encoding, as in the Les Misérables example
-            \cite[Ch.~1]{tominski2020interactive}.
-      \item \emph{Grey by default, colour only for the brush}: only the few
+      \item \emph{Grey by default, colour only for the brush}: only the
             selected clubs carry their colour, which keeps simultaneous hues
-            few and clashes rare. Hue is used for identity and
-            luminance/opacity for state, following the luminance-on-hue
-            hierarchy and Mackinlay's ranking \cite{L2}.
+            few and clashes rare.
+      \item \emph{Line pattern as second channel}: each selected club also
+            gets a line pattern -- solid, dashed, dotted, dash-dot, \ldots\
+            in the order the clubs were selected -- in the position chart and
+            the mini-league; the club's chip in the header shows the same
+            pattern and is the legend for it. Crest and 3-letter code label
+            every line and row.
+      \item \emph{Two clubs in one match} (match window): the side is encoded
+            by position (home above / away below, home left / away right), so
+            colour only reinforces it. If the away colour is too close to the
+            home colour -- also under simulated colour-vision deficiency
+            ($\Delta E < 20$) -- or has too little contrast, the away side
+            falls back to its secondary colour, then to grey.
+      \item \emph{Thin marks} (glyph spokes, the player window's bars and
+            dots): the club colour is darkened in its own hue until it keeps
+            3:1 in normal vision and all three simulations; areas keep the
+            original club colour. E.g.\ Aston Villa's light blue becomes a
+            darker blue on the pitch.
     \end{itemize}
+  \item \doubt{The Overview still draws selected clubs in their \emph{raw} primary colour, so the four clubs above stay below 3:1 there (identity is still carried by line pattern, crest and code). Do we apply the same darkening in the Overview before submission? Then this point moves from the limitations to the solution.}
 \end{itemize}
 
 \subsection{Other colour scales}
-\todo{Needs to be rewritten depending on what we end up doing}
 \begin{itemize}
-  \item \textbf{W/D/L} (ordinal): blue (win), grey (draw), red (loss) -- a
-        diverging scheme with a neutral middle \cite{L2}, no red--green pair;
-        win and loss stay far apart under simulated CVD.
-  \item \textbf{Qualification zones}: blue, orange, green, red, each with its
-        tournament logo and at fixed rank positions, so colour is not the only
-        cue. (Under simulated deuteranopia Europa League orange and
-        relegation red are close, $\Delta E \approx 16$, but they are 11 ranks
-        apart.)
+  \item \textbf{W/D/L} (ordinal): navy (win) -- grey (draw) -- orange
+        (loss), a diverging scheme with a neutral middle \cite{L2} whose ends
+        differ in hue \emph{and} lightness, so they also stay apart in
+        greyscale; no red--green pair. Contrast 11.4 / 6.4 / 3.4:1 (worst
+        case under simulation 10.1 / 6.4 / 3.1:1). Letters W/D/L are the
+        redundant channel.
+  \item \textbf{Hover}: one violet that no club uses (5.5:1, 4.6:1 worst
+        case), always together with a thicker outline or halo.
+  \item \textbf{Shot outcome} (nominal): Tol's colour-blind-safe
+        high-contrast blue / yellow / red, \emph{and} fill: goal and saved
+        are filled discs with a dark outline, off target an open ring,
+        blocked an open dashed grey ring -- the outcome is readable from the
+        fill alone.
+  \item \textbf{Compared items A--F}: six colours that all keep at least
+        3.4:1 in every simulation, each with its own mark shape and letter
+        (and line pattern where items overlay).
+  \item \textbf{Context}: the season's matches, shots and histograms behind
+        the compared items are one grey (3.4:1) -- visible, but clearly
+        quieter than the items. The goal-mouth heat map uses a sequential
+        grey ramp (luminance only, as it is an ordered quantity), with an
+        empty cell for zero.
+  \item \textbf{Qualification zones}: blue, orange, green, red bars, each with
+        its tournament logo and at fixed rank positions, so colour is not
+        the only cue.
+        \doubt{Europa League orange (2.7:1) and Conference League green (2.5:1) are below 3:1 under simulated colour-vision deficiency (green is 2.7:1 even in normal vision). The logos carry the meaning, but by our own rule the bars should be darkened -- fix before submission?}
+  \item \doubt{Unselected clubs' lines are grey \texttt{\#999} (2.8:1) and additionally faded. This is deliberate de-emphasis (they are context, \cite[s.~47]{L4}), but it is below 3:1 -- say so explicitly, or darken the grey and keep only the fading?}
+  \item \textbf{Legends}: one framed legend style under every chart in the
+        windows, instead of free text.
 \end{itemize}
 
 %% =====================================================================
@@ -507,18 +819,21 @@
       \item \emph{Overview}: in the position chart Arsenal are 1st from GW7 to
             the end -- except one gameweek, GW33, where Manchester City are
             on top (T4).
-      \item \emph{Brush}: selecting Arsenal and City colours both everywhere.
-            The form chart shows Arsenal losing in GW32 and GW33 and having no
-            match in GW31 (dashed cell); City has a blank GW31 and GW34 and
-            double gameweeks 33 and 36. The waffle shows the GW33 match
-            between the two as a head-to-head cell (T2).
+      \item \emph{Brush}: selecting Arsenal and City draws both in their
+            colour and line pattern everywhere. The form chart shows Arsenal
+            losing in GW32 and GW33 and having no match in GW31 (dashed
+            cell); City has a blank GW31 and GW34 and double gameweeks 33
+            and 36. Their two meetings are outlined as head-to-head cells,
+            and the mini-league lists them: a 1--1 draw at Arsenal (GW5) and
+            City 2--1 Arsenal (GW33) (T2, T3).
       \item \emph{Zoom/filter}: setting the range to GW1--33 animates the
             ladder to the standings after GW33: both clubs on 70 points (City
             ahead on the tiebreak), both with five matches left and both able
             to reach 85 -- a table only says ``1st'' and ``2nd'' (T3, T4).
-      \item \emph{Details on demand}: hovering the GW33 match shows City 2--1
-            Arsenal in the tooltip and rings it in waffle and form chart; the
-            match window shows momentum, shots and lineups (T1, T5).
+      \item \emph{Details on demand}: hovering the GW33 match rings it in the
+            form chart and the mini-league and marks both clubs' positions
+            before and after it; a click opens the match window with
+            momentum, shots and lineups (T1, T5).
       \item \emph{Outcome}: Arsenal won their last five matches and finished
             85 points to City's 78.
     \end{enumerate}
@@ -526,6 +841,7 @@
         for City, the blank/double gameweeks behind the table positions, and
         the points gap at each point in time.
   \item \todo{take screenshots for each step}
+  \item \todo{optional second, shorter scenario for T5--T7 (filter $\rightarrow$ bench $\rightarrow$ compare $\rightarrow$ player window) -- pick the matches in the app first, then check every number in the data}
 \end{itemize}
 
 %% =====================================================================
@@ -535,18 +851,28 @@
 
 \begin{itemize}
   \item No formal evaluation: no lab study (task completion time, error
-        rates, satisfaction) \cite{L5} and no domain experts -- the domain and
-        abstraction levels of the nested model are argued, not validated
-        \cite[Ch.~2]{tominski2020interactive}.
-  \item Data: from one third-party repository; late cards/substitutions in two
-        GW35 matches are unknown; one season only.
-  \item Club colours: no clash handling in the Overview; several club colours
-        have low contrast (Sec.~\ref{sec:colour}).
-  \item No history/undo (``let me go back to where I've been'')
-        \cite[Ch.~4]{tominski2020interactive}.
+        rates, satisfaction) \cite{L5} and no domain experts besides
+        ourselves -- the domain and abstraction levels of the nested model
+        are argued, not validated \cite[Ch.~2]{tominski2020interactive}.
+  \item No formal design method: we iterated on the running app instead of
+        the Five Design-Sheet method \cite{TA5}.
+  \item Data: one third-party repository; late cards/substitutions in two
+        GW35 matches are unknown; 19 goals at 45/90 have no recorded added
+        minute; one season only.
+  \item Colour: the Overview uses raw club colours, so Leeds, Wolves, Aston
+        Villa and Man City are below 3:1 there; two zone colours are below
+        3:1 under simulated colour-vision deficiency (Sec.~\ref{sec:colour}).
+        \note{remove whatever we fix before submission}
+  \item The star glyph is the one radial encoding; its spokes are only as
+        good as the six stats we chose, and the 99th-percentile reference
+        clips the top 1\,\% of values (marked, not hidden).
+  \item Undo/redo covers the Overview state, not what happens inside a
+        window (e.g.\ substitutions brought on in a lineup).
+  \item A single click on a player waits a quarter of a second to tell it
+        apart from a double click.
   \item No automatic analysis (e.g.\ clustering), only derived values
         \cite{reading13}.
-  \item Desktop only; no touch or small screens.
+  \item Desktop only; no touch or small screens; light mode only.
 \end{itemize}
 
 %% =====================================================================
@@ -560,15 +886,27 @@
 \begin{itemize}
   \item Mandatory, following AU's rules for generative AI; non-use must also
         be declared explicitly.
-  \item \todo{declare which AI tools were used, for what (code, ideas, report drafting) and how outputs were checked}
+  \item Draft: we used an AI assistant (Claude, Anthropic) to write and
+        refactor code, to check colours (contrast and colour-vision
+        simulations), to suggest design alternatives, and to draft this
+        bullet-point outline. Every design decision was made by the group;
+        every number in the report was checked against our data and code,
+        and every claim about the course literature against the slides and
+        readings.
+        \doubt{adjust to what each of us actually used, and check AU's required wording}
 \end{itemize}
 
 \chapter*{Figures we probably need (notes, not part of the report)}
 \begin{itemize}
   \item Full Overview screenshot with the views labelled.
-  \item Brushing \& linking: two clubs selected; hover vs.\ select.
-  \item Match window (momentum + shot maps).
-  \item Colour: club colour clash + fallback.
+  \item Brushing \& linking: two clubs selected (colour + line pattern);
+        hover vs.\ select; a filter applied.
+  \item Match window: momentum with grouped events, the linked shot views,
+        lineups with star glyphs and the glyph legend.
+  \item Player window.
+  \item Comparison window: superposed score lines and season histograms.
+  \item Colour: a club colour clash in a match + the fallback; a light club
+        colour darkened for a glyph.
   \item Use-case screenshots, one per step.
 \end{itemize}
 
