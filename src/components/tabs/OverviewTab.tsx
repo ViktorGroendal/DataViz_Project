@@ -21,6 +21,7 @@ import { MiniLeague } from "../visualizations/MiniLeague";
 import { OverviewPanel } from "./OverviewPanel";
 import { OverviewHeader, type HeaderClub } from "./OverviewHeader";
 import { useHistory } from "./useHistory";
+import { BREWER } from "../visualizations/shared/categoricalPalette";
 import { loadPresets, storePresets, type Preset } from "../../data/filterPresets";
 import "./OverviewTab.css";
 
@@ -30,10 +31,10 @@ const MINI_LEAGUE_CLUBS = 6;
 const MINI_LEAGUE_HEIGHT = 186;
 //Legend for the ladder's season zones (same colours as PointsLadder.tsx).
 const LADDER_ZONES = [
-    { label: "Champions League", colour: "#2a78d6" },
-    { label: "Europa League", colour: "#eb6834" },
-    { label: "Conference League", colour: "#1baf7a" },
-    { label: "Relegation", colour: "#e34948" },
+    { label: "Champions League", colour: BREWER.pubu9 },
+    { label: "Europa League", colour: BREWER.pubu7 },
+    { label: "Conference League", colour: BREWER.pubu6 },
+    { label: "Relegation", colour: BREWER.rdbuRed2 },
 ];
 const MAX_GAMEWEEK = 38;
 

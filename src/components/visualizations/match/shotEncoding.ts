@@ -1,7 +1,8 @@
 import type { MatchShot, ShotResult } from "../../../types/MatchDetail";
-import { TOL_HIGH_CONTRAST } from "../shared/categoricalPalette";
+import { BREWER } from "../shared/categoricalPalette";
 
-//Encoding of one shot (see shotMarks.tsx for the reasoning).
+//Encoding of one shot (see shotMarks.tsx for the reasoning). Colours are
+//ColorBrewer RdYlBu and Greys classes (shared/categoricalPalette.ts).
 
 export { XG_RADIUS_MAX, MIN_RADIUS, xgRadius, ringRadius } from "../shared/xgArea";
 
@@ -12,10 +13,10 @@ interface Style {
 }
 
 export const SHOT_STYLE: Record<ShotResult, Style> = {
-    goal: { fill: TOL_HIGH_CONTRAST.blue, stroke: "#0b0b0b" },
-    on_target: { fill: TOL_HIGH_CONTRAST.yellow, stroke: "#0b0b0b" },
-    off_target: { fill: "none", stroke: TOL_HIGH_CONTRAST.red },
-    blocked: { fill: "none", stroke: "#6b6a66", dash: "2 1.5" },
+    goal: { fill: BREWER.rdylbuBlue, stroke: "#0b0b0b" },
+    on_target: { fill: BREWER.rdylbuOrange, stroke: "#0b0b0b" },
+    off_target: { fill: "none", stroke: BREWER.rdylbuRed },
+    blocked: { fill: "none", stroke: BREWER.grey7, dash: "2 1.5" },
 };
 
 export const SHOT_LEGEND: { result: ShotResult; label: string }[] = [

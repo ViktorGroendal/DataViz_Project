@@ -2,6 +2,12 @@ import * as d3 from "d3";
 import type { TeamPositions, TeamPositionsMap, TeamPosition } from "../types/TeamPosition";
 import { ClubColourAccessor } from "./ClubColourAccessor";
 import type { ClubColourMap } from "../types/ClubColours";
+import { lineColour } from "../components/visualizations/shared/matchColours";
+
+//The app surface (light mode only). A club colour below 3:1 against it
+//(Leeds, Wolves, Aston Villa, Manchester City) is darkened in its own hue
+//until it reaches 3:1, so every club mark in every view stays visible.
+const SURFACE = "#fcfcfb";
 
 export class PositionAccessor {
     private readonly basePath = "/data/Position By Gameweek/positions.csv";
@@ -35,7 +41,7 @@ function parseTeamPositions(row: d3.DSVRowString<string>, clubColourMap: ClubCol
     return {
         teamCode: row.team_code,
         teamName: row.team_name,
-        primaryColour: clubColourMap.get(row.team_code)!.primaryColour,
+        primaryColour: lineColour(clubColourMap.get(row.team_code)!.primaryColour, SURFACE),
         positions: positions,
     }
     

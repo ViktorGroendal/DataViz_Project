@@ -1,4 +1,4 @@
-import { TOL_HIGH_CONTRAST } from "./categoricalPalette";
+import { BREWER } from "./categoricalPalette";
 import type { MarkShape } from "./ShapeMark";
 
 export type ShotOutcomeCategory = "goal" | "save" | "miss";
@@ -11,16 +11,16 @@ export type ShotOutcomeCategory = "goal" | "save" | "miss";
 // reinforces the message" idea from this course's week1 reading notes,
 // applied to accessibility instead of emphasis.
 //
-// Colours are Tol's high-contrast qualitative scheme (see
-// categoricalPalette.ts) -- deliberately not the intuitive
-// red-for-miss/green-for-goal instinct, because red-green is exactly the
-// pair that's hardest to tell apart for the most common form of colour
-// blindness (deuteranopia/protanopia). Blue/yellow/red avoids that pair
-// entirely.
+// Colours are three classes of ColorBrewer's colour-blind-safe diverging
+// RdYlBu scheme (see categoricalPalette.ts), read as an ordinal outcome:
+// blue for a goal, orange for a save, red for a miss -- deliberately not the
+// intuitive red-for-miss/green-for-goal instinct, because red-green is
+// exactly the pair that's hardest to tell apart for the most common form of
+// colour blindness (deuteranopia/protanopia).
 export const OUTCOME_COLOR: Record<ShotOutcomeCategory, string> = {
-    goal: TOL_HIGH_CONTRAST.blue,
-    save: TOL_HIGH_CONTRAST.yellow,
-    miss: TOL_HIGH_CONTRAST.red,
+    goal: BREWER.rdylbuBlue,
+    save: BREWER.rdylbuOrange,
+    miss: BREWER.rdylbuRed,
 };
 
 // Shapes as suggested for the three outcomes: a filled circle for a goal,

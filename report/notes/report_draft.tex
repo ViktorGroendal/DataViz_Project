@@ -380,6 +380,98 @@ We instead link them in multiple coordinated views, where selecting an item in o
 %% =====================================================================
 \chapter{The Visualization Solution}
 \label{ch:solution}
+The dashboard is a web application written in React and TypeScript with d3, fed by the tables of our Python pipeline.
+It consists of one Overview screen (Figure~\ref{fig:overview}) and windows that open on top of it for a match, a player, and a comparison of matches or performances.
+Table~\ref{tab:decisions} lists the principle behind each design decision.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{../images/overview_ars_mci_gw33.png}
+\caption{The Overview with Arsenal and Manchester City selected and the range narrowed to GW1--33 (Chapter~\ref{ch:usecase}). Left: position chart, range selector, and form chart on one gameweek axis, above the filters. Right: points ladder, mini-league, and bench. The two clubs keep their colour and line pattern in every view, all others turn grey; their meetings are outlined in the form chart, and the ladder shows both on 70 points with 85 within reach.}
+\label{fig:overview}
+\end{figure}
+
+\section{The Overview}
+The left column shares one gameweek axis.
+At the top, the position chart is a bump chart of every club's rank after each gameweek (T2, T4).
+Below it, the range selector sets the gameweeks that all views consider, and the form chart shows every result as a cell in dark blue for a win, grey for a draw, or red for a loss, with its letter, and blank and double gameweeks as dashed and split cells (T1, T2, T4).
+The filter panel underneath picks out matches and player performances that meet a set of conditions (T6).
+In the right column, the points ladder replaces the league table: it connects each club's rank to its points on a linear scale, so a tight race shows as converging curves, and marks the most points each selected club can still reach (T3).
+A stripe and the competition's logo mark the European places in shades of blue and the relegation places in red.
+The mini-league shows how the selected clubs did against each other, as a bar of points won and a matrix of their meetings (T3), and the bench holds matches and performances put aside for later (T7).
+
+\section{Brushing and linking}
+All views share one selection and one hover state.
+Clicking a club selects it everywhere: it is drawn in its club colour and its own line pattern, while all other clubs turn grey.
+Hovering a club or a match marks it in violet with a thicker outline in every view, and a hovered match also marks both clubs' positions before and after it.
+Moving the range dims everything outside it, and the ladder re-ranks with an animation.
+Filters never remove a match: the ones that pass are picked out, the others shrink, so the context stays visible.
+Every change in the Overview can be undone and redone.
+
+\section{Details on demand}
+Clicking a match opens its window over the Overview (Figure~\ref{fig:match}, Appendix~\ref{app:screens}).
+It shows the match's momentum in the two clubs' colours, with the home side above the line and the away side below, then both teams' shots on the goal mouth and on the pitch, and the lineups, where every player is a star glyph of six statistics on a fixed season scale, with keepers on their own axes.
+A shot's circle area is its xG; a goal is a filled blue dot, a save a filled orange dot, a miss a red ring, and a block a dashed grey ring.
+Clicking a player opens his window, which sets his match against his other matches and his team's totals.
+Cmd/Ctrl-clicking a match or a player puts it on the bench, from where two to six of a kind can be compared with each other and the season, each with one letter, shape, and colour in every chart.
+
+\section{Colour}
+\label{sec:colour}
+Apart from the club colours, every colour is taken from ColorBrewer \cite[s.~83]{L2}, whose named palettes, called schemes, are sequential, running light to dark for ordered values (PuBu, purple to blue; Greys), diverging, running from one dark hue through a light middle to another (RdBu, red to blue; RdYlBu, red through yellow to blue) \cite[s.~81]{L2}, or qualitative, giving clearly different hues to unordered categories (Dark2).
+
+Colour has four roles, and each colour means the same in every view, following Baldonado's rule of consistency \cite[s.~46]{L4}.
+\emph{Identity}: a selected club keeps its own colour even when two clubs share one (Arsenal and Liverpool are both red), as semantic colours are recognised faster than arbitrary ones \cite[s.~109]{L2}; line pattern, crest, and code tell such clubs apart.
+Only in a match window, where two clubs share every chart, does the away side switch to its secondary colour, or grey, when the colours are too close, like an away kit.
+Compared items are matches or performances, and one club can appear in several, so they get Dark2 hues.
+\emph{Judgement}: blue is good and red is bad; results use a dark blue and a red from RdBu with a neutral grey for the draw, and shot outcomes use RdYlBu with the save between goal and miss.
+Unlike clubs, the table places are ordered, and an encoding should express exactly the structure of the data \cite[s.~9--29]{L2}: a club's colour only has to identify it, but a place's colour should show its rank.
+The European places therefore use PuBu, darker for the bigger competition \cite[s.~75]{L2}, and relegation red, rather than the competitions' own orange and green, whose hues show no order, fall below 3:1, and would put green beside red; the logo beside each stripe still names the competition.
+\emph{Context}: anything not selected is grey or dimmed \cite[s.~47]{L4}.
+\emph{Interaction}: hover is violet, which no club or scale uses.
+
+Users with a colour-vision deficiency should gain the same insight as everyone else \cite[Sec.~2.2.3]{tominski2020interactive}, so three rules apply to every colour.
+First, ColorBrewer rates all our schemes colour-blind safe \cite[s.~73, 83]{L2}, Dark2 only for three classes, so compared items D--F also rely on their letter and shape.
+Second, every mark in focus keeps a contrast of at least 3:1 against the background \cite[s.~71]{L2}, also with protanopia, deuteranopia, or tritanopia (dimmed context may fall below it), so we use the darker classes of each scheme and darken four too-light club colours in their own hue.
+Third, colour is never the only channel: every coloured mark also has a letter, a form, a line pattern, a logo, or an outline \cite[Sec.~3.1.1]{tominski2020interactive}.
+Appendix~\ref{app:colour} shows these checks (Figure~\ref{fig:colourviews}).
+
+\begin{table}[!t]
+\centering
+\caption{Our main design decisions along the visualization pipeline and the principle behind each one.}
+\label{tab:decisions}
+\footnotesize
+\renewcommand{\arraystretch}{1.0}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Decision in dashboard} & \textbf{Principle (slides and readings)} \\
+\midrule
+\multicolumn{2}{@{}l}{\cellcolor{gray!12}\textbf{Data analysis} -- raw data $\rightarrow$ prepared data \cite[s.~46--52]{L1}} \\
+Profile all files; cross-check goals across four & Data profiling and wrangling \cite[s.~8--9, 19]{L6} \\
+Missing stays missing; blank and double gameweeks drawn & A placeholder 0 distorts the data; explicit encoding \cite[s.~20, 26]{L6} \\
+\multicolumn{2}{@{}l}{\cellcolor{gray!12}\textbf{Filtering} -- prepared data $\rightarrow$ focus data} \\
+Range dims all views; ladder re-ranks with animation & Dimming \cite[s.~47]{L4}; smooth transitions \cite[s.~19]{L4} \\
+Filters highlight matches; the rest shrink but stay & Highlighting, not filtering \cite[s.~47]{L4}; focus+context \cite[Sec.~3.1.2]{tominski2020interactive} \\
+\multicolumn{2}{@{}l}{\cellcolor{gray!12}\textbf{Mapping} -- focus data $\rightarrow$ geometric data} \\
+Rank and points on position (bump chart, points ladder) & Expressiveness, effectiveness, Mackinlay's ranking \cite[s.~9--29]{L2} \\
+Club colour only when selected, with pattern, crest, code & Semantic colours \cite[s.~109]{L2}; 1-to-$n$ mapping \cite[Sec.~3.1.1]{tominski2020interactive} \\
+Results, shots diverging; European places sequential & Diverging scales \cite[s.~81]{L2}; increasing luminance \cite[s.~75]{L2} \\
+Shots: area is xG, colour and fill are the outcome & 1-to-$n$ mapping \cite[Sec.~3.1.1]{tominski2020interactive} \\
+Star glyphs: six statistics on a fixed season scale & Glyph variants \cite[s.~42]{L8}; glyph design \cite[Sec.~3.2.4]{tominski2020interactive} \\
+Season context as histograms and beeswarms & Bin size and offset \cite[s.~69--70]{L3}; bars start at zero \cite[s.~61]{L3} \\
+Score lines superposed; momenta juxtaposed from four & Juxtaposition vs.\ superposition \cite[s.~30]{L5} \\
+\multicolumn{2}{@{}l}{\cellcolor{gray!12}\textbf{Rendering} -- geometric data $\rightarrow$ image} \\
+One meaning per colour in every view & Consistency \cite[s.~46]{L4} \\
+Colour-blind-safe ColorBrewer schemes; 3:1 also with colour-blindness (App.~\ref{app:colour}) & ColorBrewer \cite[s.~83]{L2}; colour-blind-safe scales \cite[s.~73]{L2}; contrast $\ge$ 3:1 \cite[s.~71]{L2} \\
+Crest and code at line ends; legends, no explanatory text & Direct labelling over legends \cite[s.~52]{L2} \\
+\multicolumn{2}{@{}l}{\cellcolor{gray!12}\textbf{Interaction} -- feeding back into every stage \cite[s.~48]{L1}} \\
+One selection and one hover shared by all views & Brushing and linking \cite[s.~48]{L4}; Baldonado's rules \cite[s.~44--46]{L4} \\
+Overview first; match and player windows on top & Overview first, details on demand \cite[s.~6]{L4} \\
+The bench, and undo and redo of every change & Storing and retrieving; ``let me go back to where I've been'' \cite[Sec.~4.1.1]{tominski2020interactive} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{comment}
 \todo{length: ca. 1.5 pages -- far too long now. Suggested core: the views and their encodings, brushing and linking, colour. Condense design process, pipeline/van Wijk and MVC to a few sentences each.}
 
 \section{Design process}
@@ -467,7 +559,7 @@ Figure~\ref{fig:overview} shows the Overview in the state of the use case (Chapt
 \centering
 \includegraphics[width=\textwidth]{../images/overview_ars_mci_gw33.png}
 \caption{The Overview after selecting Arsenal and Manchester City and narrowing the range to GW1--33. Left: the position chart, the range selector and the form chart on one gameweek axis, with the filter panel below. Right: the points ladder, the mini-league and the bench. The two selected clubs keep their colour and line pattern in every view while all other clubs turn grey; their two meetings (GW5 and GW33) are outlined in the form chart. The ladder shows both clubs on 70 points after GW33, with 85 still within reach of each.}
-\label{fig:overview}
+\label{fig:overview-old}
 \end{figure}
 
 \begin{itemize}
@@ -661,7 +753,7 @@ Figure~\ref{fig:overview} shows the Overview in the state of the use case (Chapt
 \centering
 \includegraphics[width=0.85\textwidth]{../images/match_mci_ars_gw33.png}
 \caption{The match window for Manchester City 2--1 Arsenal (GW33), opened from the Overview. Momentum has the home side above and the away side below the line, with events as lollipops (events close together are grouped, ``$\times$2''). Below it, both teams' shots on the goal mouth and on the pitch: circle area is xG, colour and fill are the outcome, explained in the legend under the charts. City won despite the lower xG (1.43 against 1.66).}
-\label{fig:match}
+\label{fig:match-old}
 \end{figure}
 
 \begin{itemize}
@@ -796,12 +888,12 @@ For each decision, it names the principle from the slides and readings behind it
 \begin{table}[p]
 \centering
 \caption{Our main design decisions along the visualization pipeline and the principle behind each one.}
-\label{tab:decisions}
+\label{tab:decisions-old}
 \footnotesize
 \renewcommand{\arraystretch}{1.0}
 \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
 \toprule
-\textbf{Decision in PL Explorer} & \textbf{Principle (slides and readings)} \\
+\textbf{Decision in dashboard} & \textbf{Principle (slides and readings)} \\
 \midrule
 \multicolumn{2}{@{}l}{\cellcolor{gray!12}\textbf{Data analysis} -- raw data $\rightarrow$ prepared data \cite[s.~46--52]{L1}} \\
 Profile all files, cross-check each match's goals across four files, wrangle into per-gameweek tables & Data profiling and wrangling \cite[s.~8--9, 19]{L6}; cleaning the data \cite[Sec.~3.2]{myatt2014} \\
@@ -933,6 +1025,7 @@ Evaluation by a use case (Chapter~\ref{ch:usecase}), not a lab study & Field stu
   \item \textbf{Legends}: one framed legend style under every chart in the
         windows, instead of free text.
 \end{itemize}
+\end{comment}
 
 %% =====================================================================
 \chapter{Use Case}
@@ -1026,6 +1119,111 @@ Evaluation by a use case (Chapter~\ref{ch:usecase}), not a lab study & Field stu
         readings.
         \doubt{adjust to what each of us actually used, and check AU's required wording}
 \end{itemize}
+
+
+\chapter{Screens}
+\label{app:screens}
+\begin{figure}[ht]
+\centering
+\includegraphics[width=0.85\textwidth]{../images/match_mci_ars_gw33.png}
+\caption{The match window for Manchester City 2--1 Arsenal (GW33), opened from the Overview. Momentum has the home side above and the away side below the line, with events as lollipops (events close together are grouped, ``$\times$2''). Below it, both teams' shots on the goal mouth and on the pitch: circle area is xG, colour and fill are the outcome, explained in the legend under the charts. City won despite the lower xG (1.43 against 1.66).}
+\label{fig:match}
+\end{figure}
+
+\chapter{Colour checks}
+\label{app:colour}
+\sloppy
+Section~\ref{sec:colour} makes two claims about our colours: every mark in focus is visible against the background, and the colours stay apart for users with a colour-vision deficiency.
+This appendix explains what the two claims mean, how we check them, and what we found, so that a reader can verify them instead of trusting them.
+A script in our repository, \texttt{scripts/check\_colours.ts} (run with \texttt{npm run check-colours}), recomputes every number below from the dashboard's own palette, and \texttt{docs/colours.md} walks through it step by step.
+
+\section{Where the colours come from}
+ColorBrewer \cite[s.~83, 113]{L2} offers each scheme in several sizes: RdBu, for example, exists with 3 to 11 colours, called classes, ordered from the red end to the blue end, so ``RdBu 11, class 3'' is the third of its eleven colours.
+For every scheme and size, colorbrewer2.org states whether it is colour-blind safe, and anyone can check this with the ``colorblind safe'' filter on the site.
+It rates sequential schemes safe for up to 9 classes and diverging schemes for up to 11, but qualitative schemes for at most 4.
+The only qualitative scheme that is safe with 4 classes, Paired, has two pale colours far below 3:1 (1.63 and 1.48 against our background), so we use Dark2, which is safe with 3 classes, keeps 3:1, and gives the compared items A--C.
+The dashboard reads its colours from d3's copy of the ColorBrewer tables, so the values in Table~\ref{tab:colours} are ColorBrewer's own.
+
+\section{Contrast: is a mark visible?}
+Contrast is the difference in luminance, the perceived brightness, between two colours \cite[s.~70]{L2}.
+We measure it with the WCAG contrast ratio linked on the slides, which runs from 1:1 for two equal colours to 21:1 for black on white, and the slides advise against ratios below 3:1 \cite[s.~71]{L2}.
+Each sRGB channel $c \in [0,1]$ is linearised as $c/12.92$ if $c \le 0.04045$ and $((c+0.055)/1.055)^{2.4}$ otherwise, the relative luminance is $L = 0.2126R + 0.7152G + 0.0722B$, so green counts most and blue least, and the contrast of two colours is $(L_1 + 0.05)/(L_2 + 0.05)$ with $L_1 \ge L_2$.
+For the loss colour \texttt{\#d6604d}, $(214, 96, 77)/255$ linearises to $(0.6724, 0.1170, 0.0742)$, so $L = 0.2320$; the background \texttt{\#fcfcfb} has $L = 0.9728$, and the contrast is $(0.9728+0.05)/(0.2320+0.05) = 3.63$, just above 3:1.
+Because the ratio depends on luminance only, a colour that passes also stays visible when printed in greyscale.
+
+\section{Colour-vision deficiency: do the colours stay apart?}
+Normal colour vision relies on three kinds of cones in the eye, sensitive to long, medium, and short wavelengths of light, roughly red, green, and blue.
+In protanopia the red-sensitive cones are missing, in deuteranopia the green-sensitive ones, and in tritanopia the blue-sensitive ones.
+The first two are the red--green colour-blindness shown on the slides \cite[s.~73]{L2}: reds and greens turn into similar olive and brown tones, which is why none of our scales pairs red with green.
+To see the colours as these viewers do, Chrome's developer tools can emulate each deficiency (Rendering, ``Emulate vision deficiencies''), by transforming every colour with the matrices of Machado, Oliveira, and Fernandes.
+Our script uses the same matrices, and we confirmed pixel by pixel that both give the same colours, so every value below can be reproduced in the browser.
+
+Figure~\ref{fig:colourviews} is rendered by Chrome with this emulation and shows every colour we chose, plus the four darkened club colours, once per type of vision.
+Each colour is shown as a plain swatch, without the letter, shape, or outline that goes with it in the dashboard, so the figure shows what colour alone achieves.
+Reading it column by column shows what stays apart.
+The results and table places stay distinct in every row; in greyscale, the Europa League and relegation stripes come close in lightness, but they sit at opposite ends of the table with their own logos.
+The shot outcomes also stay distinct, except that goal and block come close in greyscale, where a goal is a filled dot and a block a dashed ring.
+Compared items A--C stay distinct, but D merges with C under protanopia and with A and F under deuteranopia, and B with E under both, which is why every item also has its own letter and shape.
+The darkened club colours turn into similar olive tones under protanopia and deuteranopia, which is why every selected club also has its own line pattern, crest, and code.
+
+\begin{figure}[!ht]
+\centering
+\includegraphics[width=0.66\textwidth]{../images/colour_views.png}
+\caption{Every colour we chose and the four darkened club colours, rendered by Chrome's built-in emulation of colour-vision deficiency: in normal vision, with the three types of colour-blindness, and in greyscale. Each colour is a plain swatch, without the letters, shapes, and outlines it has in the dashboard.}
+\label{fig:colourviews}
+\end{figure}
+
+\section{Results}
+Table~\ref{tab:colours} lists the contrast of every colour against its background.
+The column ``Normal'' holds the ratio in normal vision, which is also the greyscale value, and ``Worst CVD'' the lowest ratio over the three deficiencies, computed on the emulated colours; a mark passes when both are at least 3:1.
+
+\begin{table}[!ht]
+\centering
+\caption{Our own colours, their ColorBrewer source (classes numbered as on colorbrewer2.org), and their WCAG contrast against the background: in normal vision (also greyscale) and the worst of protanopia, deuteranopia, and tritanopia.}
+\label{tab:colours}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lllrr@{}}
+\toprule
+\textbf{Encoding} & \textbf{Colour} & \textbf{Source} & \textbf{Normal} & \textbf{Worst CVD} \\
+\midrule
+Result: win & \texttt{\#053061} & RdBu 11, class 11 & 12.77 & 11.85 \\
+Result: draw & \texttt{\#525252} & Greys 9, class 7 & 7.61 & 7.61 \\
+Result: loss & \texttt{\#d6604d} & RdBu 11, class 3 & 3.63 & 3.21 \\
+\addlinespace
+Shot: goal (filled)$^{a}$ & \texttt{\#313695} & RdYlBu 11, class 11 & 8.88 & 7.90 \\
+Shot: saved (filled, black outline)$^{a}$ & \texttt{\#fdae61} & RdYlBu 11, class 4 & 1.63$^{b}$ & 1.52$^{b}$ \\
+Shot: off target (ring)$^{a}$ & \texttt{\#d73027} & RdYlBu 11, class 2 & 4.28 & 3.58 \\
+Shot: blocked (dashed ring)$^{a}$ & \texttt{\#525252} & Greys 9, class 7 & 6.91 & 6.89 \\
+\addlinespace
+Zone: Champions League & \texttt{\#023858} & PuBu 9, class 9 & 11.97 & 11.22 \\
+Zone: Europa League & \texttt{\#0570b0} & PuBu 9, class 7 & 5.18 & 4.61 \\
+Zone: Conference League & \texttt{\#3690c0} & PuBu 9, class 6 & 3.46 & 3.13 \\
+Zone: relegation & \texttt{\#b2182b} & RdBu 11, class 2 & 6.69 & 5.65 \\
+\addlinespace
+Compared items A, B, C & \texttt{\#1b9e77}, \texttt{\#d95f02}, \texttt{\#7570b3} & Dark2, classes 1--3 & $\ge$ 3.30 & $\ge$ 3.03 \\
+Compared items D, E, F$^{c}$ & \texttt{\#e7298a}, \texttt{\#a6761d}, \texttt{\#666666} & Dark2, classes 4, 7, 8 & $\ge$ 3.91 & $\ge$ 3.40 \\
+\addlinespace
+Hover (with thicker outline) & \texttt{\#8a21fc} & own, used by no club & 5.52 & 4.63 \\
+\bottomrule
+\end{tabular}
+
+\smallskip
+\parbox{0.95\textwidth}{\footnotesize
+$^{a}$ Against the pitch \texttt{\#f2f1ec}; all other rows against the surface \texttt{\#fcfcfb}.
+$^{b}$ Fill only: the saved shot is outlined in near-black \texttt{\#0b0b0b} (17.40 against the pitch, 10.69 against the fill).
+$^{c}$ Dark2 is colour-blind safe for three classes only (Section~C.1); items D--F are always told apart by their letter and shape, and lines also by their dash pattern.}
+\end{table}
+
+Club colours are semantic, so we keep them, but four of them fall below 3:1 in normal vision: Aston Villa \texttt{\#94BEE5} (1.90), Wolves \texttt{\#FDB913} (1.69), Leeds \texttt{\#FFE003} (1.29), and Manchester City \texttt{\#6CADDF} (2.36).
+When the data is loaded, each of these is multiplied by 0.9 per channel, keeping its hue, until its worst contrast over the four views reaches 3.05, so every view draws the same colour: \texttt{\#6c8ba7} (3.31), \texttt{\#a6790c} (3.61), \texttt{\#978402} (3.53), and \texttt{\#578cb5} (3.26).
+Leeds, for example, takes five steps, from 1.24 through 1.55, 1.92, 2.37, and 2.90 to 3.53.
+The other 16 clubs keep at least 3:1 in all four views as they are.
+
+Within each scale the colours also differ in lightness, so they stay apart in greyscale.
+For the results, win against draw has a contrast of 1.68, draw against loss 2.10, and win against loss 3.52.
+For the shots, goal against saved has 5.45, goal against off target 2.08, saved against off target 2.63, and off target against blocked 1.62; where two shot colours are close in lightness, they also differ in fill or in a solid or dashed ring.
+Letters on result cells keep at least 4.5:1: white on win (13.11) and on draw (7.81), and black on loss (5.29).
 
 \chapter*{Figures we probably need (notes, not part of the report)}
 \begin{itemize}

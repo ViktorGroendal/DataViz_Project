@@ -266,20 +266,20 @@
     vertical-align: -1px;
 }
 
-.ov-swatch--W { background: #08347e; }
-.ov-swatch--D { background: #5d5d5d; }
-.ov-swatch--L { background: #cd7126; }
+.ov-swatch--W { background: #053061; }
+.ov-swatch--D { background: #525252; }
+.ov-swatch--L { background: #d6604d; }
 .ov-swatch--blank { box-sizing: border-box; border: 1px dashed var(--color-text-muted); }
-.ov-swatch--double { background: linear-gradient(135deg, #08347e 50%, #cd7126 50%); }
+.ov-swatch--double { background: linear-gradient(135deg, #053061 50%, #d6604d 50%); }
 .ov-swatch--h2h {
     background: var(--color-surface, #fcfcfb);
     outline: 1.6px solid #0b0b0b;
     outline-offset: 1px;
 }
 
-.ov-swatch--bench { background: linear-gradient(225deg, var(--color-text-primary) 45%, #5d5d5d 45%); }
-.ov-swatch--passes { background: #5d5d5d; box-shadow: 0 0 0 1.5px var(--color-text-primary); }
-.ov-swatch--small { width: 5px; height: 5px; background: #5d5d5d; vertical-align: 1px; margin: 0 4px 0 2px; }
+.ov-swatch--bench { background: linear-gradient(225deg, var(--color-text-primary) 45%, #525252 45%); }
+.ov-swatch--passes { background: #525252; box-shadow: 0 0 0 1.5px var(--color-text-primary); }
+.ov-swatch--small { width: 5px; height: 5px; background: #525252; vertical-align: 1px; margin: 0 4px 0 2px; }
 
 .ov-panel .bench {
     padding: 0 10px 8px;

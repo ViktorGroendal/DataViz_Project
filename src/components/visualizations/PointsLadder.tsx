@@ -1,5 +1,6 @@
 import * as d3 from "d3";
 import { HOVER_ACCENT } from "./shared/stateColours";
+import { BREWER } from "./shared/categoricalPalette";
 import { dashFor, selectionOrder } from "./shared/selectionStyle";
 import { memo, useEffect, useMemo, useRef, useState } from "react";
 import type { LeagueTable, LeagueTableRow } from "../../types/LeagueTable";
@@ -70,7 +71,7 @@ const ZONES: Zone[] = [
         label: "Champions League",
         from: 1,
         to: 5,
-        colour: "#2a78d6",
+        colour: BREWER.pubu9,
         logo: `${LOGO_ROOT}/europe/tournaments_uefa-champions-league--no-text.football-logos.cc.svg`,
         logoDark: `${LOGO_ROOT}/europe/tournaments_uefa-champions-league--no-text-white.football-logos.cc.svg`,
     },
@@ -79,7 +80,7 @@ const ZONES: Zone[] = [
         label: "Europa League",
         from: 6,
         to: 7,
-        colour: "#eb6834",
+        colour: BREWER.pubu7,
         logo: `${LOGO_ROOT}/europe/tournaments_uefa-europa-league--no-text.football-logos.cc.svg`,
     },
     {
@@ -87,7 +88,7 @@ const ZONES: Zone[] = [
         label: "Conference League",
         from: 8,
         to: 8,
-        colour: "#1baf7a",
+        colour: BREWER.pubu6,
         logo: `${LOGO_ROOT}/europe/tournaments_uefa-conference-league--no-text.football-logos.cc.svg`,
     },
     {
@@ -95,7 +96,7 @@ const ZONES: Zone[] = [
         label: "Relegation",
         from: 18,
         to: 20,
-        colour: "#e34948",
+        colour: BREWER.rdbuRed2,
         logo: `${LOGO_ROOT}/england/england_efl-championship.football-logos.cc.svg`,
     },
 ];
@@ -526,7 +527,6 @@ function PointsLadderView({
                                     fill="none"
                                     stroke={zone.colour}
                                     strokeDasharray="3 3"
-                                    opacity={0.8}
                                     pointerEvents="none"
                                 />
                             );
