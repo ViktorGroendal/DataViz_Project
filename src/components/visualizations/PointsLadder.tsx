@@ -24,8 +24,9 @@ import "./PointsLadder.css";
  * selected) adds relative information:
  *   - every other row shows its points difference to the focused club
  *   - a bar on the points axis runs from its current points to the most it
- *     can still reach (3 points x games left); the axis always spans 0 to
- *     the total available (114 for a season), so the bar always fits.
+ *     can still reach (3 points x games left); while games are left, the
+ *     axis runs up to the highest total any club can still reach, so the
+ *     bar always fits.
  *     The other clubs' dots inside that bar are the ones it can still catch.
  *     This "reach" bar is drawn for EVERY brushed club (all selected clubs
  *     plus the hovered one), so e.g. selecting Arsenal and hovering City
@@ -326,19 +327,13 @@ function PointsLadderView({
 
 
     //Target layout for the current data (animated by useTweenedLayout).
-    //The points axis always runs from 0 to the most points available: 114
-    //(38 games x 3) for the season, or 3 x the number of gameweeks in a
-    //later window. Every club is then read against the same "out of the
-    //total possible" scale, and the focused club's current -> max bar always
-    //fits on it instead of being clipped.
-    const maxAvailable =
-        POINTS_PER_WIN *
-        (isSeason ? TOTAL_GAMEWEEKS : table.endGw - table.startGw + 1);
-    //The 0 -> max axis is only needed while games are left (the reach bars
-    //below). Otherwise the axis spans the clubs' own points, so the gaps
-    //between them get the whole height (a position axis need not start at
-    //zero, Lecture03 s36).
+    //The points axis spans the clubs' own points, so the gaps between them
+    //get the whole height (a position axis need not start at zero,
+    //Lecture03 s36), the same for every range. While games are left, its top
+    //is the highest total any club can still reach, so every reach bar
+    //fits without the axis jumping when a club is hovered.
     const reachShown = isSeason && rows.some(row => row.maxPoints > row.points);
+    const reachTop = Math.max(...rows.map(row => row.maxPoints));
     const tightDomain = useMemo<[number, number]>(() => {
         const points = rows.map(row => row.points);
         const lo = Math.min(...points);
@@ -351,8 +346,8 @@ function PointsLadderView({
         for (const row of rows) {
             clubs.set(row.teamCode, { rank: row.rank, points: row.points });
         }
-        return { clubs, domain: reachShown ? [0, maxAvailable] : tightDomain };
-    }, [rows, maxAvailable, reachShown, tightDomain]);
+        return { clubs, domain: reachShown ? [tightDomain[0], reachTop] : tightDomain };
+    }, [rows, reachTop, reachShown, tightDomain]);
 
     const layout = useTweenedLayout(targetLayout, reducedMotion ? 0 : TRANSITION_MS);
     const shownOf = (code: TeamCode): ClubLayout =>
@@ -373,17 +368,9 @@ function PointsLadderView({
     const rowHeight = (plotBottom - plotTop) / Math.max(1, rows.length - 1);
 
     const pointsScale = d3.scaleLinear().domain(layout.domain).range([plotBottom, plotTop]);
-    //Ticks come from the TARGET domain so the labels don't flicker through
-    //in-between values while the axis animates; their positions still move.
-    const pointTicks = reachShown
-        ? d3
-              .scaleLinear()
-              .domain(targetLayout.domain)
-              .ticks(Math.max(3, Math.floor((plotBottom - plotTop) / 45)))
-              //Drop a nice tick that would sit right under the "max" tick label.
-              .filter(tick => maxAvailable - tick >= maxAvailable * 0.06)
-              .concat(maxAvailable)
-        : [tightDomain[0], tightDomain[1]];
+    //Ticks: the lowest and highest club, labelled like the full-season view
+    //(from the target data, so the labels don't flicker while it animates).
+    const pointTicks = [tightDomain[0], tightDomain[1]];
     const order = selectionOrder(selectedTeams);
 
     const [bestRank, worstRank] = focus ? reachableRanks(focus, rows) : [0, 0];
@@ -479,7 +466,7 @@ function PointsLadderView({
                             <g key={tick} transform={`translate(${axisX}, ${pointsScale(tick)})`}>
                                 <line x2={4} stroke={NEUTRAL_STROKE} />
                                 <text x={7} dy="0.32em" className="points-ladder__tick">
-                                    {reachShown ? tick : `${tick} pts`}
+                                    {`${tick} pts`}
                                 </text>
                             </g>
                         ))}
