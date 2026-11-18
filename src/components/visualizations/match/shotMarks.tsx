@@ -8,7 +8,7 @@ import { SHOT_STYLE, ringRadius, xgRadius } from "./shotEncoding";
 //  looks twice the size of a 0.2 chance - Reading03 p.8; shared/xgArea.ts),
 //  measured to the outer edge of the mark, outline included;
 //- the OUTCOME is colour AND fill, so it never rests on colour alone:
-//  goal = filled dark blue, saved = filled light orange, off target =
+//  goal = filled dark blue, saved = filled light yellow, off target =
 //  open red ring, blocked = open dashed grey ring (where-taken view only,
 //  as a blocked shot never reached the goal). ColorBrewer's colour-blind-
 //  safe RdYlBu and Greys classes, as in the penalty chart

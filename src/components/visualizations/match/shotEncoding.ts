@@ -13,10 +13,10 @@ interface Style {
 }
 
 export const SHOT_STYLE: Record<ShotResult, Style> = {
-    goal: { fill: BREWER.rdylbuBlue, stroke: "#0b0b0b" },
-    on_target: { fill: BREWER.rdylbuOrange, stroke: "#0b0b0b" },
-    off_target: { fill: "none", stroke: BREWER.rdylbuRed },
-    blocked: { fill: "none", stroke: BREWER.grey7, dash: "2 1.5" },
+    goal: { fill: BREWER.goalBlue, stroke: "#0b0b0b" },
+    on_target: { fill: BREWER.savedYellow, stroke: "#0b0b0b" },
+    off_target: { fill: "none", stroke: BREWER.missRed },
+    blocked: { fill: "none", stroke: BREWER.neutralGrey, dash: "2 1.5" },
 };
 
 export const SHOT_LEGEND: { result: ShotResult; label: string }[] = [

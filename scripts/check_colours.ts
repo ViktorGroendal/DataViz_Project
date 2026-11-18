@@ -90,7 +90,7 @@ function workedContrast(name: string, hex: string, background: string) {
 }
 
 console.log("=== 1. Worked examples ===");
-workedContrast("Example A, the loss colour (RdBu class 3)", BREWER.rdbuRed, SURFACE);
+workedContrast("Example A, the Conference League colour (PuBu 9, class 6)", BREWER.conferenceLeague, SURFACE);
 
 console.log(`\nExample B, Leeds' club colour #FFE003 is too light, so it is darkened in its own hue`);
 {
@@ -122,30 +122,30 @@ interface Entry {
 }
 
 const ENTRIES: Entry[] = [
-    { scale: "Results", name: "Win", hex: BREWER.rdbuBlue, source: "RdBu 11, class 11", background: SURFACE, required: true },
-    { scale: "Results", name: "Draw", hex: BREWER.grey7, source: "Greys 9, class 7", background: SURFACE, required: true },
-    { scale: "Results", name: "Loss", hex: BREWER.rdbuRed, source: "RdBu 11, class 3", background: SURFACE, required: true },
-    { scale: "Shots", name: "Goal", hex: BREWER.rdylbuBlue, source: "RdYlBu 11, class 11", background: PITCH, required: true },
+    { scale: "Results", name: "Win", hex: BREWER.winBlue, source: "RdBu 11, class 11", background: SURFACE, required: true },
+    { scale: "Results", name: "Draw", hex: BREWER.neutralGrey, source: "Greys 9, class 6", background: SURFACE, required: true },
+    { scale: "Results", name: "Loss", hex: BREWER.lossRed, source: "RdBu 11, class 1", background: SURFACE, required: true },
+    { scale: "Shots", name: "Goal", hex: BREWER.goalBlue, source: "RdYlBu 11, class 11", background: PITCH, required: true },
     {
         scale: "Shots",
         name: "Saved",
-        hex: BREWER.rdylbuOrange,
-        source: "RdYlBu 11, class 4",
+        hex: BREWER.savedYellow,
+        source: "RdYlBu 11, class 6",
         background: PITCH,
         required: false,
         note: "fill only; the mark is outlined in #0b0b0b",
     },
-    { scale: "Shots", name: "Off target", hex: BREWER.rdylbuRed, source: "RdYlBu 11, class 2", background: PITCH, required: true },
-    { scale: "Shots", name: "Blocked", hex: BREWER.grey7, source: "Greys 9, class 7", background: PITCH, required: true },
-    { scale: "Zones", name: "Champions L.", hex: BREWER.pubu9, source: "PuBu 9, class 9", background: SURFACE, required: true },
-    { scale: "Zones", name: "Europa L.", hex: BREWER.pubu7, source: "PuBu 9, class 7", background: SURFACE, required: true },
-    { scale: "Zones", name: "Conference L.", hex: BREWER.pubu6, source: "PuBu 9, class 6", background: SURFACE, required: true },
-    { scale: "Zones", name: "Relegation", hex: BREWER.rdbuRed2, source: "RdBu 11, class 2", background: SURFACE, required: true },
-    ...BREWER.dark2.map((hex, i) => ({
+    { scale: "Shots", name: "Off target", hex: BREWER.missRed, source: "RdYlBu 11, class 1", background: PITCH, required: true },
+    { scale: "Shots", name: "Blocked", hex: BREWER.neutralGrey, source: "Greys 9, class 6", background: PITCH, required: true },
+    { scale: "Zones", name: "Champions L.", hex: BREWER.championsLeague, source: "PuBu 9, class 8", background: SURFACE, required: true },
+    { scale: "Zones", name: "Europa L.", hex: BREWER.europaLeague, source: "PuBu 9, class 7", background: SURFACE, required: true },
+    { scale: "Zones", name: "Conference L.", hex: BREWER.conferenceLeague, source: "PuBu 9, class 6", background: SURFACE, required: true },
+    { scale: "Zones", name: "Relegation", hex: BREWER.relegation, source: "RdBu 11, class 1", background: SURFACE, required: true },
+    ...BREWER.items.map((hex, i) => ({
         scale: "Compared items",
         name: "ABCDEF"[i],
         hex,
-        source: `Dark2, class ${[1, 2, 3, 4, 7, 8][i]}`,
+        source: ["Paired 4, class 2", "Paired 4, class 4", "BrBG 11, class 1", "PuRd 9, class 7", "BuPu 9, class 8", "Oranges 9, class 8"][i],
         background: SURFACE,
         required: true,
     })),

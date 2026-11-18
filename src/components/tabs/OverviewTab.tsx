@@ -31,10 +31,10 @@ const MINI_LEAGUE_CLUBS = 6;
 const MINI_LEAGUE_HEIGHT = 186;
 //Legend for the ladder's season zones (same colours as PointsLadder.tsx).
 const LADDER_ZONES = [
-    { label: "Champions League", colour: BREWER.pubu9 },
-    { label: "Europa League", colour: BREWER.pubu7 },
-    { label: "Conference League", colour: BREWER.pubu6 },
-    { label: "Relegation", colour: BREWER.rdbuRed2 },
+    { label: "Champions League", colour: BREWER.championsLeague },
+    { label: "Europa League", colour: BREWER.europaLeague },
+    { label: "Conference League", colour: BREWER.conferenceLeague },
+    { label: "Relegation", colour: BREWER.relegation },
 ];
 const MAX_GAMEWEEK = 38;
 

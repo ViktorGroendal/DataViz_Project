@@ -12,69 +12,116 @@ The script is `scripts/check_colours.ts`. It imports the app's own palette
 colours the app really draws, and prints every number in this file. It exits
 with an error if any mark the user has to see drops below 3:1.
 
-## The short version: three independent reasons
+## The colours we may use
 
-**X. Where the colours come from.** Every data colour we chose ourselves is a
-class of a [ColorBrewer](https://colorbrewer2.org) scheme (Lecture 2, s. 83 and
-s. 113) that ColorBrewer itself rates *colorblind safe*: RdBu, RdYlBu, PuBu,
-Greys, and Dark2 for up to three classes. This rating is ColorBrewer's, not
-ours. Anyone can check it by ticking "colorblind safe" on colorbrewer2.org.
-The colours are read from d3's copy of the ColorBrewer tables
-(`d3.schemeRdBu[11][2]` and so on), not typed in by hand.
+Apart from the club colours, every colour comes from
+[ColorBrewer](https://colorbrewer2.org) (Lecture 2, s. 83 and s. 113), and
+only from the schemes that colorbrewer2.org lists as *colorblind safe* at their
+full size:
 
-**Y. Measured contrast.** Every mark keeps a contrast of at least 3:1 against
-its background (Lecture 2, s. 71). That holds in normal vision and as seen with
-protanopia, deuteranopia and tritanopia. Contrast depends on luminance only,
-so the same numbers also hold in greyscale. The colour-vision-deficiency (CVD)
-numbers use the Machado, Oliveira & Fernandes (2009) model. Chrome uses the
-same model in DevTools, so the numbers can be reproduced in the browser (see
-"Reproducing it in Chrome" below).
+- **sequential** schemes with 9 classes (e.g. PuBu, Greys, Oranges),
+- **diverging** schemes with 11 classes (BrBG, PiYG, PRGn, PuOr, RdBu, RdYlBu),
+- the one **qualitative** scheme that is safe, Paired, with 4 classes.
 
-**Z. Colour is never the only channel.** Everything that is coloured is also
-encoded in a second way. If two colours do look alike to someone, nothing is
-lost:
+Classes are numbered from 1 as on colorbrewer2.org: "RdBu 11, class 3" is
+the third of RdBu's eleven colours, counted from the red end. The app reads
+the colours from d3's copy of the ColorBrewer tables (`d3.schemeRdBu[11][2]`),
+not typed in by hand.
 
-| What | Colour | Second channel |
-|---|---|---|
-| Win / draw / loss | RdBu blue, grey, RdBu red | the letter W / D / L in the cell |
-| Shot outcome | RdYlBu blue, orange, red; grey | filled dot / filled dot / solid ring / dashed ring |
-| Compared items A–F | Dark2 | the letter A–F and a shape (circle, square, diamond, triangle, cross, star); dash patterns on lines |
-| Selected clubs | club colour | line pattern (solid, dashed, dotted …), crest and three-letter code |
-| Table zones | PuBu blues, RdBu red | competition logo and fixed position in the table |
-| Hover | violet | thicker outline / halo |
+## How we use them (and why)
 
-## Worked example 1: the loss colour
+The course gives us four rules for choosing a colour scale:
 
-The loss colour is RdBu (11 classes), class 3: `#d6604d`. The background is
+- match the scale to the kind of data: hue for nominal data, lightness for
+  ordinal data (Tominski, Sec. 3.1.1, Fig. 3.3); sequential scales for ordered
+  values, diverging scales for values on either side of a midpoint (Lecture 2,
+  s. 75, s. 81);
+- use equal perceptual steps (Lecture 2, s. 72), so a diverging scale is read
+  *symmetrically*: two values equally far from the midpoint sit the same
+  number of classes either side of it;
+- fit the task: to *locate* the interesting values, colour them strongly and
+  attenuate the rest in grey (Tominski, Sec. 2.2.2, Fig. 2.8b; Sec. 3.1.1);
+- every mark must stay visible: contrast of at least 3:1 (Lecture 2, s. 71).
+
+The fourth rule limits the first three. On our near-white background, only
+the darker part of every scheme reaches 3:1, and the light midpoint of a
+diverging scheme never does.
+
+| What | Data | Scale | Classes | Why |
+|---|---|---|---|---|
+| Win / draw / loss | ordinal, around a neutral midpoint | RdBu (diverging) | win class 11, loss class 1, draw a neutral grey (Greys 9, class 6) | Win and loss sit five classes either side of RdBu's midpoint, so they are equally far from the draw. The midpoint itself (`#f7f7f7`) is invisible on our background, so the draw takes the lightest Greys class that keeps 3:1. As in Tominski's Fig. 2.8b, wins and losses stand out and the draw recedes. |
+| Shot outcome | ordinal: goal > saved > miss | RdYlBu (diverging) | goal class 11, saved class 6 (the midpoint), miss class 1 | Goal and miss are five classes either side of the midpoint, and the save sits on it. The saved shot can use the light midpoint because every filled shot has a near-black outline. A blocked shot never reached the goal, so it is not on this scale: it is a dashed grey ring (Greys 9, class 6). |
+| European places | ordinal: CL > EL > ECL | PuBu (sequential) | classes 8, 7, 6 | One class apart each, darker for the bigger competition (increasing luminance, Lecture 2, s. 75). Only classes 6–9 keep 3:1. Of the two runs of three neighbouring classes, 8–7–6 gives more even lightness steps (1.39 and 1.50) than 9–8–7 (1.67 and 1.39). |
+| Relegation | the "bad" end | RdBu (diverging) | class 1 | The same red as a loss: red means bad everywhere in the dashboard. |
+| Compared items A–F | nominal | Paired + dark classes of other schemes | A, B: Paired 4, classes 2 and 4; C–F: BrBG 11 class 1, PuRd 9 class 7, BuPu 9 class 8, Oranges 9 class 8 | Shape ranks above hue for nominal data (Tominski, Fig. 3.3), so every item has a shape and a letter first. ColorBrewer has no qualitative scheme that is colour-blind safe beyond 4 classes. Paired's classes 1 and 3 are far below 3:1 (1.63 and 1.48), so only A and B can be colour-blind safe by colour. C–F are dark classes from the safe list, picked to differ from A, B and each other. |
+| Clubs | nominal, with known colours | the club's own colour | – | Semantic colours are recognised faster (Lecture 2, s. 109). The four clubs below 3:1 are darkened in their own hue (see example B). |
+| Hover | interaction state, not data | own violet `#8a21fc` | – | No club or scale uses it. It always comes with a thicker outline or halo. |
+
+### Clubs keep their colours, competitions don't
+
+Club colours stay because clubs are nominal: their colour only has to say
+*which* club, and fans know them. The table places are ordered, and an
+encoding should express exactly the structure of the data (Lecture 2,
+s. 9–29). So their colour shows the order, and the logo next to each stripe
+names the competition. The competitions' own orange and green would show no
+order. They would also fall below 3:1, and put green next to the red of
+relegation.
+
+## The three guarantees
+
+**X. Source.** Every colour above, except the club colours and hover, is a
+class of a scheme that colorbrewer2.org rates colour-blind safe. Compared
+items C–F are the exception: they come from safe schemes, but mixing classes
+of different schemes is not rated. That is why they rely on shape and letter.
+
+**Y. Contrast.** Every mark in focus keeps at least 3:1 against its
+background. That holds in normal vision and as seen with protanopia,
+deuteranopia and tritanopia (same model as Chrome DevTools, see below).
+Contrast depends on luminance only, so it also holds in greyscale.
+
+**Z. Colour is never the only channel.**
+
+| What | Second channel |
+|---|---|
+| Win / draw / loss | the letter W / D / L in the cell |
+| Shot outcome | filled dot / filled dot / solid ring / dashed ring |
+| Compared items A–F | letter, shape (circle, square, diamond, triangle, cross, star), dash pattern on lines |
+| Selected clubs | line pattern, crest and three-letter code |
+| Table places | competition logo and fixed position in the table |
+| Hover | thicker outline / halo |
+
+## Worked example A: contrast of the Conference League colour
+
+The Conference League colour is PuBu 9, class 6: `#3690c0`. It is the
+lightest data colour we use, so it is the closest call. The background is
 `#fcfcfb`.
 
-1. Convert each sRGB channel to 0–1: (214, 96, 77) / 255 = (0.84, 0.38, 0.30).
+1. Convert each sRGB channel to 0–1: (54, 144, 192) / 255 = (0.21, 0.56, 0.75).
 2. Linearise each channel `c`: `c / 12.92` if `c <= 0.04045`, otherwise
-   `((c + 0.055) / 1.055) ^ 2.4`. This gives R = 0.6724, G = 0.1170, B = 0.0742.
-3. Relative luminance: `L = 0.2126 R + 0.7152 G + 0.0722 B`
-   = 0.2126·0.6724 + 0.7152·0.1170 + 0.0722·0.0742 = **0.2320**.
+   `((c + 0.055) / 1.055) ^ 2.4`. This gives R = 0.0369, G = 0.2789, B = 0.5271.
+3. Relative luminance (Lecture 2, s. 70): `L = 0.2126 R + 0.7152 G + 0.0722 B`
+   = 0.2126·0.0369 + 0.7152·0.2789 + 0.0722·0.5271 = **0.2454**.
 4. The same steps for the background give **0.9728**.
-5. Contrast = (lighter + 0.05) / (darker + 0.05) = (0.9728 + 0.05) / (0.2320 + 0.05)
-   = **3.63 : 1** ≥ 3.
+5. Contrast = (lighter + 0.05) / (darker + 0.05) = (0.9728 + 0.05) / (0.2454 + 0.05)
+   = **3.46 : 1** ≥ 3.
 6. With CVD, the colour is first transformed with the Machado matrix (in linear
    RGB), then steps 2–5 are repeated:
 
-| View | `#d6604d` looks like | Contrast |
+| View | `#3690c0` looks like | Contrast |
 |---|---|---|
-| normal | `#d6604d` | 3.63 |
-| protanopia | `#7e754b` | 4.53 |
-| deuteranopia | `#9c8e4a` | 3.21 |
-| tritanopia | `#ea495c` | 3.65 |
+| normal | `#3690c0` | 3.46 |
+| protanopia | `#798fc2` | 3.13 |
+| deuteranopia | `#6682bf` | 3.71 |
+| tritanopia | `#009ca0` | 3.25 |
 
-The worst case is deuteranopia at 3.21, which is still ≥ 3:1.
+The worst case is protanopia at 3.13, which is still ≥ 3:1.
 
-## Worked example 2: a club colour that is too light (Leeds)
+## Worked example B: a club colour that is too light (Leeds)
 
-Club colours are semantic: the users know them, so we don't replace them. But
-Leeds' primary colour `#FFE003` has only 1.29:1 against the background. The app
-(`lineColour` in `matchColours.ts`) keeps the hue and multiplies R, G and B by
-0.9 until the worst contrast over the four views reaches 3.05. The extra 0.05
-leaves room for rounding to 8-bit hex.
+Leeds' primary colour `#FFE003` has only 1.29:1 against the background. The
+app (`lineColour` in `matchColours.ts`) keeps the hue and multiplies R, G and
+B by 0.9 until the worst contrast over the four views reaches 3.05. The extra
+0.05 leaves room for rounding to 8-bit hex.
 
 | Step | Colour | Worst contrast |
 |---|---|---|
@@ -86,8 +133,8 @@ leaves room for rounding to 8-bit hex.
 | 5 | `#978402` | **3.53** → used |
 
 This happens once, when the data is loaded (`data/PositionAccessor.ts`, and
-`matchSideColours` for the match window). So the Overview, the match window
-and the player window all draw the same, safe colour. Four clubs are affected:
+`matchSideColours` for the match window). So every view draws the same, safe
+colour. Four clubs are affected:
 
 | Club | Raw colour (contrast) | Drawn colour | Worst contrast |
 |---|---|---|---|
@@ -104,37 +151,35 @@ unchanged. Arsenal is the closest, at 3.52.
 "Worst" is the lowest of normal, protanopia, deuteranopia and tritanopia.
 The normal value is also the greyscale value.
 
-| Encoding | Colour | ColorBrewer source | Background | Normal | Worst |
+| Encoding | Colour | Source | Background | Normal | Worst |
 |---|---|---|---|---|---|
 | Win | `#053061` | RdBu 11, class 11 | surface | 12.77 | 11.85 |
-| Draw | `#525252` | Greys 9, class 7 | surface | 7.61 | 7.61 |
-| Loss | `#d6604d` | RdBu 11, class 3 | surface | 3.63 | 3.21 |
+| Draw | `#737373` | Greys 9, class 6 | surface | 4.62 | 4.62 |
+| Loss | `#67001f` | RdBu 11, class 1 | surface | 12.81 | 11.57 |
 | Shot: goal | `#313695` | RdYlBu 11, class 11 | pitch | 8.88 | 7.90 |
-| Shot: saved (fill) | `#fdae61` | RdYlBu 11, class 4 | pitch | 1.63 | 1.52 * |
-| Shot: off target | `#d73027` | RdYlBu 11, class 2 | pitch | 4.28 | 3.58 |
-| Shot: blocked | `#525252` | Greys 9, class 7 | pitch | 6.91 | 6.89 |
-| Zone: Champions League | `#023858` | PuBu 9, class 9 | surface | 11.97 | 11.22 |
-| Zone: Europa League | `#0570b0` | PuBu 9, class 7 | surface | 5.18 | 4.61 |
-| Zone: Conference League | `#3690c0` | PuBu 9, class 6 | surface | 3.46 | 3.13 |
-| Zone: relegation | `#b2182b` | RdBu 11, class 2 | surface | 6.69 | 5.65 |
-| Item A | `#1b9e77` | Dark2, class 1 | surface | 3.30 | 3.03 |
-| Item B | `#d95f02` | Dark2, class 2 | surface | 3.66 | 3.21 |
-| Item C | `#7570b3` | Dark2, class 3 | surface | 4.33 | 4.20 |
-| Item D | `#e7298a` | Dark2, class 4 | surface | 4.03 | 3.40 |
-| Item E | `#a6761d` | Dark2, class 7 | surface | 3.91 | 3.69 |
-| Item F | `#666666` | Dark2, class 8 | surface | 5.59 | 5.59 |
+| Shot: saved (fill) | `#ffffbf` | RdYlBu 11, class 6 | pitch | 1.09 | 1.06 * |
+| Shot: miss | `#a50026` | RdYlBu 11, class 1 | pitch | 7.07 | 5.98 |
+| Shot: blocked | `#737373` | Greys 9, class 6 | pitch | 4.19 | 4.18 |
+| Champions League | `#045a8d` | PuBu 9, class 8 | surface | 7.17 | 6.48 |
+| Europa League | `#0570b0` | PuBu 9, class 7 | surface | 5.18 | 4.61 |
+| Conference League | `#3690c0` | PuBu 9, class 6 | surface | 3.46 | 3.13 |
+| Relegation | `#67001f` | RdBu 11, class 1 | surface | 12.81 | 11.57 |
+| Item A | `#1f78b4` | Paired 4, class 2 | surface | 4.65 | 4.16 |
+| Item B | `#33a02c` | Paired 4, class 4 | surface | 3.30 | 3.08 |
+| Item C | `#543005` | BrBG 11, class 1 | surface | 11.35 | 10.84 |
+| Item D | `#ce1256` | PuRd 9, class 7 | surface | 5.32 | 4.44 |
+| Item E | `#810f7c` | BuPu 9, class 8 | surface | 8.92 | 8.17 |
+| Item F | `#a63603` | Oranges 9, class 8 | surface | 6.49 | 5.66 |
 | Hover | `#8a21fc` | own (no club uses it) | surface | 5.52 | 4.63 |
 
 Surface = `#fcfcfb`, pitch = `#f2f1ec`.
 
-\* The saved shot is a light fill inside a near-black outline (`#0b0b0b`). The
-outline is what separates the mark from the pitch (17.40:1), and it has
-10.69:1 against the fill.
+\* The saved shot is the light midpoint inside a near-black outline
+(`#0b0b0b`). The outline is what separates the mark from the pitch (17.40:1),
+and it has 19.03:1 against the fill.
 
-Dark2 classes 5 and 6 (`#66a61e`, `#e6ab02`) are left out because they fall
-below 3:1. Greys have equal R, G and B, so no colour-vision deficiency changes
-them (see the matrices check below: `#525252` and `#737373` come out
-unchanged).
+Greys have equal R, G and B, so no colour-vision deficiency changes them (see
+the matrices check below: `#737373` comes out unchanged).
 
 ## Pairs within one scale
 
@@ -142,35 +187,24 @@ Can two categories of the same scale be told apart? The script prints the
 lightness contrast between them and the CIE76 colour difference (ΔE in CIELAB).
 "Worst" is again over the four views.
 
-| Pair | Lightness (worst) | ΔE normal | ΔE worst | Why it is still fine |
+| Pair | Lightness (worst) | ΔE normal | ΔE worst | Note |
 |---|---|---|---|---|
-| Win / draw | 1.68 (1.56) | 37 | 21 | different hue and lightness; also the letters |
-| Win / loss | 3.52 (2.64) | 84 | 62 | ends of RdBu |
-| Draw / loss | 2.10 (1.68) | 60 | 28 | grey vs. red; also the letters |
-| Goal / saved | 5.45 (4.31) | 115 | 74 | |
-| Goal / off target | 2.08 (1.30) | 106 | 84 | also filled vs. ring |
-| Goal / blocked | 1.28 (1.15) | 61 | 22 | filled dot vs. dashed ring |
-| Saved / off target | 2.63 (2.26) | 51 | 27 | also filled vs. ring |
-| Off target / blocked | 1.62 (1.14) | 79 | 33 | solid vs. dashed ring |
-| Europa / Conference League | 1.50 (1.42) | 17 | 12 | darker vs. lighter blue of one sequential scale; separate logos and rows |
-| Champions / Europa League | 2.31 (2.23) | 29 | 27 | |
-| Europa League / relegation | 1.29 (1.01) | 95 | 59 | blue vs. red; top vs. bottom of the table |
-| Items A / B / C | ≥ 1.11 | ≥ 77 | ≥ 33 | the three colour-blind-safe Dark2 classes |
-| Items D–F vs. the rest | ≥ 1.01 | ≥ 35 | down to 2 (B / E) | **not** safe by colour; see below |
+| Win / draw | 2.76 (2.57) | 44 | 31 | draw lighter and without hue |
+| Win / loss | 1.00 (1.00) | 58 | 35 | equal lightness by design (symmetric diverging scale); told apart by hue, and by the letters W and L |
+| Draw / loss | 2.77 (2.50) | 53 | 31 | |
+| Goal / saved | 9.71 (8.35) | 116 | 72 | |
+| Goal / miss | 1.26 (1.24) | 87 | 67 | symmetric, so close in lightness; also filled dot vs. ring |
+| Saved / miss | 7.73 (6.43) | 94 | 60 | |
+| Goal / blocked | 2.12 (1.89) | 64 | 28 | also filled dot vs. dashed ring |
+| Miss / blocked | 1.69 (1.42) | 67 | 28 | also solid vs. dashed ring |
+| Champions / Europa League | 1.39 (1.37) | 11 | 10 | neighbouring classes of one sequential scale; own logos and rows |
+| Europa / Conference League | 1.50 (1.42) | 17 | 12 | as above |
+| European places / relegation | ≥ 1.79 (1.51) | ≥ 68 | ≥ 43 | blue vs. red, top vs. bottom of the table |
+| Items A / B | 1.41 (1.26) | 101 | 17 | the colour-blind-safe Paired pair |
+| Items C–F vs. the rest | ≥ 1.15 | ≥ 40 | down to 15 (B / F) | **not** safe by colour; shape and letter carry them |
 
-ColorBrewer's colour-blind-safe limits are 9 classes for sequential schemes,
-11 for diverging schemes and 4 for qualitative schemes, so no palette could
-make six items safe by colour alone. The only qualitative scheme that is safe
-at 4 classes is Paired (`#a6cee3`, `#1f78b4`, `#b2df8a`, `#33a02c`). We don't
-use it, because two of its four colours are pale (1.63 and 1.48 against the
-surface, far below 3:1). Paired is also built as light/dark pairs of one hue,
-which suits paired categories, not six separate items. Dark2 is safe at 3
-classes and keeps all of them above 3:1, so it gives the most items that are
-both colour-blind safe and visible. Two to three items is
-the common case: the momentum comparison superposes at most three. Items D–F
-are always told apart by their letter and shape, and lines also by their dash
-pattern. The numbers above (e.g. B / E with ΔE 2 under deuteranopia) show why
-that second channel is needed.
+Two to three items is the common case: the momentum comparison superposes at
+most three.
 
 ## Reproducing it in Chrome (no trust in our script needed)
 
@@ -182,16 +216,16 @@ each deficiency through Chrome's DevTools protocol
 
 | Colour | Protanopia: Chrome / script | Deuteranopia: Chrome / script | Tritanopia: Chrome / script |
 |---|---|---|---|
-| `#d6604d` (loss) | `#7e754b` / `#7e754b` | `#9c8e4a` / `#9c8e4a` | `#ea495c` / `#ea495c` |
+| `#67001f` (loss) | `#24231f` / `#24231f` | `#3d371c` / `#3d371c` | `#72000f` / `#72000f` |
 | `#ef0107` (Arsenal) | `#655900` / `#655900` | `#998700` / `#998700` | `#ff0010` / `#ff000f` |
-| `#1b9e77` (item A) | `#9a9275` / `#9a9275` | `#8b877a` / `#8b877a` | `#009f93` / `#009f93` |
-| `#525252` (draw) | `#525252` / `#525252` | `#525252` / `#525252` | `#525252` / `#525252` |
+| `#1f78b4` (item A) | `#5c7ab7` / `#5c7ab7` | `#476db3` / `#476db3` | `#00878e` / `#00878e` |
+| `#737373` (draw) | `#737373` / `#737373` | `#737373` / `#737373` | `#737373` / `#737373` |
 
 The largest difference is 1 in one 0–255 channel (rounding).
 
 The screenshots below are the app itself, rendered with Chrome's emulation.
-The Overview has Arsenal, Manchester City, Leeds and Wolves selected, with
-West Ham hovered. The match window is Manchester City 2–1 Arsenal.
+The Overview has Arsenal, Manchester City, Leeds and Wolves selected. The
+match window is Manchester City 2–1 Arsenal.
 
 ![Overview under Chrome's vision-deficiency emulation](colours/overview_cvd.png)
 
@@ -201,8 +235,8 @@ What to look for:
 - Under protanopia and deuteranopia, Arsenal, Leeds and Wolves all turn
   olive or gold. They stay apart by line pattern and by the code at the end
   of each line (Z).
-- The W / D / L cells stay three different tones, and in greyscale three
-  different lightnesses (Y).
+- In the form chart, wins and losses stay two clearly different dark colours
+  in every view. Draws stay a lighter grey, also in greyscale (Y).
 
 ## Deliberate exceptions
 

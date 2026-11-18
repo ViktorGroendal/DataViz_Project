@@ -5,12 +5,12 @@ import { BREWER } from "../shared/categoricalPalette";
 //
 //Fixed item colours, not club colours: two benched performances are often
 //from the same club, and club colour already means "selected club" in the
-//Overview. The six colours are ColorBrewer's qualitative Dark2 scheme
-//(shared/categoricalPalette.ts), without its two classes below 3:1 contrast
-//against the window surface. ColorBrewer marks Dark2 colour-blind safe for
-//up to three classes, so items A-C are told apart by colour for every
-//viewer; no ColorBrewer qualitative scheme is colour-blind safe beyond four
-//classes, so D-F lean on their shape and letter.
+//Overview. Shape and letter come first: for nominal data, shape ranks above
+//hue (Tominski Fig. 3.3), and every chart draws them. The colours are from
+//ColorBrewer (shared/categoricalPalette.ts): A and B are the two classes of
+//the colour-blind-safe Paired that keep 3:1 against the window surface; no
+//ColorBrewer qualitative scheme is colour-blind safe beyond four classes, so
+//C-F are dark classes of other schemes and lean on their shape and letter.
 //
 //Colour is never the only channel: each item also has its own SHAPE and its
 //LETTER, so items stay apart in greyscale and when two hues look alike to a
@@ -28,12 +28,12 @@ export interface CompareItem {
 }
 
 export const COMPARE_ITEMS: CompareItem[] = [
-    { letter: "A", colour: BREWER.dark2[0], shape: "circle" },
-    { letter: "B", colour: BREWER.dark2[1], shape: "square" },
-    { letter: "C", colour: BREWER.dark2[2], shape: "diamond" },
-    { letter: "D", colour: BREWER.dark2[3], shape: "triangle" },
-    { letter: "E", colour: BREWER.dark2[4], shape: "cross" },
-    { letter: "F", colour: BREWER.dark2[5], shape: "star" },
+    { letter: "A", colour: BREWER.items[0], shape: "circle" },
+    { letter: "B", colour: BREWER.items[1], shape: "square" },
+    { letter: "C", colour: BREWER.items[2], shape: "diamond" },
+    { letter: "D", colour: BREWER.items[3], shape: "triangle" },
+    { letter: "E", colour: BREWER.items[4], shape: "cross" },
+    { letter: "F", colour: BREWER.items[5], shape: "star" },
 ];
 
 //Grey for the season context behind the compared items (3.4:1 on the

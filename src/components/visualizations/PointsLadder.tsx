@@ -71,7 +71,7 @@ const ZONES: Zone[] = [
         label: "Champions League",
         from: 1,
         to: 5,
-        colour: BREWER.pubu9,
+        colour: BREWER.championsLeague,
         logo: `${LOGO_ROOT}/europe/tournaments_uefa-champions-league--no-text.football-logos.cc.svg`,
         logoDark: `${LOGO_ROOT}/europe/tournaments_uefa-champions-league--no-text-white.football-logos.cc.svg`,
     },
@@ -80,7 +80,7 @@ const ZONES: Zone[] = [
         label: "Europa League",
         from: 6,
         to: 7,
-        colour: BREWER.pubu7,
+        colour: BREWER.europaLeague,
         logo: `${LOGO_ROOT}/europe/tournaments_uefa-europa-league--no-text.football-logos.cc.svg`,
     },
     {
@@ -88,7 +88,7 @@ const ZONES: Zone[] = [
         label: "Conference League",
         from: 8,
         to: 8,
-        colour: BREWER.pubu6,
+        colour: BREWER.conferenceLeague,
         logo: `${LOGO_ROOT}/europe/tournaments_uefa-conference-league--no-text.football-logos.cc.svg`,
     },
     {
@@ -96,7 +96,7 @@ const ZONES: Zone[] = [
         label: "Relegation",
         from: 18,
         to: 20,
-        colour: BREWER.rdbuRed2,
+        colour: BREWER.relegation,
         logo: `${LOGO_ROOT}/england/england_efl-championship.football-logos.cc.svg`,
     },
 ];

@@ -13,14 +13,15 @@ export type ShotOutcomeCategory = "goal" | "save" | "miss";
 //
 // Colours are three classes of ColorBrewer's colour-blind-safe diverging
 // RdYlBu scheme (see categoricalPalette.ts), read as an ordinal outcome:
-// blue for a goal, orange for a save, red for a miss -- deliberately not the
+// blue for a goal, the yellow midpoint for a save, red for a miss, goal and
+// miss five classes either side of the midpoint -- deliberately not the
 // intuitive red-for-miss/green-for-goal instinct, because red-green is
 // exactly the pair that's hardest to tell apart for the most common form of
 // colour blindness (deuteranopia/protanopia).
 export const OUTCOME_COLOR: Record<ShotOutcomeCategory, string> = {
-    goal: BREWER.rdylbuBlue,
-    save: BREWER.rdylbuOrange,
-    miss: BREWER.rdylbuRed,
+    goal: BREWER.goalBlue,
+    save: BREWER.savedYellow,
+    miss: BREWER.missRed,
 };
 
 // Shapes as suggested for the three outcomes: a filled circle for a goal,

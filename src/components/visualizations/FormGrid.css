@@ -1,14 +1,14 @@
 /* Form chart. Claims the whole panel like the waffle / ladder; the SVG is
    drawn at the plot area's measured pixel size so text never scales.
 
-   Result colours: the ends of ColorBrewer's colour-blind-safe RdBu scheme
-   and a Greys class for the ordinal W / D / L scale (they differ in
-   lightness too, so they survive greyscale). */
+   Result colours: ColorBrewer's colour-blind-safe diverging RdBu, win and
+   loss five classes either side of the midpoint, and a neutral grey for
+   the draw (shared/categoricalPalette.ts). */
 .form-grid {
     /* Mirrors RESULT_COLOUR in shared/stateColours.ts. */
     --form-win: #053061;
-    --form-draw: #525252;
-    --form-loss: #d6604d;
+    --form-draw: #737373;
+    --form-loss: #67001f;
 
     width: 100%;
     height: 100%;
@@ -26,8 +26,8 @@
     .form-grid {
         /* Light mode only: same values. */
         --form-win: #053061;
-        --form-draw: #525252;
-        --form-loss: #d6604d;
+        --form-draw: #737373;
+        --form-loss: #67001f;
     }
 }
 
@@ -111,10 +111,8 @@
     fill: #ffffff;
 }
 
-/* Letter ink per result (>= 4.5:1, RESULT_INK in shared/stateColours.ts). */
-.form-grid__letter--L {
-    fill: #0b0b0b;
-}
+/* Letter ink: white on every result (>= 4.5:1, RESULT_INK in
+   shared/stateColours.ts). */
 
 .form-grid__code {
     font-size: 11px;
