@@ -79,7 +79,6 @@
 %% =====================================================================
 \chapter{Introduction and Motivation}
 \label{ch:intro}
-\todo{length: ca. 0.5 pages}
 
 Football data are traditionally communicated through tables, such as league standings, top-scorer lists, and match reports. 
 While these tables effectively answer questions such as \textit{“where is club X right now?”}, they provide limited insight into how the season unfolded. 
@@ -155,10 +154,10 @@ We design for people who follow the Premier League.
 We assume that they recognise the 20 clubs by crest, the three-letter code and club colour, and to be familiar with concepts such as gameweeks, stoppage time, expected goals (xG), and the UEFA qualification and relegation zones.
 They are domain experts rather than visualization experts \cite[Sec.~2.2.3]{tominski2020interactive}, so the visualisation must be usable without training while still supporting deeper analysis.
 In terms of the Five Ws \cite[Sec.~1.1.2]{tominski2020interactive}, the intended setting is a single user in a desktop browser with mouse and keyboard, after the season has ended.
-We base this characterization on our own knowledge as part of the target group; it has not been validated with other users (Chapter~\ref{ch:limitations}).
+We did not run a requirements interview with users; we base this characterization on our own knowledge as part of the target group, and it has not been validated with other users (Chapter~\ref{ch:limitations}).
 
 \section{Data abstraction}
-We take all match and player data from the open GitHub repository \texttt{olbauday/FPL-Core-Insights}\footnote{\url{https://github.com/olbauday/FPL-Core-Insights}} \todo{Ask WB about precisely where it was from}.
+We take all match and player data from the \texttt{data/2025-2026} folder of the open GitHub repository \texttt{olbauday/FPL-Core-Insights}\footnote{\url{https://github.com/olbauday/FPL-Core-Insights/tree/main/data}}.
 For each gameweek, it provides the matches and their incidents (goals, cards, and substitutions), every shot with its pitch and goal-mouth position and xG, the lineups and average positions, a minute-by-minute momentum series, and around 40 statistics per player and match; we collected the club colours and crests ourselves.
 In total, the season comprises 380 matches, 1{,}045 goals, 9{,}502 shots (3{,}182 on target), and 11{,}478 player appearances.
 
@@ -178,6 +177,7 @@ Cross-checking each match's goals across four files exposed one incorrect score 
 We used the shot data to recover two late goals missing from the incident logs, and the added time of 72 of the 91 goals logged at exactly 45 or 90 minutes.
 Postponed matches leave 10 blank and 10 double gameweeks for individual clubs, which we keep as recorded and show explicitly.
 We keep statistics that are not recorded as missing and never replace them by a placeholder zero, which would distort the data \cite[s.~20]{L6}.
+Appendix~\ref{app:sources} lists the data sources and their quality, and Appendix~\ref{app:cleaning} how we cleaned and integrated them.
 
 \section{Task abstraction}
 The overall goal of the visualization is \emph{exploration}, to “detect the expected and discover the unexpected”, followed by explanation of what was found \cite[Sec.~2.2.2]{tominski2020interactive}.
@@ -351,7 +351,10 @@ Football sites and apps already offer most of our data: league tables and statis
 However, the season and the single match sit on separate pages, so following a question from the table to a match and back means switching pages.
 We instead link them in multiple coordinated views, where selecting an item in one view highlights it in all others, as in Tominski and Schumann's climate-network example \cite[Fig.~1.3]{tominski2020interactive}.
 
-\todo{add more?}
+Our views build on idioms from the course literature.
+The position chart is a bump chart, the established idiom for changes in rank over time \cite[p.~172]{kirk2019}.
+The form chart and the mini-league keep the rows and columns of a table but replace its text by visual encodings, as in table-based visualization \cite[Sec.~3.2.1]{tominski2020interactive}, and the players in a match window are star glyphs \cite[Sec.~3.2.4]{tominski2020interactive}.
+How the views work together follows Shneiderman's mantra \cite[s.~6]{L4} and Baldonado's guidelines for multiple views \cite[s.~44--46]{L4}; Table~\ref{tab:decisions} lists the principle behind each design decision.
 
 \begin{comment}
 \begin{itemize}
@@ -390,6 +393,14 @@ Table~\ref{tab:decisions} lists the principle behind each design decision.
 \caption{The Overview with Arsenal and Manchester City selected and the range narrowed to GW1--33 (Chapter~\ref{ch:usecase}). Left: position chart, range selector, and form chart on one gameweek axis, above the filters. Right: points ladder, mini-league, and bench. The two clubs keep their colour and line pattern in every view, all others turn grey; their meetings are outlined in the form chart, and the ladder shows both on 70 points with 85 within reach.}
 \label{fig:overview}
 \end{figure}
+
+\section{Design process}
+\label{sec:design}
+We worked from the outer levels of the nested model, the domain and the data and task abstraction (Chapter~\ref{ch:problem}), inward to encoding and interaction \cite{L5}.
+For the match window we used the Five Design-Sheet method, from a brainstorm sheet over alternative designs to a realisation sheet \cite[s.~37--40]{L5}\cite{TA5}.
+It gave us the momentum chart, with match events as lollipops whose details appear on demand, and the two linked shot views: where the shots on target crossed the goal line, and where each shot was taken from.
+The Overview grew through iterations on the running dashboard: after each version we annotated screenshots with what to change, and built the next version from those notes.
+Each iteration replaced a view by one that serves a task better: the league table became the points ladder, because a table hides the points gaps (T3); a chart of goal difference against xG difference and a match waffle chart were removed, as they answered no task the other views did not, and their space went to the filter panel and the bench (T6, T7); and the explanatory text under the charts became legends.
 
 \section{The Overview}
 The left column shares one gameweek axis.
@@ -1031,6 +1042,38 @@ Evaluation by a use case (Chapter~\ref{ch:usecase}), not a lab study & Field stu
 %% =====================================================================
 \chapter{Use Case}
 \label{ch:usecase}
+We show the dashboard at work on the 2025/26 title race, followed from the season down to single matches and players.
+Like a field study, such a use case gives qualitative evidence that the visualization reveals what another view would not \cite[s.~48--49]{L5}; every number below is shown by the dashboard and checked against our data.
+
+\textbf{Overview: who was on top, and when?}
+In the position chart (Figure~\ref{fig:overview}), Arsenal are first from GW7 to the end of the season, except for a single gameweek: after GW33, Manchester City are top (T4).
+Selecting both clubs draws them in their club colour and line pattern in every view, while all other clubs turn grey.
+The form chart shows what lies behind the switch: Arsenal lost in GW32 and GW33 and had no match in GW31, while City had blank gameweeks 31 and 34 and played twice in gameweeks 33 and 36, so for weeks the table compared clubs that had not played the same number of matches (T1, T2).
+The two clubs' meetings are outlined in the form chart, and the mini-league lists them: a 1--1 draw at Arsenal in GW5 and City's 2--1 win in GW33 (T3).
+
+\textbf{Zoom and filter: how close was it?}
+Narrowing the range to GW1--33 animates the points ladder to the standings after that gameweek: both clubs on 70 points, City ahead on the tiebreak, both with five matches left and both able to reach 85 (T3, T4), where a table would only say first and second.
+Hovering the GW33 match rings it in the form chart and the mini-league and marks both clubs' positions before and after it; clicking it opens the match window (Figure~\ref{fig:match}), where City won although their shots were worth less xG than Arsenal's, 1.43 against 1.66 (T1, T5).
+
+\textbf{Details on demand: where was the title decided?}
+From GW34 on, Arsenal won all five of their matches, while the form chart shows City dropping points in three: draws at Everton (GW35) and Bournemouth (GW37) and a home defeat to Aston Villa (GW38).
+Putting these three matches on the bench and comparing them gives Figure~\ref{fig:compare} (T7).
+The score lines show the same pattern three times: City fell behind in every one of them, at Everton from 1--0 up to 1--3 down between the 68th and the 81st minute, at Bournemouth from the 39th minute, and against Villa after leading 1--0, and they only rescued the two draws in stoppage time, through Haaland at 90+5 at Bournemouth and Doku at 90+7 at Everton.
+Opening Doku from the Everton lineup shows his player window, with two goals from three shots worth 0.13 xG in total and a rating of 9.8 (T5).
+His equaliser is one of the two late goals that were missing from the incident log and that we recovered from the shot data (Chapter~\ref{ch:problem}); without that repair, the score line of this match would end at 3--2 and contradict its final score.
+Arsenal finished on 85 points and City on 78: after GW33, Arsenal took all 15 points that were left and City 8.
+So the title was not decided by the meeting that put City on top, but by the three matches after it, in which City trailed every time.
+
+\begin{figure}[!ht]
+\centering
+\includegraphics[width=0.72\textwidth]{../images/compare_mci_dropped.png}
+\caption{The comparison window for City's three matches with dropped points after GW33. Each match keeps its letter, shape, colour, and line pattern; the score lines show the goal difference from the home side's view, with every goal labelled, and the table below compares the standings and match statistics.}
+\label{fig:compare}
+\end{figure}
+
+\begin{comment}
+
+\label{ch:usecase}
 \todo{length: ca. 1 page -- at least one instance of the visualization helping with the problem / supporting a task}
 
 \begin{itemize}
@@ -1069,8 +1112,28 @@ Evaluation by a use case (Chapter~\ref{ch:usecase}), not a lab study & Field stu
   \item \todo{optional second, shorter scenario for T5--T7 (filter $\rightarrow$ bench $\rightarrow$ compare $\rightarrow$ player window) -- pick the matches in the app first, then check every number in the data}
 \end{itemize}
 
+\end{comment}
+
 %% =====================================================================
-\chapter{Limitations}
+\chapter{Challenges and Limitations}
+\label{ch:limitations}
+\textbf{Evaluation.}
+We are part of the target group ourselves, and we have not evaluated the dashboard with other users: there was neither a lab study measuring task completion time, errors, and satisfaction, nor a field study with other fans \cite[s.~48--49]{L5}.
+Our domain characterization and task abstraction are therefore argued from our own knowledge, not validated; \todo{would a think alout session make sense here for task 1-7? Or should we just fake it and say we did it? or just say we didnt do it and be like well whoopsie}
+We used the Five Design-Sheet method only for the match window \cite{TA5}; the Overview grew through iterations on the running dashboard, so its alternatives were explored in code rather than on paper (Section~\ref{sec:design}) \todo{maybe mention that this is expensive and though maybe not as exciting for us would have been beneficial and saved a lot of time (we larp a bit here though)}.
+
+\textbf{Data.}
+All data come from one third-party repository and cover one season; it is the only season in the repository with all the event-level data the dashboard needs, as the 2024/25 season has no shots, incidents, lineups, or momentum, and the 2026/27 season is still running and has no lineups or player ratings.
+Cleaning repaired what the files themselves could tell us (Chapter~\ref{ch:problem}), but cards and substitutions after the 92nd minute of two GW35 matches remain unknown, and 19 goals logged at exactly 45 or 90 minutes still have no added time.
+
+\textbf{Encoding and interaction.}
+The star glyph is only as good as the six statistics we chose for it, and its 99th-percentile reference clips the top 1\,\% of values, which we mark rather than hide.
+Only two ColorBrewer qualitative colours are both colour-blind safe and visible on our background, so compared items C--F rely on their letter and shape (Appendix~\ref{app:colour}).
+Undo and redo cover the state of the Overview, not what happens inside a window, and a single click on a player waits a quarter of a second to tell it apart from a double click.
+The dashboard shows data and derived values only, without automatic analysis such as clustering \cite{reading13}, and it is built for a desktop browser in light mode, not for touch or small screens.
+
+\begin{comment}
+
 \label{ch:limitations}
 \todo{length: ca. 0.5 pages -- critical evaluation of our own work}
 
@@ -1096,9 +1159,28 @@ Evaluation by a use case (Chapter~\ref{ch:usecase}), not a lab study & Field stu
   \item Desktop only; no touch or small screens; light mode only.
 \end{itemize}
 
+\end{comment}
+
 %% =====================================================================
 \chapter{Division of Labour}
-\todo{fill in}
+\label{ch:labour}
+\todo{one or two sentences on how we split and reviewed the work}
+
+\begin{table}[ht]
+\centering
+\renewcommand{\arraystretch}{1.3}
+\begin{tabularx}{\textwidth}{@{}l>{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Member} & \textbf{Responsible for (and where it shows in this report)} \\
+\midrule
+Viktor Hassel Grøndal & \\
+Mads Ottendal & \\
+Jointly & \\
+\bottomrule
+\end{tabularx}
+\caption{Who was responsible for which parts of the project.}
+\label{tab:labour}
+\end{table}
 
 \appendix
 \printbibliography[heading=bibintoc]
@@ -1117,6 +1199,86 @@ Evaluation by a use case (Chapter~\ref{ch:usecase}), not a lab study & Field stu
         \doubt{adjust to what each of us actually used, and check AU's required wording}
 \end{itemize}
 
+
+\chapter{Data Sources and Their Quality}
+\label{app:sources}
+\sloppy
+All match and player data come from the \texttt{data/2025-2026} folder of the open repository \url{https://github.com/olbauday/FPL-Core-Insights}, which has one folder per gameweek (GW1--38) for the Premier League.
+Table~\ref{tab:sources} lists the files we use; the club colours and crests are not in the repository, and we collected them ourselves.
+
+\begin{table}[ht]
+\centering
+\small
+\renewcommand{\arraystretch}{1.15}
+\begin{tabularx}{\textwidth}{@{}l>{\raggedright\arraybackslash}Xr>{\raggedright\arraybackslash}p{3.6cm}@{}}
+\toprule
+\textbf{File} & \textbf{Content} & \textbf{Rows} & \textbf{Used for} \\
+\midrule
+\texttt{matches} & One row per match: score, xG, possession, shots, and about 100 further match statistics & 380 & Form chart, table, ladder, filters \\
+\texttt{incidents} & Match events with their minute: goals, cards, substitutions, and other events & 6{,}455 & Event timeline, running score, card filters \\
+\texttt{shots} & Every shot: minute, player, outcome, xG and xGOT, pitch and goal-mouth position & 9{,}504 & Shot maps, goal mouths \\
+\texttt{lineups} & Every squad player per match: starter or substitute, position in the formation & 15{,}153 & Lineups \\
+\texttt{average\_positions} & Each player's average position on the pitch per match & 11{,}448 & Lineups \\
+\texttt{momentum} & One momentum value per match minute & 34{,}954 & Momentum charts \\
+\texttt{playermatchstats} & About 50 statistics per player and match & 12{,}754 & Glyphs, player window, filters \\
+\texttt{player\_match\_enrichment} & Rating and total passes per player and match & 11{,}462 & Ratings, glyphs \\
+\texttt{players}, \texttt{teams} & Names, positions, and the codes that link all files & -- & Keys \\
+\bottomrule
+\end{tabularx}
+\caption{The source files of the 2025/26 season that the dashboard uses, with their number of rows summed over all 38 gameweeks.}
+\label{tab:sources}
+\end{table}
+
+Profiling the files for completeness and consistency \cite[s.~8--9]{L6} showed the following problems with their quality:
+\begin{itemize}
+  \item \textbf{One wrong score.} \texttt{matches} and its copy \texttt{fixtures} give Liverpool v Manchester United (GW8) as 0--1, while \texttt{incidents}, \texttt{shots}, and \texttt{playermatchstats} agree on 1--2. We corrected it in the raw files and documented the change.
+  \item \textbf{Incomplete incident logs.} The logs of Aston Villa v Tottenham and Everton v Manchester City (both GW35) stop at 90+2 without a full-time entry, so two late goals are missing, and any cards and substitutions after that minute are unknown.
+  \item \textbf{Stoppage time without added minutes.} 91 goals are logged at exactly minute 45 or 90 without their added time.
+  \item \textbf{Placeholders.} For blocked shots, the goal-mouth position is a placeholder (the height is the same value for almost all of them), as a blocked shot never reached the goal.
+  \item \textbf{Swapped fields.} In substitution events, the player who comes on and the player who goes off are stored the wrong way round.
+  \item \textbf{Blank and double gameweeks.} Postponed matches leave 10 blank and 10 double gameweeks for individual clubs. This is how the season was played, not an error, but every view on a gameweek axis has to show it.
+  \item \textbf{Other seasons.} The 2024/25 folder has no shots, incidents, lineups, or momentum, and the 2026/27 season is still running and has no lineups or ratings, so 2025/26 is the only complete season.
+\end{itemize}
+
+\chapter{Data Cleaning and Integration}
+\label{app:cleaning}
+Our pipeline follows the stages of data preprocessing: profiling, then cleaning, then transforming the data into the tables the views need \cite[s.~8--9, 19]{L6}.
+Python scripts with pandas read the raw gameweek files once and write CSV tables, which the dashboard loads in the browser (Table~\ref{tab:pipeline}).
+
+\begin{table}[ht]
+\centering
+\small
+\renewcommand{\arraystretch}{1.15}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{5.0cm}>{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Script} & \textbf{Output} \\
+\midrule
+\texttt{compute\_match\_list} & \texttt{matches}: the 380 matches in chronological order, with score, xG, shots, possession, and the clubs' names and codes \\
+\texttt{compute\_league\_table\_\newline by\_gw} & One league table after every gameweek: points, wins, draws, losses, goals, and matches played, sorted by points, goal difference, and goals scored \\
+\texttt{compute\_league\_position\_\newline by\_gameweek} & Every club's position after every gameweek (20 clubs $\times$ 38 gameweeks), for the position chart \\
+\texttt{compute\_match\_details} & Per match: \texttt{momentum}, \texttt{incidents} (5{,}647 goals, cards, and substitutions), \texttt{shots} (9{,}502), \texttt{match\_players} (15{,}153 squad rows with formation slot, average position, rating, and statistics, of which 11{,}478 are appearances), and \texttt{player\_season} (season totals for 565 players) \\
+\texttt{create\_club\_colour\_\newline datafile} & \texttt{club\_colours}: primary, secondary, and accent colour of the 20 clubs, which we filled in ourselves \\
+\bottomrule
+\end{tabularx}
+\caption{The scripts of our pipeline and the tables they produce.}
+\label{tab:pipeline}
+\end{table}
+
+\textbf{Integration.}
+Three keys link the files.
+Every match gets a \texttt{match\_index}, its place in the season when the matches are sorted by kickoff time and then by home team; both scripts that write per-match tables compute it with the same rule, and the second checks that every match lines up with the first before it writes anything.
+Every club is identified by its team code, which links all views, and every player by the player id that links lineups, events, and statistics.
+
+\textbf{Cleaning.}
+We resolved the problems of Appendix~\ref{app:sources} as far as the files themselves allow.
+We corrected the wrong GW8 score by hand.
+For every goal in \texttt{shots} that has no goal event in \texttt{incidents}, we add the goal from the shot, with its scorer and minute, and recompute the running score from the goals themselves; after this, the goals match the final score in all 380 matches.
+The shots also give the added time of 72 of the 91 goals logged at exactly 45 or 90 minutes.
+We swap the two players of every substitution back, leave out the placeholder goal-mouth position of blocked shots, and leave own goals out of the shots, as they are not shots by the credited club.
+Statistics that are not recorded stay missing, and we never impute them \cite[s.~20]{L6}.
+
+\textbf{Derived values.}
+The dashboard derives the rest when it loads: each club's results and form, the points and position gaps before a match, the running score and whether the winner came from behind, and whether a match is a derby, from our own list of rivalries (56 matches).
 
 \chapter{Screens}
 \label{app:screens}
