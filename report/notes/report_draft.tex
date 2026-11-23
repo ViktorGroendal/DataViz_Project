@@ -194,7 +194,7 @@ We formulate the tasks with Andrienko and Andrienko's task framework of lookup, 
 T1 & What was club X's position or result in gameweek $g$? & Elementary lookup & Position chart, form chart \\
 T2 & When did club X lose, or drop out of the top four? & Elementary inverse lookup & Form chart, position chart \\
 T3 & How do clubs X and Y compare in rank and points, how did they do against each other, and who can still catch whom? & Comparison & Points ladder, mini-league, brushing \\
-T4 & How did a club's form develop over the season or over a chosen range of gameweeks? & Synoptic lookup (trend) & Position chart, form chart, range selector \\
+T4 & How did a club's form develop over the season or over a chosen range of gameweeks? & Synoptic lookup (trend \cite[s.~13]{L9}) & Position chart, form chart, range selector \\
 T5 & What happened in a match, and how did a player perform in it, also compared with his own season? & Elementary lookup, details on demand & Match and player windows \\
 T6 & Which matches or player performances meet a set of conditions, e.g.\ a comeback with a red card, or a player rated 8.0 or higher? & Relation seeking & Filter panel \\
 T7 & How do a few matches or performances that were put aside compare with each other and with the rest of the season? & Comparison of stored items & Bench, comparison windows \\
@@ -398,9 +398,9 @@ Table~\ref{tab:decisions} lists the principle behind each design decision.
 \label{sec:design}
 We worked from the outer levels of the nested model, the domain and the data and task abstraction (Chapter~\ref{ch:problem}), inward to encoding and interaction \cite{L5}.
 For the match window we used the Five Design-Sheet method, from a brainstorm sheet over alternative designs to a realisation sheet \cite[s.~37--40]{L5}\cite{TA5}.
-It gave us the momentum chart, with match events as lollipops whose details appear on demand, and the two linked shot views: where the shots on target crossed the goal line, and where each shot was taken from.
+It gave us the momentum chart, which shows the fluctuations of a match \cite[s.~13]{L9}, with match events as lollipops whose details appear on demand, and the two linked shot views: where the shots on target crossed the goal line, and where each shot was taken from.
 The Overview grew through iterations on the running dashboard: after each version we annotated screenshots with what to change, and built the next version from those notes.
-Each iteration replaced a view by one that serves a task better: the league table became the points ladder, because a table hides the points gaps (T3); a chart of goal difference against xG difference and a match waffle chart were removed, as they answered no task the other views did not, and their space went to the filter panel and the bench (T6, T7); and the explanatory text under the charts became legends.
+Each iteration replaced a view by one that matches a task better: the league table became the points ladder, because a table hides the points gaps (T3); a chart of goal difference against xG difference and a match waffle chart were removed, as they answered no task the other views did not \cite[s.~16]{L13}, and their space went to the filter panel and the bench (T6, T7); and the explanatory text under the charts became legends.
 
 \section{The Overview}
 The left column shares one gameweek axis.
@@ -423,7 +423,7 @@ Every change in the Overview can be undone and redone.
 Clicking a match opens its window over the Overview (Figure~\ref{fig:match}, Appendix~\ref{app:screens}).
 It shows the match's momentum in the two clubs' colours, with the home side above the line and the away side below, then both teams' shots on the goal mouth and on the pitch, and the lineups, where every player is a star glyph of six statistics on a fixed season scale, with keepers on their own axes.
 A shot's circle area is its xG; a goal is a filled blue dot, a save a filled orange dot, a miss a red ring, and a block a dashed grey ring.
-Clicking a player opens his window, which sets his match against his other matches and his team's totals.
+Clicking a player opens his window, which sets his match against his other matches and his team's totals, with his time on the pitch as a Gantt bar \cite[s.~13]{L9}.
 Cmd/Ctrl-clicking a match or a player puts it on the bench, from where two to six of a kind can be compared with each other and the season, each with one letter, shape, and colour in every chart.
 
 \section{Colour}
@@ -467,13 +467,13 @@ Filters highlight matches; the rest shrink but stay & Highlighting, not filterin
 Rank and points on position (bump chart, points ladder) & Expressiveness, effectiveness, Mackinlay's ranking \cite[s.~9--29]{L2} \\
 Club colour only when selected, with pattern, crest, code & Semantic colours \cite[s.~109]{L2}; 1-to-$n$ mapping \cite[Sec.~3.1.1]{tominski2020interactive} \\
 Symmetric diverging results and shots; sequential places & Diverging \cite[s.~81]{L2}; equidistant \cite[s.~72]{L2}; luminance \cite[s.~75]{L2} \\
-Shots: area is xG, colour and fill are the outcome & 1-to-$n$ mapping \cite[Sec.~3.1.1]{tominski2020interactive} \\
-Star glyphs: six statistics on a fixed season scale & Glyph variants \cite[s.~42]{L8}; glyph design \cite[Sec.~3.2.4]{tominski2020interactive} \\
+Shots: area is xG, colour and fill are the outcome & 1-to-$n$ mapping \cite[Sec.~3.1.1]{tominski2020interactive}; area, not radius, so lie factor 1 \cite[s.~1, 4]{TA9} \\
+Star glyphs: six statistics on a fixed season scale & Too many attributes for one chart's channels \cite[s.~3]{L8}; glyph variants \cite[s.~42]{L8}; small multiples \cite[s.~28--29]{L8}; glyph design \cite[Sec.~3.2.4]{tominski2020interactive} \\
 Season context as histograms and beeswarms & Bin size and offset \cite[s.~69--70]{L3}; bars start at zero \cite[s.~61]{L3} \\
 Score lines superposed; momenta juxtaposed from four & Juxtaposition vs.\ superposition \cite[s.~30]{L5} \\
 \multicolumn{2}{@{}l}{\cellcolor{gray!12}\textbf{Rendering} -- geometric data $\rightarrow$ image} \\
 One meaning per colour in every view & Consistency \cite[s.~46]{L4} \\
-Colour-blind-safe ColorBrewer schemes; 3:1 also with colour-blindness (App.~\ref{app:colour}) & ColorBrewer \cite[s.~83]{L2}; colour-blind-safe scales \cite[s.~73]{L2}; contrast $\ge$ 3:1 \cite[s.~71]{L2} \\
+Colour-blind-safe ColorBrewer schemes; 3:1 also with colour-blindness (App.~\ref{app:colour}) & ColorBrewer \cite[s.~83]{L2}; colour-blind-safe scales \cite[s.~73]{L2}; contrast $\ge$ 3:1 \cite[s.~71]{L2}; apprehension \cite[s.~19]{L13} \\
 Crest and code at line ends; legends, no explanatory text & Direct labelling over legends \cite[s.~52]{L2} \\
 \multicolumn{2}{@{}l}{\cellcolor{gray!12}\textbf{Interaction} -- feeding back into every stage \cite[s.~48]{L1}} \\
 One selection and one hover shared by all views & Brushing and linking \cite[s.~48]{L4}; Baldonado's rules \cite[s.~44--46]{L4} \\
@@ -1129,7 +1129,8 @@ Cleaning repaired what the files themselves could tell us (Chapter~\ref{ch:probl
 \textbf{Encoding and interaction.}
 The star glyph is only as good as the six statistics we chose for it, and its 99th-percentile reference clips the top 1\,\% of values, which we mark rather than hide.
 Only two ColorBrewer qualitative colours are both colour-blind safe and visible on our background, so compared items C--F rely on their letter and shape (Appendix~\ref{app:colour}).
-Undo and redo cover the state of the Overview, not what happens inside a window, and a single click on a player waits a quarter of a second to tell it apart from a double click.
+Undo and redo cover the state of the Overview, not what happens inside a window, and a single click on a player waits a quarter of a second to tell it apart from a double click, longer than the 100\,ms a direct interaction should take \cite[s.~24]{L13}.
+Shots below about 0.04 xG are drawn at a minimum size, so their lie factor is above 1 \cite[s.~1]{TA9}. We do this to still make them readable.
 The dashboard shows data and derived values only, without automatic analysis such as clustering \cite{reading13}, and it is built for a desktop browser in light mode, not for touch or small screens.
 
 \begin{comment}
