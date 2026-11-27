@@ -296,14 +296,6 @@ export function OverviewTab({ teamPositions }: OverviewTabProps) {
                                 </>
                             )
                         }
-                        help={
-                            <>
-                                League position after every gameweek (1 at the top), one step line per club: a position holds until the next
-                                gameweek is played. Selected clubs are drawn in their colour and in their own line pattern (the chip in the
-                                header shows which); everyone else is grey. Gameweeks outside the range have a grey background. Hover a line
-                                for the exact position; hovering a match anywhere shows both clubs’ step into and out of that gameweek.
-                            </>
-                        }
                     >
                         <PositionChart
                             teams={teamPositions}
@@ -374,14 +366,6 @@ export function OverviewTab({ teamPositions }: OverviewTabProps) {
                                 )}
                             </>
                         }
-                        help={
-                            <>
-                                One row per club (in ladder order), one cell per match, in the same gameweek columns as the position chart.
-                                Click a club to select it, a cell to open the match; ⌘/Ctrl-click a cell to put the match on the bench. With
-                                a selection, the other clubs step back; matches outside the gameweek range are greyed out. With a filter on,
-                                a passing match is a full, outlined cell and every other match shrinks to a small square.
-                            </>
-                        }
                     >
                         {matches ? (
                             <FormGrid
@@ -408,14 +392,6 @@ export function OverviewTab({ teamPositions }: OverviewTabProps) {
                         style={{ flex: "0 0 auto" }}
                         body="auto"
                         title="Filters"
-                        help={
-                            <>
-                                Match filters are about the match (e.g. comeback, total goals); player filters are about one player’s
-                                performance in it (e.g. rating ≥ 8.0), and one single player has to meet all of them. Passing matches are
-                                picked out in the form chart, the position chart and the mini-league. A value the data doesn’t have never
-                                passes. The derby tag comes from our own list, not from the data.
-                            </>
-                        }
                     >
                         <FilterPanel
                             rows={filters}
@@ -444,15 +420,6 @@ export function OverviewTab({ teamPositions }: OverviewTabProps) {
                                 </>
                             )
                         }
-                        help={
-                            <>
-                                The table for the gameweek range: points won inside the range only (from GW1 it is the normal table). Each
-                                club’s rank on the left is joined to its points on the right, so equal points show up as lines meeting and big
-                                gaps as lines fanning out. For the season table the Champions League, Europa League, Conference League and
-                                relegation places are marked; for a later window they don’t apply, so they are hidden. Click a club to
-                                select it; hover it to see every club’s points difference to it.
-                            </>
-                        }
                     >
                         {table ? (
                             <PointsLadder
@@ -479,15 +446,6 @@ export function OverviewTab({ teamPositions }: OverviewTabProps) {
                                 </button>
                             )
                         }
-                        help={
-                            <>
-                                Only the matches the selected clubs played against each other inside the gameweek range. Bar: share of the
-                                points available in those matches that the club won. Grid: the row club’s result against the column club,
-                                one letter per meeting in kick-off order; outlined = passes the filter. Hover a letter to find the match in
-                                the other views; click it to open it. The league is counted over all selected clubs; the panel shows its top{" "}
-                                {MINI_LEAGUE_CLUBS} and Expand shows all of them.
-                            </>
-                        }
                     >
                         {miniLeagueProps && (
                             <MiniLeague {...miniLeagueProps} onOpenMatch={openMatchWindow} maxClubs={MINI_LEAGUE_CLUBS} />
@@ -506,14 +464,6 @@ export function OverviewTab({ teamPositions }: OverviewTabProps) {
                             >
                                 Clear all
                             </button>
-                        }
-                        help={
-                            <>
-                                Matches and player performances you put aside while exploring. Cmd/Ctrl-click a match cell, or a player in a
-                                match window (or use “Put on bench” there); do it again to take it off. Click a row to open it, hover it to find
-                                the match in the other views. Tick 2–{MAX_COMPARE} items of one kind and press Compare. Only ids are kept, in
-                                this browser; every number is read from the data when it is drawn.
-                            </>
                         }
                     >
                         <BenchPanel
