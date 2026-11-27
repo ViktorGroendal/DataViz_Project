@@ -31,7 +31,6 @@
 \include{titlepage}
 
 \pagenumbering{gobble}
-\tableofcontents
 
 \chapter{Introduction and Motivation}
 \pagenumbering{arabic}
@@ -49,14 +48,233 @@ Create introduction of the following structure:
 \label{ch:problem}
 description of the visualization problem (data + task abstraction) - ca.1 page
 
+\section{Domain characterization}
+The visualization is designed for people who follow the Premier League consistently. 
+Thus, we assume that they recognise the 20 clubs by crest, their three-letter code and club colour, and are familiar with concepts such as gameweeks, stoppage time, expected goals (xG), etc.
+They are domain experts rather than visualization experts \cite[Sec.~2.2.3]{tominski2020interactive}, \todo{make this sentence more clean: "so the visualisation must be easy to understand while still supporting deeper analysis"}so the visualisation must be easy to understand while still supporting deeper analysis.
+In terms of the Five Ws \cite[Sec.~1.1.2]{tominski2020interactive}, the intended setting is a single user in a desktop browser with mouse and keyboard, during or after the season.
+We did not run a requirements interview with users but instead utilized our own knowledge as we are part of the target group. The visualization has not been validated with other users (Chapter~\ref{ch:limitations}).
+
+\section{Data abstraction}
+We take all match and player data from the \texttt{data/2025-2026} folder of the open GitHub repository \cite{fplcoreinsights}.
+In total, the season comprises 380 matches, 1,045 goals, 9,502 shots, and 11,478 player appearances. 
+This data is divided into gameweeks and for each gameweek, it provides the matches and their incidents (goals, cards, substitutions, etc.), every shot, the lineups and so much more.
+
+The data spans several of the data classes described by Tominski and Schumann \cite[Sec.~2.2.1]{tominski2020interactive}. 
+Its backbone is \emph{temporal}, consisting of discrete and ordered time data at several granularities, ranging from the match minute to the gameweek to the season. 
+Matches are represented as instants, while gameweek ranges are represented as intervals \cite[Sec.~3.3]{tominski2020interactive}.
+
+Shot locations and player positions are \emph{spatial} ($S \rightarrow A$), 
+as they are given within a spatial frame of reference defined by the coordinates of the pitch and the goal mouth rather than geographic space \cite[Sec.~2.2.1]{tominski2020interactive}. 
+The fixtures are \emph{relational}, as every pair of clubs meets twice. 
+This means that the graph of meetings is complete and is better represented as a matrix than as a node-link diagram \cite[Sec.~3.5]{tominski2020interactive}. 
+Finally, the player statistics are \emph{multivariate} as we have many different data points for each player \cite[Sec.~3.2]{tominski2020interactive} .
+
+Club, gameweek, match minute, and coordinates form the data context (reference space), while results, points, goals, xG, and player statistics form the data content (attribute space) \cite[s.~8]{L5}.
+The club is \emph{nominal} and serves as the key that links all views; although the team codes look numeric, they are categorical identifiers \cite[Sec.~2.2.1]{tominski2020interactive}.
+Match results (win, draw, loss) and league positions are \emph{ordinal} as they can be ranked, but the distance between them has no meaning.
+Points, goals, shots, and most player statistics are \emph{discrete} counts, whereas xG and ratings are \emph{continuous}.
+
+Profiling the data for plausibility and consistency and cleaning it \cite{L6}, we found a few problems.
+Cross-checking each match's goals across four files exposed one incorrect score (Liverpool v Manchester United, GW8), which we corrected.
+We used the shot data to recover two late goals missing from the incident logs, and the added time of 72 of the 91 goals logged at exactly 45 or 90 minutes.
+Postponed matches leave 10 blank and 10 double gameweeks for individual clubs, which we keep as recorded and show explicitly.
+We treat missing data as no data and never replace them by a placeholder, e.g. zero, which would distort the data \cite[s.~20]{L6}.
+Appendix~\ref{app:sources} lists the data sources and their quality, and Appendix~\ref{app:cleaning} how we cleaned and integrated them.
+
+\section{Task abstraction}
+The overall goal of the visualization is \emph{exploration}, to “detect the expected and discover the unexpected”, followed by explanation of what was found \cite[Sec.~2.2.2]{tominski2020interactive}.
+We formulate the tasks with Andrienko and Andrienko's task framework of lookup, comparison, and relation seeking, each of which can be elementary or synoptic \cite[s.~24--29]{L5}, and separate the user's goal (\emph{why}), the abstract task (\emph{what}), and the views that support it (\emph{how}) \cite[s.~20]{L5}, as listed in Table~\ref{tab:tasks}.
+
+\begin{table}[H]
+\centering
+\small
+\renewcommand{\arraystretch}{1.15}
+\begin{tabularx}{\textwidth}{@{}l>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{3.0cm}>{\raggedright\arraybackslash}p{3.3cm}@{}}
+\toprule
+ & \textbf{The user's question (why)} & \textbf{Abstract task (what)} & \textbf{Views (how)} \\
+\midrule
+T1 & What was club X's position or result in gameweek $g$? & Elementary lookup & Position chart, form chart \\
+T2 & When did club X lose, or drop out of the top four? & Elementary inverse lookup & Form chart, position chart \\
+T3 & How do clubs X and Y compare in rank and points, how did they do against each other, and who can still catch whom? & Comparison & Points ladder, mini-league, brushing \\
+T4 & How did a club's form develop over the season or over a chosen range of gameweeks? & Synoptic lookup (trend \cite[s.~13]{L9}) & Position chart, form chart, range selector \\
+T5 & What happened in a match, and how did a player perform in it, also compared with his own season? & Elementary lookup, details on demand & Match and player windows \\
+T6 & Which matches or player performances meet a set of conditions, e.g.\ a comeback with a red card, or a player rated 8.0 or higher? & Relation seeking & Filter panel \\
+T7 & How do a few matches or performances that were put aside compare with each other and with the rest of the season? & Comparison of stored items & Bench, comparison windows \\
+\bottomrule
+\end{tabularx}
+\caption{Tasks T1--T7: the user's question, the abstract task, and the views that answer it (Chapter~\ref{ch:solution}).}
+\label{tab:tasks}
+\end{table}
+T1--T4 concern the season as a whole, T5 single matches and players, and T6--T7 connect the two levels -- matching the steps overview, zoom and filter, and details on demand \cite[s.~6]{L4}.
+Note that this list is not exhaustive as the explorative nature can reveal new and interesting tasks on the fly.
+
+\todo{maybe move this table to the appendix }
+
 \chapter{Related Work}
-related work/existing solutions if any - ca. 0.5 pages
+\todo{possibly incorporate this into the introduction and remove this section to save space}
+Football sites and apps already offer most of our data: league tables and statistics, as on the Premier League's site\footnote{\url{https://www.premierleague.com}} and FBref\footnote{\url{https://fbref.com}}, and match pages with xG, shot maps, and player ratings, as in FotMob\footnote{\url{https://apps.apple.com/gb/app/id488575683}}.
+However, the season and the single match sit on separate pages, so following a question from the table to a match and back means switching pages.
+We instead link them in multiple coordinated views, where selecting an item in one view highlights it in all others, as in Tominski and Schumann's climate-network example \cite[Fig.~1.3]{tominski2020interactive}.
+
+Our views build on idioms from the course literature.
+The position chart is a bump chart, the established idiom for changes in rank over time \cite[p.~172]{kirk2019}.
+The form chart and the mini-league keep the rows and columns of a table but replace its text by visual encodings, as in table-based visualization \cite[Sec.~3.2.1]{tominski2020interactive}, and the players in a match window are star glyphs \cite[Sec.~3.2.4]{tominski2020interactive}.
+How the views work together follows Shneiderman's mantra \cite[s.~6]{L4} and Baldonado's guidelines for multiple views \cite[s.~44--46]{L4}; Table~\ref{tab:decisions} lists the principle behind each design decision.
+
 
 \chapter{The Interactive Visualization Solution}
 description of the interactive visualization solution (design decisions justified with first principles from lectures) - ca. 1.5 pages
 
+\label{ch:solution}
+The dashboard is a web application written in React and TypeScript with d3, fed by the tables of our Python pipeline.
+It consists of one Overview screen (Figure~\ref{fig:overview}) and windows that open on top of it for a match, a player, and a comparison of matches or performances.
+Table~\ref{tab:decisions} lists the principle behind each design decision.
+
+\section{Design process}
+\label{sec:design}
+We worked from the outer levels of the nested model, the domain and the data and task abstraction (Chapter~\ref{ch:problem}), inward to encoding and interaction \cite{L5}.
+For the match window we used the Five Design-Sheet method, from a brainstorm sheet over alternative designs to a realisation sheet \cite[s.~37--40]{L5}\cite{TA5}.
+It gave us the momentum chart, which shows the fluctuations of a match \cite[s.~13]{L9}, with match events as lollipops whose details appear on demand, and the two linked shot views: where the shots on target crossed the goal line, and where each shot was taken from.
+The Overview grew through iterations on the running dashboard: after each version we annotated screenshots with what to change, and built the next version from those notes.
+Each iteration replaced a view by one that matches a task better: the league table became the points ladder, because a table hides the points gaps (T3); a chart of goal difference against xG difference and a match waffle chart were removed, as they answered no task the other views did not \cite[s.~16]{L13}, and their space went to the filter panel and the bench (T6, T7); and the explanatory text under the charts became legends.
+
+\section{The Overview}
+The left column shares one gameweek axis.
+At the top, the position chart is a bump chart of every club's rank after each gameweek (T2, T4).
+Below it, the range selector sets the gameweeks that all views consider, and the form chart shows every result as a cell in dark blue for a win, grey for a draw, or red for a loss, with its letter, and blank and double gameweeks as dashed and split cells (T1, T2, T4).
+The filter panel underneath picks out matches and player performances that meet a set of conditions (T6).
+In the right column, the points ladder replaces the league table: it connects each club's rank to its points on a linear scale, so a tight race shows as converging curves, and marks the most points each selected club can still reach (T3).
+A stripe and the competition's logo mark the European places in shades of blue and the relegation places in red.
+The mini-league shows how the selected clubs did against each other, as a bar of points won and a matrix of their meetings (T3), and the bench holds matches and performances put aside for later (T7).
+\todo{refer to the letters on the image and not the columns and rows and so on}
+
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{images/Overview6ClubsAdded.png}
+\caption{The Overview with Arsenal and Manchester City selected and the range narrowed to GW1--33 (Chapter~\ref{ch:usecase}). Left: position chart, range selector, and form chart on one gameweek axis, above the filters. Right: points ladder, mini-league, and bench. The two clubs keep their colour and line pattern in every view, all others turn grey; their meetings are outlined in the form chart, and the ladder shows both on 70 points with 85 within reach.}
+\label{fig:overview}
+\end{figure}
+
+
+
+\todo{write brushing and linking and details on demand into one section}
+\section{Brushing and linking}
+All views share one selection and one hover state.
+Clicking a club selects it everywhere: it is drawn in its club colour and its own line pattern, while all other clubs turn grey.
+Hovering a club or a match marks it in violet with a thicker outline in every view, and a hovered match also marks both clubs' positions before and after it.
+Moving the range dims everything outside it, and the ladder re-ranks with an animation.
+Filters never remove a match: the ones that pass are picked out, the others shrink, so the context stays visible.
+Every change in the Overview can be undone and redone.
+
+\section{Details on demand}
+Clicking a match opens its window over the Overview (Figure~\ref{fig:match}, Appendix~\ref{app:screens}).
+It shows the match's momentum in the two clubs' colours, with the home side above the line and the away side below, then both teams' shots on the goal mouth and on the pitch, and the lineups, where every player is a star glyph of six statistics on a fixed season scale, with keepers on their own axes.
+A shot's circle area is its xG; a goal is a filled blue dot, a save a filled orange dot, a miss a red ring, and a block a dashed grey ring.
+Clicking a player opens his window, which sets his match against his other matches and his team's totals, with his time on the pitch as a Gantt bar \cite[s.~13]{L9}.
+Cmd/Ctrl-clicking a match or a player puts it on the bench, from where two to six of a kind can be compared with each other and the season, each with one letter, shape, and colour in every chart.
+
+\section{Colour}
+\label{sec:colour}
+Apart from the club colours, every colour comes from a colour-blind-safe ColorBrewer scheme \cite[s.~73, 83]{L2}: sequential, light to dark (PuBu, purple to blue; Greys), diverging, from one dark hue through a light midpoint to another (RdBu, red to blue; RdYlBu, red through yellow to blue) \cite[s.~81]{L2}, or the qualitative Paired.
+
+Colour has four roles, and each colour means the same in every view, following Baldonado's rule of consistency \cite[s.~46]{L4}.
+
+
+\todo{make this section of identifying the colors into a table so it is not so verbose}
+\emph{Identity}: a selected club keeps its own colour even when two clubs share one (Arsenal and Liverpool are both red), as semantic colours are recognised faster than arbitrary ones \cite[s.~109]{L2}; line pattern, crest, and code tell such clubs apart.
+Only in a match window, where two clubs share every chart, does the away side switch to its secondary colour, or grey, when the colours are too close, like an away kit.
+Compared items, matches or performances that may share a club, get colours of their own, but first a shape and a letter, as shape ranks above hue for nominal data \cite[Sec.~3.1.1]{tominski2020interactive}.
+\emph{Judgement}: blue is good and red is bad, on diverging scales used symmetrically \cite[s.~72, 81]{L2}: win and loss sit five classes either side of RdBu's midpoint, goal and miss either side of RdYlBu's, with the save on it.
+The draw is a neutral grey in place of RdBu's midpoint, invisible on our background, so wins and losses stand out and draws recede \cite[Sec.~2.2.2]{tominski2020interactive}.
+Unlike clubs, table places are ordered, and an encoding should express the structure of the data \cite[s.~9--29]{L2}: a club's colour only has to identify it, a place's colour should show its rank.
+So the European places use three neighbouring PuBu classes, darker for the bigger competition \cite[s.~75]{L2}, and relegation the red of a loss, not the competitions' own orange and green, which show no order, fall below 3:1, and put green beside red; logos name the competitions.
+\emph{Context}: anything not selected is grey or dimmed \cite[s.~47]{L4}.
+\emph{Interaction}: hover is violet, which no club or scale uses.
+
+Users with a colour-vision deficiency should gain the same insight as everyone else \cite[Sec.~2.2.3]{tominski2020interactive}, so three rules apply to every colour.
+First, no qualitative scheme is safe beyond four classes and two of Paired's four are too pale, so only items A and B are safe by colour; C--F, dark classes of other safe schemes, rely on letter and shape.
+Second, every mark in focus keeps a contrast of at least 3:1 against the background \cite[s.~71]{L2}, also with protanopia, deuteranopia, or tritanopia (dimmed context may fall below it), so we use the darker classes of each scheme and darken four too-light club colours in their own hue.
+Third, colour is never the only channel: every coloured mark also has a letter, a form, a line pattern, a logo, or an outline \cite[Sec.~3.1.1]{tominski2020interactive}.
+Appendix~\ref{app:colour} lists our colours (Figure~\ref{fig:colourviews}).
+
+\todo{move this table to the appendix}
+\begin{table}[!t]
+\centering
+\caption{Our main design decisions along the visualization pipeline and the principle behind each one.}
+\label{tab:decisions}
+\footnotesize
+\renewcommand{\arraystretch}{1.0}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Decision in dashboard} & \textbf{Principle (slides and readings)} \\
+\midrule
+\multicolumn{2}{@{}l}{\cellcolor{gray!12}\textbf{Data analysis} -- raw data $\rightarrow$ prepared data \cite[s.~46--52]{L1}} \\
+Profile all files; cross-check goals across four & Data profiling and wrangling \cite[s.~8--9, 19]{L6} \\
+Missing stays missing; blank and double gameweeks drawn & A placeholder 0 distorts the data; explicit encoding \cite[s.~20, 26]{L6} \\
+\multicolumn{2}{@{}l}{\cellcolor{gray!12}\textbf{Filtering} -- prepared data $\rightarrow$ focus data} \\
+Range dims all views; ladder re-ranks with animation & Dimming \cite[s.~47]{L4}; smooth transitions \cite[s.~19]{L4} \\
+Filters highlight matches; the rest shrink but stay & Highlighting, not filtering \cite[s.~47]{L4}; focus+context \cite[Sec.~3.1.2]{tominski2020interactive} \\
+\multicolumn{2}{@{}l}{\cellcolor{gray!12}\textbf{Mapping} -- focus data $\rightarrow$ geometric data} \\
+Rank and points on position (bump chart, points ladder) & Expressiveness, effectiveness, Mackinlay's ranking \cite[s.~9--29]{L2} \\
+Club colour only when selected, with pattern, crest, code & Semantic colours \cite[s.~109]{L2}; 1-to-$n$ mapping \cite[Sec.~3.1.1]{tominski2020interactive} \\
+Symmetric diverging results and shots; sequential places & Diverging \cite[s.~81]{L2}; equidistant \cite[s.~72]{L2}; luminance \cite[s.~75]{L2} \\
+Shots: area is xG, colour and fill are the outcome & 1-to-$n$ mapping \cite[Sec.~3.1.1]{tominski2020interactive}; area, not radius, so lie factor 1 \cite[s.~1, 4]{TA9} \\
+Star glyphs: six statistics on a fixed season scale & Too many attributes for one chart's channels \cite[s.~3]{L8}; glyph variants \cite[s.~42]{L8}; small multiples \cite[s.~28--29]{L8}; glyph design \cite[Sec.~3.2.4]{tominski2020interactive} \\
+Season context as histograms and beeswarms & Bin size and offset \cite[s.~69--70]{L3}; bars start at zero \cite[s.~61]{L3} \\
+Score lines superposed; momenta juxtaposed from four & Juxtaposition vs.\ superposition \cite[s.~30]{L5} \\
+\multicolumn{2}{@{}l}{\cellcolor{gray!12}\textbf{Rendering} -- geometric data $\rightarrow$ image} \\
+One meaning per colour in every view & Consistency \cite[s.~46]{L4} \\
+Colour-blind-safe ColorBrewer schemes; 3:1 also with colour-blindness (App.~\ref{app:colour}) & ColorBrewer \cite[s.~83]{L2}; colour-blind-safe scales \cite[s.~73]{L2}; contrast $\ge$ 3:1 \cite[s.~71]{L2}; apprehension \cite[s.~19]{L13} \\
+Crest and code at line ends; legends, no explanatory text & Direct labelling over legends \cite[s.~52]{L2} \\
+\multicolumn{2}{@{}l}{\cellcolor{gray!12}\textbf{Interaction} -- feeding back into every stage \cite[s.~48]{L1}} \\
+One selection and one hover shared by all views & Brushing and linking \cite[s.~48]{L4}; Baldonado's rules \cite[s.~44--46]{L4} \\
+Overview first; match and player windows on top & Overview first, details on demand \cite[s.~6]{L4} \\
+The bench, and undo and redo of every change & Storing and retrieving; ``let me go back to where I've been'' \cite[Sec.~4.1.1]{tominski2020interactive} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+
+
+
+
 \chapter{The Visualization In Action}
 example use case showing at least 1 instance of the solution (your visualization) helping with the problem (e.g., supporting the task) - ca.1 page
+
+\label{ch:usecase}
+We show the dashboard at work on the 2025/26 title race, followed from the season down to single matches and players.
+Like a field study, such a use case gives qualitative evidence that the visualization reveals what another view would not \cite[s.~48--49]{L5}; every number below is shown by the dashboard and checked against our data.
+
+\todo{Choose a task from the task overview table and conretesize this explanation to match the task. Support this with a picture of how the visualization helps support this task}
+\textbf{Overview: who was on top, and when?}
+In the position chart (Figure~\ref{fig:overview}), Arsenal are first from GW7 to the end of the season, except for a single gameweek: after GW33, Manchester City are top (T4).
+Selecting both clubs draws them in their club colour and line pattern in every view, while all other clubs turn grey.
+The form chart shows what lies behind the switch: Arsenal lost in GW32 and GW33 and had no match in GW31, while City had blank gameweeks 31 and 34 and played twice in gameweeks 33 and 36, so for weeks the table compared clubs that had not played the same number of matches (T1, T2).
+The two clubs' meetings are outlined in the form chart, and the mini-league lists them: a 1--1 draw at Arsenal in GW5 and City's 2--1 win in GW33 (T3).
+
+\textbf{Zoom and filter: how close was it?}
+Narrowing the range to GW1--33 animates the points ladder to the standings after that gameweek: both clubs on 70 points, City ahead on the tiebreak, both with five matches left and both able to reach 85 (T3, T4), where a table would only say first and second.
+Hovering the GW33 match rings it in the form chart and the mini-league and marks both clubs' positions before and after it; clicking it opens the match window (Figure~\ref{fig:match}), where City won although their shots were worth less xG than Arsenal's, 1.43 against 1.66 (T1, T5).
+
+\textbf{Details on demand: where was the title decided?}
+From GW34 on, Arsenal won all five of their matches, while the form chart shows City dropping points in three: draws at Everton (GW35) and Bournemouth (GW37) and a home defeat to Aston Villa (GW38).
+Putting these three matches on the bench and comparing them gives Figure~\ref{fig:compare} (T7).
+The score lines show the same pattern three times: City fell behind in every one of them, at Everton from 1--0 up to 1--3 down between the 68th and the 81st minute, at Bournemouth from the 39th minute, and against Villa after leading 1--0, and they only rescued the two draws in stoppage time, through Haaland at 90+5 at Bournemouth and Doku at 90+7 at Everton.
+Opening Doku from the Everton lineup shows his player window, with two goals from three shots worth 0.13 xG in total and a rating of 9.8 (T5).
+His equaliser is one of the two late goals that were missing from the incident log and that we recovered from the shot data (Chapter~\ref{ch:problem}); without that repair, the score line of this match would end at 3--2 and contradict its final score.
+Arsenal finished on 85 points and City on 78: after GW33, Arsenal took all 15 points that were left and City 8.
+So the title was not decided by the meeting that put City on top, but by the three matches after it, in which City trailed every time.
+
+\begin{figure}[!ht]
+\centering
+\includegraphics[width=0.72\textwidth]{images/compare_mci_dropped.png}
+\caption{The comparison window for City's three matches with dropped points after GW33. Each match keeps its letter, shape, colour, and line pattern; the score lines show the goal difference from the home side's view, with every goal labelled.}
+\label{fig:compare}
+\end{figure}
+
+
 
 \chapter{Limitation of the Visualization}
 short discussion of limitations - ca. 0.5 pages

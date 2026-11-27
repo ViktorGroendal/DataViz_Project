@@ -389,7 +389,7 @@ Table~\ref{tab:decisions} lists the principle behind each design decision.
 
 \begin{figure}[t]
 \centering
-\includegraphics[width=\textwidth]{../images/overview_ars_mci_gw33.png}
+\includegraphics[width=\textwidth]{../images/Overview6ClubsAdded.png}
 \caption{The Overview with Arsenal and Manchester City selected and the range narrowed to GW1--33 (Chapter~\ref{ch:usecase}). Left: position chart, range selector, and form chart on one gameweek axis, above the filters. Right: points ladder, mini-league, and bench. The two clubs keep their colour and line pattern in every view, all others turn grey; their meetings are outlined in the form chart, and the ladder shows both on 70 points with 85 within reach.}
 \label{fig:overview}
 \end{figure}
@@ -431,6 +431,9 @@ Cmd/Ctrl-clicking a match or a player puts it on the bench, from where two to si
 Apart from the club colours, every colour comes from a colour-blind-safe ColorBrewer scheme \cite[s.~73, 83]{L2}: sequential, light to dark (PuBu, purple to blue; Greys), diverging, from one dark hue through a light midpoint to another (RdBu, red to blue; RdYlBu, red through yellow to blue) \cite[s.~81]{L2}, or the qualitative Paired.
 
 Colour has four roles, and each colour means the same in every view, following Baldonado's rule of consistency \cite[s.~46]{L4}.
+
+
+\todo{make this section of identifying the colors into a table so it is not so verbose}
 \emph{Identity}: a selected club keeps its own colour even when two clubs share one (Arsenal and Liverpool are both red), as semantic colours are recognised faster than arbitrary ones \cite[s.~109]{L2}; line pattern, crest, and code tell such clubs apart.
 Only in a match window, where two clubs share every chart, does the away side switch to its secondary colour, or grey, when the colours are too close, like an away kit.
 Compared items, matches or performances that may share a club, get colours of their own, but first a shape and a letter, as shape ranks above hue for nominal data \cite[Sec.~3.1.1]{tominski2020interactive}.
