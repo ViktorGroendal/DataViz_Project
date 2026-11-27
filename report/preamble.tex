@@ -23,6 +23,16 @@
 \usepackage{graphicx}
 \usepackage{float}
 
+% Space around figures and tables -- change these to adjust the white space
+\usepackage{caption}
+\captionsetup{skip=4pt}                            % between image/table and its caption
+\setlength{\intextsep}{8pt plus 2pt minus 2pt}     % between a [H]/here float and the text
+\setlength{\textfloatsep}{8pt plus 2pt minus 2pt}  % between a top/bottom float and the text
+\setlength{\floatsep}{8pt plus 2pt minus 2pt}      % between two floats
+
+% Width of the screenshots in the report -- change here to resize them all
+\newcommand{\figwidth}{0.85\textwidth}
+
 
 %Colours and fonts
 \usepackage{listings}
@@ -179,8 +189,19 @@
 \tl_new:N  \l__autotwoalign_left_tl
 \tl_new:N  \l__autotwoalign_right_tl
 
+\ExplSyntaxOff
+
 % Chapter formatting
 \usepackage{titlesec}
+
+% Space around headings -- change these to adjust the white space
+%   ...Before = space above the heading, ...After = space below it
+\newlength{\chapterBefore}    \setlength{\chapterBefore}{12pt}
+\newlength{\chapterAfter}     \setlength{\chapterAfter}{8pt}
+\newlength{\sectionBefore}    \setlength{\sectionBefore}{10pt}
+\newlength{\sectionAfter}     \setlength{\sectionAfter}{4pt}
+\newlength{\subsectionBefore} \setlength{\subsectionBefore}{8pt}
+\newlength{\subsectionAfter}  \setlength{\subsectionAfter}{2pt}
 
 % chapters do not start on a new page
 \titleclass{\chapter}{straight}
@@ -191,12 +212,10 @@
   {0.5em}
   {}
 
-\titlespacing*{\chapter}
-  {0pt}   % Left indentation
-  {24pt}  % Space before chapter heading
-  {12pt}  % Space after chapter heading
-
-\ExplSyntaxOff
+%               {left indent}{space before}  {space after}
+\titlespacing*{\chapter}   {0pt}{\chapterBefore}   {\chapterAfter}
+\titlespacing*{\section}   {0pt}{\sectionBefore}   {\sectionAfter}
+\titlespacing*{\subsection}{0pt}{\subsectionBefore}{\subsectionAfter}
 
 % Custom format for appendix chapters only
 \newcommand{\appendixchapterformat}{
