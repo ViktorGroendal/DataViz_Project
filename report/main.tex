@@ -36,13 +36,22 @@
 \pagenumbering{arabic}
 \setcounter{page}{1}
 \label{ch:intro}
-Create introduction of the following structure:
-\begin{itemize}
-  \item First, explain why football data and football in general is interesting (it is the worlds biggest sport and a filled with stats/data that can be drawn from it)
-  \item Second, explain why current practices are bad (they mainly communicate in tables)
-  \item thirdly, present our solution in general terms (an overview of the solution), point out shortly why it solves that general problem.
-  \item Constriction: Needs to be approximately 0.5 pages
-\end{itemize}
+Football is the most popular sport in the world, and the Premier League is followed by fans all over the globe.
+Every match produces a large amount of data, such as goals, shots, player statistics and much more.
+Over a season of 380 matches, these data tell the story of how the season unfolded, when a title race turned, and which matches and players decided it.
+
+Yet this story is hard to see, because football data are mainly communicated through tables.
+A league table tells you where a club is right now, but not how it got there, and its evenly spaced rows hide how far apart the clubs actually are in points.
+To understand why a season ended the way it did, a fan has to piece together standings, results, and single matches on their own.
+
+Existing football sites and apps already offer most of this data.
+The Premier League's site\footnote{\url{https://www.premierleague.com}} and FBref\footnote{\url{https://fbref.com}} offer league tables and statistics, and apps such as FotMob\footnote{\url{https://apps.apple.com/gb/app/id488575683}} add match pages with xG and shot maps.
+However, the season and the single match sit on separate pages, so following a question from the table to a match and back means switching between pages again and again.
+
+We therefore present an interactive dashboard of the complete 2025/26 Premier League season for fans who already know the league.
+An Overview screen shows the whole season at once, with every club's league position, form, and points, and clicking a match or a player opens its details on top.
+All views are linked, so selecting a club in one view highlights it in all the others.
+This lets a user follow a question from the season as a whole down to a single match or player and back, and see at a glance what a table hides, such as how close a title race really was.
 
 \chapter{The Visualization Problem}
 \label{ch:problem}
@@ -51,7 +60,8 @@ description of the visualization problem (data + task abstraction) - ca.1 page
 \section{Domain characterization}
 The visualization is designed for people who follow the Premier League consistently. 
 Thus, we assume that they recognise the 20 clubs by crest, their three-letter code and club colour, and are familiar with concepts such as gameweeks, stoppage time, expected goals (xG), etc.
-They are domain experts rather than visualization experts \cite[Sec.~2.2.3]{tominski2020interactive}, \todo{make this sentence more clean: "so the visualisation must be easy to understand while still supporting deeper analysis"}so the visualisation must be easy to understand while still supporting deeper analysis.
+They are domain experts rather than visualization experts \cite[Sec.~2.2.3]{tominski2020interactive}.
+The visualization must therefore be easy to read at a glance, yet still support deeper analysis.
 In terms of the Five Ws \cite[Sec.~1.1.2]{tominski2020interactive}, the intended setting is a single user in a desktop browser with mouse and keyboard, during or after the season.
 We did not run a requirements interview with users but instead utilized our own knowledge as we are part of the target group. The visualization has not been validated with other users (Chapter~\ref{ch:limitations}).
 
@@ -71,7 +81,8 @@ This means that the graph of meetings is complete and is better represented as a
 Finally, the player statistics are \emph{multivariate} as we have many different data points for each player \cite[Sec.~3.2]{tominski2020interactive} .
 
 Club, gameweek, match minute, and coordinates form the data context (reference space), while results, points, goals, xG, and player statistics form the data content (attribute space) \cite[s.~8]{L5}.
-The club is \emph{nominal} and serves as the key that links all views; although the team codes look numeric, they are categorical identifiers \cite[Sec.~2.2.1]{tominski2020interactive}.
+The club is \emph{nominal} and serves as the key that links all views.
+Although the team codes look numeric, they are categorical identifiers \cite[Sec.~2.2.1]{tominski2020interactive}.
 Match results (win, draw, loss) and league positions are \emph{ordinal} as they can be ranked, but the distance between them has no meaning.
 Points, goals, shots, and most player statistics are \emph{discrete} counts, whereas xG and ratings are \emph{continuous}.
 
@@ -103,25 +114,13 @@ T6 & Which matches or player performances meet a set of conditions, e.g.\ a come
 T7 & How do a few matches or performances that were put aside compare with each other and with the rest of the season? & Comparison of stored items & Bench, comparison windows \\
 \bottomrule
 \end{tabularx}
-\caption{Tasks T1--T7: the user's question, the abstract task, and the views that answer it (Chapter~\ref{ch:solution}).}
+\caption{Tasks T1--T7 with the user's question, the abstract task, and the views that answer it (Chapter~\ref{ch:solution}).}
 \label{tab:tasks}
 \end{table}
 T1--T4 concern the season as a whole, T5 single matches and players, and T6--T7 connect the two levels -- matching the steps overview, zoom and filter, and details on demand \cite[s.~6]{L4}.
 Note that this list is not exhaustive as the explorative nature can reveal new and interesting tasks on the fly.
 
 \todo{maybe move this table to the appendix }
-
-\chapter{Related Work}
-\todo{possibly incorporate this into the introduction and remove this section to save space}
-Football sites and apps already offer most of our data: league tables and statistics, as on the Premier League's site\footnote{\url{https://www.premierleague.com}} and FBref\footnote{\url{https://fbref.com}}, and match pages with xG, shot maps, and player ratings, as in FotMob\footnote{\url{https://apps.apple.com/gb/app/id488575683}}.
-However, the season and the single match sit on separate pages, so following a question from the table to a match and back means switching pages.
-We instead link them in multiple coordinated views, where selecting an item in one view highlights it in all others, as in Tominski and Schumann's climate-network example \cite[Fig.~1.3]{tominski2020interactive}.
-
-Our views build on idioms from the course literature.
-The position chart is a bump chart, the established idiom for changes in rank over time \cite[p.~172]{kirk2019}.
-The form chart and the mini-league keep the rows and columns of a table but replace its text by visual encodings, as in table-based visualization \cite[Sec.~3.2.1]{tominski2020interactive}, and the players in a match window are star glyphs \cite[Sec.~3.2.4]{tominski2020interactive}.
-How the views work together follows Shneiderman's mantra \cite[s.~6]{L4} and Baldonado's guidelines for multiple views \cite[s.~44--46]{L4}; Table~\ref{tab:decisions} lists the principle behind each design decision.
-
 
 \chapter{The Interactive Visualization Solution}
 description of the interactive visualization solution (design decisions justified with first principles from lectures) - ca. 1.5 pages
