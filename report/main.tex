@@ -81,8 +81,8 @@ Profiling the data for plausibility and consistency and cleaning it \cite{L6}, w
 Cross-checking each match's goals across four files exposed one incorrect score (Liverpool v Manchester United, GW8), which we corrected.
 We used the shot data to recover two late goals missing from the incident logs, and the added time of 72 of the 91 goals logged at exactly 45 or 90 minutes.
 Postponed matches leave 10 blank and 10 double gameweeks for individual clubs, which we keep as recorded and show explicitly.
-We treat missing data as no data and never replace them by a placeholder, e.g. zero, which would distort the data \cite[s.~20]{L6}.
 Appendix~\ref{app:sources} lists the data sources and their quality, and Appendix~\ref{app:cleaning} how we cleaned and integrated them.
+We treat missing data as no data and never replace them by a placeholder, e.g. zero, which would distort the data \cite[s.~20]{L6}.
 
 \section{Task abstraction}
 The overall goal of the visualization is \emph{exploration}, to “detect the expected and discover the unexpected”, followed by explanation of what was found \cite[Sec.~2.2.2]{tominski2020interactive}.
@@ -113,7 +113,7 @@ Note that this list is not exhaustive as the explorative nature can reveal new a
 
 \chapter{The Interactive Visualization Solution}
 \label{ch:solution}
-The dashboard is a web application written in React and TypeScript with d3, fed by the tables of our Python pipeline.
+The dashboard is a web application written in React and TypeScript with d3, fed by the tables of our Python pipeline (Appendix~\ref{app:cleaning}).
 It consists of one Overview screen (Figure~\ref{fig:overview}) and windows that open on top of it for a match, a player, and a comparison of matches or performances.
 Table~\ref{tab:decisions} in Appendix~\ref{app:decisions} lists the principle behind each design decision.
 
@@ -155,7 +155,7 @@ Hovering a club or a match marks it in violet with a thicker outline in every vi
 Moving the range dims everything outside it, and the ladder re-ranks with an animation.
 Filters never remove a match. The ones that pass are picked out and the others shrink, so the context stays visible.
 Every change in the Overview can be undone and redone.
-Clicking a match opens its window on top of the Overview (Figure~\ref{fig:match}, Appendix~\ref{app:screens}).
+Clicking a match opens its window on top of the Overview.
 It shows the match's momentum, both teams' shots on the goal mouth and on the pitch, and the lineups, where every player is a star glyph of six statistics on a fixed season scale.
 A shot's circle area is its xG, and its colour and fill show the outcome.
 Clicking a player opens his window, which sets his match against his other matches and his team's totals, with his time on the pitch as a Gantt bar \cite[s.~13]{L9}.
@@ -188,8 +188,8 @@ Interaction & Hover is violet, which no club or scale uses. & Hover never clashe
 Users with a colour-vision deficiency should gain the same insight as everyone else \cite[Sec.~2.2.3]{tominski2020interactive}, so three rules apply to every colour.
 First, no qualitative scheme is safe beyond four classes and two of Paired's four are too pale, so only items A and B are safe by colour. Items C--F use dark classes of other safe schemes and rely on letter and shape.
 Second, every mark in focus keeps a contrast of at least 3:1 against the background \cite[s.~71]{L2}, also with protanopia, deuteranopia, or tritanopia (dimmed context may fall below it), so we use the darker classes of each scheme and darken four too-light club colours in their own hue.
-Third, colour is never the only channel: every coloured mark also has a letter, a line pattern, a logo, or the like \cite[Sec.~3.1.1]{tominski2020interactive}.
-Appendix~\ref{app:colour} lists our colours (Figure~\ref{fig:colourviews}).
+Third, colour is never the only channel, as every coloured mark also has a letter, a line pattern, a logo, or the like \cite[Sec.~3.1.1]{tominski2020interactive}.
+Appendix~\ref{app:colour} lists our colours and shows how they look with colour-vision deficiency.
 
 
 
@@ -205,7 +205,7 @@ Like a field study, such a use case gives qualitative evidence that the visualiz
 
 \begin{figure}[H]
 \centering
-\includegraphics[width=\figwidth]{images/OverviewArsMciGW33.png}
+\includegraphics[width=1\linewidth]{images/OverviewArsMciGW33.png}
 \caption{Task T3 with Arsenal and Manchester City selected over GW1--33.}
 \label{fig:usecase}
 \end{figure}
@@ -246,31 +246,33 @@ So the title was not decided by the meeting that put City on top, but by the thr
 \end{figure}
 \end{comment}
 
-\chapter{Limitation of the Visualization}
-short discussion of limitations - ca. 0.5 pages
+\chapter{Limitations of the Visualization}
+\label{ch:limitations}
+\textbf{Evaluation.}
+We are part of the target group ourselves, but we have not evaluated the dashboard with other users in a lab or field study \cite[s.~48--49]{L5}.
+Our domain characterization and tasks (Chapter~\ref{ch:problem}) are therefore not validated, and the use case (Chapter~\ref{ch:usecase}) shows that the dashboard can support a task, not that other fans would use it that way.
+We also used the Five Design-Sheet method only for the match window \cite{TA5}, while the Overview grew through iterations in code (Section~\ref{sec:design}).
+Sketching those alternatives on paper first would have been less exciting, but much cheaper, and would likely have saved us several iterations.
+
+\textbf{Data.}
+All data come from one repository \cite{fplcoreinsights} and cover a single season, as no other season there has all the data the dashboard needs (Appendix~\ref{app:sources}).
+Cleaning repaired what the files could tell us (Appendix~\ref{app:cleaning}), but 19 goals logged at exactly 45 or 90 minutes still have no added time.
+
+\textbf{Design.}
+Shots below about 0.04 xG are drawn at a minimum size to stay visible, which gives them a lie factor above 1 \cite[s.~1]{TA9}.
+The star glyphs depend on the six statistics we chose, and their 99th-percentile reference clips the top 1\,\% of values.
+Compared items C--F rely on letter and shape, as only two qualitative colours are colour-blind safe on our background (Section~\ref{sec:colour}).
+A single click on a player waits a quarter of a second to tell it apart from a double click, longer than the 100\,ms a direct interaction should take \cite[s.~24]{L13}.
+Undo and redo do not cover what happens inside a window, and the dashboard is built for a desktop browser, not for touch or small screens.
+
 
 \chapter{Division of Labour}
-in case of group work: clear description who was responsible for which aspects of the project, and which were taken on jointly - ca. 0.5 pages
-
-\todo{one or two sentences on how we split and reviewed the work}
-
-\begin{table}[ht]
-\centering
-\renewcommand{\arraystretch}{1.3}
-\begin{tabularx}{\textwidth}{@{}l>{\raggedright\arraybackslash}X@{}}
-\toprule
-\textbf{Member} & \textbf{Responsible for (and where it shows in this report)} \\
-\midrule
-Viktor Hassel Grøndal & \\
-Mads Ottendal & \\
-Jointly & \\
-\bottomrule
-\end{tabularx}
-\caption{Who was responsible for which parts of the project.}
-\label{tab:labour}
-\end{table}
-
-\todo{Global todo: Fix all sentences with ";" and ":" to note use them.}
+\label{ch:labour}
+The project has been a joint effort, but our responsibilities shifted over the semester.
+Early on, Viktor was primarily responsible for the code and Mads for assessing and preparing the data.
+Later, we switched roles several times, so that each of us both coded and wrote parts of the report.
+Whatever one of us wrote, classified, or coded, the other reviewed, and we resolved any issues together.
+All in all, every part of the project was made together.
 
 \newpage
 \pagenumbering{roman}
@@ -279,7 +281,104 @@ Jointly & \\
 
 \appendix
 \appendixchapterformat
-\chapter{Design decisions}
+\chapter{AI Declaration}
+\label{app:ai-declaration}
+In the project we have used AI to some degree, with the following models.
+\begin{itemize}
+  \item Anthropic's Claude Opus 5.5
+  \item OpenAI GPT-Sol 6.2
+\end{itemize}
+We have used them for the following purposes.
+\begin{itemize}
+  \item Troubleshooting and bug resolution in the dashboard and the data pipeline.
+  \item Early prototyping and idea generation.
+  \item Checking the contrast and colour-blind safety of our colours.
+  \item Strengthening our understanding of the concepts introduced in the course readings and slides.
+  \item Summary of self-written sections to reduce report length.
+\end{itemize}
+Every prompt has been intentional and all AI output has been inspected thoroughly by each group member to ensure its quality.
+
+\chapter{Data Sources and Their Quality}
+\label{app:sources}
+\sloppy
+All match and player data come from the \texttt{data/2025-2026} folder of the open repository \cite{fplcoreinsights}, which has one folder per gameweek (GW1--38) for the Premier League.
+Table~\ref{tab:sources} lists the files we use. The club colours and crests are not in the repository, so we collected them ourselves.
+
+\begin{table}[H]
+\centering
+\small
+\renewcommand{\arraystretch}{1.15}
+\begin{tabularx}{\textwidth}{@{}l>{\raggedright\arraybackslash}Xr>{\raggedright\arraybackslash}p{3.6cm}@{}}
+\toprule
+\textbf{File} & \textbf{Content} & \textbf{Rows} & \textbf{Used for} \\
+\midrule
+\texttt{matches} & One row per match: score, xG, possession, shots, and about 100 further match statistics & 380 & Form chart, table, ladder, filters \\
+\texttt{incidents} & Match events with their minute: goals, cards, substitutions, and other events & 6{,}455 & Event timeline, running score, card filters \\
+\texttt{shots} & Every shot: minute, player, outcome, xG and xGOT, pitch and goal-mouth position & 9{,}504 & Shot maps, goal mouths \\
+\texttt{lineups} & Every squad player per match: starter or substitute, position in the formation & 15{,}153 & Lineups \\
+\texttt{average\_positions} & Each player's average position on the pitch per match & 11{,}448 & Lineups \\
+\texttt{momentum} & One momentum value per match minute & 34{,}954 & Momentum charts \\
+\texttt{playermatchstats} & About 50 statistics per player and match & 12{,}754 & Glyphs, player window, filters \\
+\texttt{player\_match\_enrichment} & Rating and total passes per player and match & 11{,}462 & Ratings, glyphs \\
+\texttt{players}, \texttt{teams} & Names, positions, and the codes that link all files & -- & Keys \\
+\bottomrule
+\end{tabularx}
+\caption{The source files we use, with their rows summed over all 38 gameweeks.}
+\label{tab:sources}
+\end{table}
+
+Profiling the files for completeness and consistency \cite[s.~8--9]{L6} showed the following problems with their quality.
+\begin{itemize}
+  \item \textbf{One wrong score.} \texttt{matches} and its copy \texttt{fixtures} give Liverpool v Manchester United (GW8) as 0--1, while \texttt{incidents}, \texttt{shots}, and \texttt{playermatchstats} agree on 1--2. We corrected it in the raw files and documented the change.
+  \item \textbf{Incomplete incident logs.} The logs of Aston Villa v Tottenham and Everton v Manchester City (both GW35) stop at 90+2 without a full-time entry, so two late goals are missing, and any cards and substitutions after that minute are unknown.
+  \item \textbf{Stoppage time without added minutes.} 91 goals are logged at exactly minute 45 or 90 without their added time.
+  \item \textbf{Placeholders.} For blocked shots, the goal-mouth position is a placeholder (the height is the same value for almost all of them), as a blocked shot never reached the goal.
+  \item \textbf{Swapped fields.} In substitution events, the player who comes on and the player who goes off are stored the wrong way round.
+  \item \textbf{Blank and double gameweeks.} Postponed matches leave 10 blank and 10 double gameweeks for individual clubs. This is how the season was played, not an error, but every view on a gameweek axis has to show it.
+  \item \textbf{Other seasons.} The 2024/25 folder has no shots, incidents, lineups, or momentum, and the 2026/27 season is still running and has no lineups or ratings, so 2025/26 is the only complete season.
+\end{itemize}
+
+\chapter{Data Cleaning and Integration}
+\label{app:cleaning}
+Our pipeline follows the stages of data preprocessing, from profiling over cleaning to transforming the data into the tables the views need \cite[s.~8--9, 19]{L6}.
+Python scripts with pandas read the raw gameweek files once and write CSV tables, which the dashboard loads in the browser (Table~\ref{tab:pipeline}).
+
+\begin{table}[H]
+\centering
+\small
+\renewcommand{\arraystretch}{1.15}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{5.0cm}>{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Script} & \textbf{Output} \\
+\midrule
+\texttt{compute\_match\_list} & \texttt{matches}, the 380 matches in chronological order, with score, xG, shots, possession, and the clubs' names and codes \\
+\texttt{compute\_league\_table\_\newline by\_gw} & One league table after every gameweek: points, wins, draws, losses, goals, and matches played, sorted by points, goal difference, and goals scored \\
+\texttt{compute\_league\_position\_\newline by\_gameweek} & Every club's position after every gameweek (20 clubs $\times$ 38 gameweeks), for the position chart \\
+\texttt{compute\_match\_details} & Per match \texttt{momentum}, \texttt{incidents} (5{,}647 goals, cards, and substitutions), \texttt{shots} (9{,}502), \texttt{match\_players} (15{,}153 squad rows with formation slot, average position, rating, and statistics, of which 11{,}478 are appearances), and \texttt{player\_season} (season totals for 565 players) \\
+\texttt{create\_club\_colour\_\newline datafile} & \texttt{club\_colours}, the primary, secondary, and accent colour of the 20 clubs, which we filled in ourselves \\
+\bottomrule
+\end{tabularx}
+\caption{The scripts of our pipeline and the tables they produce.}
+\label{tab:pipeline}
+\end{table}
+
+\textbf{Integration.}
+Three keys link the files.
+Every match gets a \texttt{match\_index}, its place in the season when the matches are sorted by kickoff time and then by home team. Both scripts that write per-match tables compute it with the same rule. The second checks that every match lines up with the first before it writes anything.
+Every club is identified by its team code, which links all views, and every player by the player id that links lineups, events, and statistics.
+
+\textbf{Cleaning.}
+We resolved the problems of Appendix~\ref{app:sources} as far as the files themselves allow.
+We corrected the wrong GW8 score by hand.
+For every goal in \texttt{shots} that has no goal event in \texttt{incidents}, we add the goal from the shot, with its scorer and minute, and recompute the running score from the goals themselves. After this, the goals match the final score in all 380 matches.
+The shots also give the added time of 72 of the 91 goals logged at exactly 45 or 90 minutes.
+We swap the two players of every substitution back, leave out the placeholder goal-mouth position of blocked shots, and leave own goals out of the shots, as they are not shots by the credited club.
+Statistics that are not recorded stay missing, and we never impute them \cite[s.~20]{L6}.
+
+\textbf{Derived values.}
+The dashboard derives the rest when it loads, such as each club's form, the running score of a match, and whether a match is a derby, based on our own list of rivalries (56 matches).
+
+\chapter{Design Decisions}
 \label{app:decisions}
 \begin{table}[H]
 \centering
@@ -316,6 +415,72 @@ The bench, and undo and redo of every change & Storing and retrieving; ``let me 
 \bottomrule
 \end{tabularx}
 \end{table}
+
+\chapter{Colours}
+\label{app:colour}
+\sloppy
+This appendix lists our colours and shows how they look with colour-vision deficiency.
+
+\section{Where the colours come from}
+Apart from the club colours, every colour in the dashboard comes from ColorBrewer \cite[s.~83, 113]{L2}, which offers each scheme in several sizes of ordered colours, called classes.
+For example, ``RdBu 11, class 1'' is the red end of the 11-class red--blue scheme.
+We only use schemes that colorbrewer2.org rates colour-blind safe, which it does for up to 9 classes in sequential schemes, 11 in diverging schemes, and 4 in qualitative schemes.
+The dashboard reads the colours from d3's copy of the ColorBrewer tables, so the values in Table~\ref{tab:colours} are ColorBrewer's own.
+
+We use the diverging schemes symmetrically, so the two ends of a good/bad scale sit equally far from the neutral midpoint \cite[s.~72, 81]{L2}.
+The only safe qualitative scheme, Paired, has two colours that are too pale for our background, so only compared items A and B are safe by colour, while items C--F rely on their letter and shape.
+Four club colours, such as Aston Villa's and Manchester City's, are also too light for our background, so the dashboard darkens them in their own hue until they reach a contrast of 3:1 \cite[s.~71]{L2}.
+
+\begin{table}[H]
+\centering
+\caption{Our own colours and their ColorBrewer source.}
+\label{tab:colours}
+\footnotesize
+\begin{tabular}{@{}lll@{}}
+\toprule
+\textbf{Encoding} & \textbf{Colour} & \textbf{ColorBrewer source} \\
+\midrule
+Result: win & \texttt{\#053061} & RdBu 11, class 11 \\
+Result: draw & \texttt{\#737373} & Greys 9, class 6 \\
+Result: loss (and relegation) & \texttt{\#67001f} & RdBu 11, class 1 \\
+\addlinespace
+Shot: goal & \texttt{\#313695} & RdYlBu 11, class 11 \\
+Shot: saved & \texttt{\#ffffbf} & RdYlBu 11, class 6 (the midpoint) \\
+Shot: miss & \texttt{\#a50026} & RdYlBu 11, class 1 \\
+Shot: blocked & \texttt{\#737373} & Greys 9, class 6 \\
+\addlinespace
+Champions League & \texttt{\#045a8d} & PuBu 9, class 8 \\
+Europa League & \texttt{\#0570b0} & PuBu 9, class 7 \\
+Conference League & \texttt{\#3690c0} & PuBu 9, class 6 \\
+\addlinespace
+Compared item A & \texttt{\#1f78b4} & Paired 4, class 2 \\
+Compared item B & \texttt{\#33a02c} & Paired 4, class 4 \\
+Compared item C & \texttt{\#543005} & BrBG 11, class 1 \\
+Compared item D & \texttt{\#ce1256} & PuRd 9, class 7 \\
+Compared item E & \texttt{\#810f7c} & BuPu 9, class 8 \\
+Compared item F & \texttt{\#a63603} & Oranges 9, class 8 \\
+\addlinespace
+Hover & \texttt{\#8a21fc} & our own, used by no club or scale \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{How the colours look with colour-vision deficiency}
+In protanopia and deuteranopia, the red--green colour-blindness on the slides \cite[s.~73]{L2}, the red- or green-sensitive cones are missing, so reds and greens turn into similar olive and brown tones.
+This is why none of our scales pairs red with green.
+In the rarer tritanopia, the blue-sensitive cones are missing.
+
+Figure~\ref{fig:colourviews} shows every colour from Table~\ref{tab:colours} and the four darkened club colours as plain swatches, rendered by Chrome's built-in emulation of each deficiency, so anyone can reproduce it.
+Results, shot outcomes, and European places stay distinct with every deficiency.
+Under protanopia and deuteranopia, however, compared items B, C, and F and the darkened club colours turn into similar olive tones.
+This is why compared items also have their own letter and shape, and selected clubs their own line pattern, crest, and code.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.62\textwidth]{images/colour_views.png}
+\caption{Our colours in normal vision and with the three types of colour-blindness.}
+\label{fig:colourviews}
+\end{figure}
 
 %\appendix
 %\appendixchapterformat
