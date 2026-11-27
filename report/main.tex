@@ -1,265 +1,81 @@
 
 %Document
 \documentclass[11pt]{report}
-\usepackage[utf8]{inputenc}
-\usepackage[table, dvipsnames]{xcolor}
-\usepackage{enumerate}
-\usepackage{changepage}
-\usepackage{adjustbox}
-\usepackage{comment}
-\usepackage[parfill]{parskip}
-\parindent=0pt
-\parskip=6pt
-\usepackage{xspace}
-\usepackage{xparse}
+\input{preamble}
 
-\providecommand{\note}[1]{[[\textsf{#1}]]} %Note shortcut
-\newcommand{\todo}[1]{%
-  {\color{red}[[TODO: \MakeUppercase{#1}]]}%  %Todo shortcut
-}
-
-\NewDocumentCommand{\review}{+m o o o}{%
-  \par\noindent
-  {\color{Plum}[[REVIEW]]}\par
-  \IfValueT{#2}{{\color{Plum}\MakeUppercase{Review requested by #2}}\par}
-  #1\par
-  \IfValueT{#3}{{\color{Plum}\MakeUppercase{Review approved by #3}}\par}
-  \IfValueT{#4}{{\color{red}\MakeUppercase{Additional Comment:} #4}\par}
-  {\color{Plum}[[REVIEW-END]]}\par
-}
-
-\usepackage[margin=3cm]{geometry}
-
-%Chapter spec - (removes 'chapter i')
-\usepackage{titlesec}
-\titleformat{\chapter}[block]{\normalfont\huge\bfseries}{\thechapter.}{6pt}{}
-\titlespacing*{\chapter}{0pt}{-30pt}{20pt}
-
-%Lists
-\usepackage{enumerate}
-\usepackage{enumitem}
-
-%Math
-\usepackage{amsfonts}
-\usepackage{amsmath}
-\usepackage{amssymb}
-\usepackage{mathtools}
-\usepackage{listings}
-\usepackage{tcolorbox}
-\usepackage{stmaryrd}
-\tcbuselibrary{listings,skins}
-
-%Proofs
-\usepackage{logicproof}
-\usepackage{amsthm}
-\newtheoremstyle{plain-boldhead}% name
-  {\topsep}%      Space above
-  {\topsep}%      Space below
-  {\itshape}%     Body font
-  {}%         Indent amount (empty = no indent, \parindent = para indent)
-  {\bfseries}% Thm head font
-  {.}%        Punctuation after thm head
-  { }%     Space after thm head: " " = normal space; \newline = linebreak
-  {\thmname{#1}\thmnumber{ #2}\thmnote{ (\bfseries #3)}}%    Thm head spec
-\newtheoremstyle{definition-boldhead}% name
-  {\topsep}%      Space above
-  {\topsep}%      Space below
-  {\normalfont}% Body font
-  {}%         Indent amount (empty = no indent, \parindent = para indent)
-  {\bfseries}% Thm head font
-  {.}%        Punctuation after thm head
-  { }%     Space after thm head: " " = normal space; \newline = linebreak
-  {\thmname{#1}\thmnumber{ #2}\thmnote{ (\bfseries #3)}}%    Thm head spec
-\theoremstyle{plain-boldhead}
-\newtheorem{theorem}{Theorem}
-\newtheorem{proposition}[theorem]{Proposition}
-\newtheorem{lemma}[theorem]{Lemma}
-\newtheorem{coro}[theorem]{Corollary}
-\newtheorem{claim}{Claim}[theorem]
-\newtheorem{definition}{Definition}
-\newtheorem{remark}{Remark}
-\newtheorem{example}{Example}
-
-%Tikz
-\usepackage{tikz}
-\usetikzlibrary{automata}
-\usetikzlibrary{decorations.pathreplacing, angles,quotes, decorations.pathmorphing} %Braces
-\usetikzlibrary{decorations.markings}
-\usetikzlibrary{math}
-\usetikzlibrary{positioning}
-\usetikzlibrary{arrows.meta}
-\usetikzlibrary{calc}
-\usetikzlibrary{matrix}
-
-
-%draw tikz arrows in latex
-\newcommand{\edgeSymbol}[1]{%
-  \tikz[baseline=-0.6ex] \draw[#1] (0,0) -- (0.5,0);%
-}
-
-%Figures
-\usepackage[font=small,labelfont=bf,labelsep=colon]{caption}
-\usepackage{subcaption}
-\usepackage{graphicx}
-\usepackage{float}
-\floatstyle{boxed}
-\restylefloat{figure}
-
-%References
-\usepackage{hyperref}
-\definecolor{LinkColor}{HTML}{005399}
-\hypersetup{
-    colorlinks=true,
-    linkcolor=LinkColor,
-    filecolor=magenta,      
-    urlcolor=black,
-    citecolor=black,
-}
-\newcommand{\customref}[2]{\hyperref[#2]{#1~\ref*{#2}}}
-\newcommand{\proc}[1]{\text{\color{jsIdentifier}\textsc{#1}}}
-
-%dotted words
-\usepackage{pdfrender}
-\newcommand{\dotted}[1]{%
-  \textpdfrender{
-    TextRenderingMode=Stroke,
-    LineDashPattern={[0.3 0.3] 0},
-    LineWidth=0.5pt
-  }{#1}%
-}
-
-
-%Bibtex
+%% ---- Report-specific additions (not in preamble.tex) ----
+%Bibliography
 \usepackage[backend=biber, style=alphabetic, natbib=true]{biblatex}
 \addbibresource{sections/refs.bib}
 
-%Mathbb shortcuts
-\newcommand{\BA}{\ensuremath{\mathbb{A}}\xspace}
-\newcommand{\BB}{\ensuremath{\mathbb{B}}\xspace}
-\newcommand{\BC}{\ensuremath{\mathbb{C}}\xspace}
-\newcommand{\BD}{\ensuremath{\mathbb{D}}\xspace}
-\newcommand{\BE}{\ensuremath{\mathbb{E}}\xspace}
-\newcommand{\BF}{\ensuremath{\mathbb{F}}\xspace}
-\newcommand{\BG}{\ensuremath{\mathbb{G}}\xspace}
-\newcommand{\BH}{\ensuremath{\mathbb{H}}\xspace}
-\newcommand{\BI}{\ensuremath{\mathbb{I}}\xspace}
-\newcommand{\BJ}{\ensuremath{\mathbb{J}}\xspace}
-\newcommand{\BK}{\ensuremath{\mathbb{K}}\xspace}
-\newcommand{\BL}{\ensuremath{\mathbb{L}}\xspace}
-\newcommand{\BM}{\ensuremath{\mathbb{M}}\xspace}
-\newcommand{\BN}{\ensuremath{\mathbb{N}}\xspace}
-\newcommand{\BO}{\ensuremath{\mathbb{O}}\xspace}
-\newcommand{\BP}{\ensuremath{\mathbb{P}}\xspace}
-\newcommand{\BQ}{\ensuremath{\mathbb{Q}}\xspace}
-\newcommand{\BR}{\ensuremath{\mathbb{R}}\xspace}
-\newcommand{\BS}{\ensuremath{\mathbb{S}}\xspace}
-\newcommand{\BT}{\ensuremath{\mathbb{T}}\xspace}
-\newcommand{\BU}{\ensuremath{\mathbb{U}}\xspace}
-\newcommand{\BV}{\ensuremath{\mathbb{V}}\xspace}
-\newcommand{\BW}{\ensuremath{\mathbb{W}}\xspace}
-\newcommand{\BX}{\ensuremath{\mathbb{X}}\xspace}
-\newcommand{\BY}{\ensuremath{\mathbb{Y}}\xspace}
-\newcommand{\BZ}{\ensuremath{\mathbb{Z}}\xspace}
+%% Things Claude was unsure about -- check these before rewriting into prose.
+\newcommand{\doubt}[1]{{\color{orange}\textbf{[[IN DOUBT:} #1\textbf{]]}}}
 
-%Mathcal shortcuts
-\newcommand{\CA}{\ensuremath{\mathcal{A}}\xspace}
-\newcommand{\CB}{\ensuremath{\mathcal{B}}\xspace}
-\newcommand{\CC}{\ensuremath{\mathcal{C}}\xspace}
-\newcommand{\CD}{\ensuremath{\mathcal{D}}\xspace}
-\newcommand{\CE}{\ensuremath{\mathcal{E}}\xspace}
-\newcommand{\CF}{\ensuremath{\mathcal{F}}\xspace}
-\newcommand{\CG}{\ensuremath{\mathcal{G}}\xspace}
-\newcommand{\CH}{\ensuremath{\mathcal{H}}\xspace}
-\newcommand{\CI}{\ensuremath{\mathcal{I}}\xspace}
-\newcommand{\CJ}{\ensuremath{\mathcal{J}}\xspace}
-\newcommand{\CK}{\ensuremath{\mathcal{K}}\xspace}
-\newcommand{\CL}{\ensuremath{\mathcal{L}}\xspace}
-\newcommand{\CM}{\ensuremath{\mathcal{M}}\xspace}
-\newcommand{\CN}{\ensuremath{\mathcal{N}}\xspace}
-\newcommand{\CO}{\ensuremath{\mathcal{O}}\xspace}
-\newcommand{\CP}{\ensuremath{\mathcal{P}}\xspace}
-\newcommand{\CQ}{\ensuremath{\mathcal{Q}}\xspace}
-\newcommand{\CR}{\ensuremath{\mathcal{R}}\xspace}
-\newcommand{\CS}{\ensuremath{\mathcal{S}}\xspace}
-\newcommand{\CT}{\ensuremath{\mathcal{T}}\xspace}
-\newcommand{\CU}{\ensuremath{\mathcal{U}}\xspace}
-\newcommand{\CV}{\ensuremath{\mathcal{V}}\xspace}
-\newcommand{\CW}{\ensuremath{\mathcal{W}}\xspace}
-\newcommand{\CX}{\ensuremath{\mathcal{X}}\xspace}
-\newcommand{\CY}{\ensuremath{\mathcal{Y}}\xspace}
-\newcommand{\CZ}{\ensuremath{\mathcal{Z}}\xspace} 
+\setlist[itemize]{itemsep=1pt, topsep=2pt}
 
-
-%Colours and fonts
-%%Colour Scheme for Tikz figures
-\definecolor{Colour1}{HTML}{ffffd4}
-\definecolor{Colour2}{HTML}{fee391}
-\definecolor{Colour3}{HTML}{fec44f}
-\definecolor{Colour4}{HTML}{fe9929}
-\definecolor{Colour5}{HTML}{d95f0e}
-\definecolor{Colour6}{HTML}{993404}
-
-%%Fonts
-\usepackage{pifont}
-\usepackage[T1]{fontenc}
-\usepackage{times}  
-\usepackage{setspace}
-\usepackage{fancyhdr}
-
-\usepackage{pdfpages}
-
-%Code — JavaScript syntax highlighting
-\definecolor{jsKeyword}{HTML}{0000FF}
-\definecolor{jsString}{HTML}{A31515}
-\definecolor{jsComment}{HTML}{008000}
-\definecolor{jsNumber}{HTML}{098658}
-\definecolor{jsIdentifier}{HTML}{C45100}
-\definecolor{jsBackground}{HTML}{F7F7F7}
-\definecolor{jsFrame}{HTML}{CCCCCC}
-
-\lstset{
-    mathescape=true
-}
-
-\lstnewenvironment{codeblock}[1][]{
-  \lstset{style=mycode,#1}
-}{}
-
-% Custom format for appendix chapters only
-\newcommand{\appendixchapterformat}{
-  \titleformat{\chapter}
-    {\normalfont\LARGE\bfseries}
-    {Appendix \thechapter\enspace--\enspace}
-    {0pt}
-    {}
-}
-
-% commands
-\newcommand{\llbr}[1]{\llbracket #1 \rrbracket}
-
-\usepackage{amsthm}
-
-\newtheorem{case}{Case}[section]
+%% COURSE GUIDELINES (project overview):
+%%   max. 6 pages total, PDF only. Suggested length:
+%%     Introduction + motivation ......... ca. 0.5 p
+%%     Visualization problem (data+task) . ca. 1   p
+%%     Related work / existing solutions . ca. 0.5 p
+%%     Visualization solution ............ ca. 1.5 p (justify with first principles from lectures)
+%%     Use case (>= 1 instance) .......... ca. 1   p
+%%     Limitations ....................... ca. 0.5 p
+%%     Division of labour ................ ca. 0.5 p (who did what + what was joint)
+%%   Appendix: bibliography + AI declaration (mandatory, also declare non-use).
+%%
+%% MARKERS:  \todo{...}  = something we still have to do / fill in
+%%           \doubt{...} = Claude was unsure -- decide or verify before using
 
 \begin{document}
-\includepdf[pages=1]{sections/frontpage.pdf}
+\include{titlepage}
 
 \pagenumbering{gobble}
 \tableofcontents
 
-\chapter{Introduction}
+\chapter{Introduction and Motivation}
 \pagenumbering{arabic}
 \setcounter{page}{1}
 \label{ch:intro}
-%\input{sections/introduction}
-\input{sections/introduction.tex}
+ca. 0.5 pages
 
 \chapter{The Visualization Problem}
 \label{ch:problem}
-\input{sections/visualization-problem.tex}
+description of the visualization problem (data + task abstraction) - ca.1 page
 
+\chapter{Related Work}
+related work/existing solutions if any - ca. 0.5 pages
 
-\newpage
+\chapter{The Interactive Visualization Solution}
+description of the interactive visualization solution (design decisions justified with first principles from lectures) - ca. 1.5 pages
+
+\chapter{The Visualization In Action}
+example use case showing at least 1 instance of the solution (your visualization) helping with the problem (e.g., supporting the task) - ca.1 page
+
+\chapter{Limitation of the Visualization}
+short discussion of limitations - ca. 0.5 pages
+
+\chapter{Division of Labour}
+in case of group work: clear description who was responsible for which aspects of the project, and which were taken on jointly - ca. 0.5 pages
+
+\todo{one or two sentences on how we split and reviewed the work}
+
+\begin{table}[ht]
+\centering
+\renewcommand{\arraystretch}{1.3}
+\begin{tabularx}{\textwidth}{@{}l>{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Member} & \textbf{Responsible for (and where it shows in this report)} \\
+\midrule
+Viktor Hassel Grøndal & \\
+Mads Ottendal & \\
+Jointly & \\
+\bottomrule
+\end{tabularx}
+\caption{Who was responsible for which parts of the project.}
+\label{tab:labour}
+\end{table}
+
 
 
 \newpage

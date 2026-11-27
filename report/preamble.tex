@@ -1,0 +1,211 @@
+% Encoding / fonts
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+
+% Todo macro
+\newcommand{\todo}[1]{%
+  {\color{red}[[TODO: \MakeUppercase{#1}]]}%  %Todo shortcut
+}
+
+% Math
+\usepackage{amsmath, amssymb, amsthm, mathtools, fourier}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\R}{\mathbb{R}}
+
+% Tables
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{tabularx}
+
+% Figures / graphics
+\usepackage{graphicx}
+\usepackage{float}
+
+
+%Colours and fonts
+\usepackage{listings}
+\usepackage[table]{xcolor}
+
+% Python code listings
+\definecolor{PythonBackground}{HTML}{F6F8FA}
+\definecolor{PythonFrame}{HTML}{D8DEE4}
+\definecolor{PythonText}{HTML}{24292F}
+\definecolor{PythonKeyword}{HTML}{0550AE}
+\definecolor{PythonString}{HTML}{116329}
+\definecolor{PythonComment}{HTML}{57606A}
+\definecolor{PythonBuiltin}{HTML}{8250DF}
+
+\lstdefinestyle{python}{
+  language=Python,
+  basicstyle=\ttfamily\small\color{PythonText},
+  keywordstyle=\bfseries\color{PythonKeyword},
+  keywordstyle=[2]\color{PythonBuiltin},
+  morekeywords=[2]{self,True,False,None,abs,all,any,bool,dict,enumerate,float,int,len,list,max,min,print,range,round,set,str,sum,tuple,zip,ValueError,RuntimeError},
+  stringstyle=\color{PythonString},
+  commentstyle=\itshape\color{PythonComment},
+  backgroundcolor=\color{PythonBackground},
+  frame=single,
+  rulecolor=\color{PythonFrame},
+  framerule=0.4pt,
+  framesep=5pt,
+  xleftmargin=6pt,
+  xrightmargin=6pt,
+  breaklines=true,
+  breakatwhitespace=false,
+  columns=fullflexible,
+  keepspaces=true,
+  showstringspaces=false,
+  showspaces=false,
+  showtabs=false,
+  tabsize=4,
+  upquote=true,
+  aboveskip=0.8\baselineskip,
+  belowskip=0.8\baselineskip
+}
+\lstset{style=python}
+
+%%Colour Scheme for Tikz figures
+\definecolor{Colour1}{HTML}{ffffd4}
+\definecolor{Colour2}{HTML}{fee391}
+\definecolor{Colour3}{HTML}{fec44f}
+\definecolor{Colour4}{HTML}{fe9929}
+\definecolor{Colour5}{HTML}{d95f0e}
+\definecolor{Colour6}{HTML}{993404}
+
+% Exercise boxes
+\usepackage[most]{tcolorbox}
+\newtcolorbox{exercisebox}[1]{
+  enhanced,
+  colback=white,
+  colframe=black,
+  boxrule=0.8pt,
+  sharp corners,
+  top=4mm,
+  bottom=4mm,
+  left=4mm,
+  right=4mm,
+  fonttitle=\bfseries,
+  title={#1},
+  coltitle=black,
+  attach boxed title to top left={
+    xshift=1em,
+    yshift=-\tcboxedtitleheight/2
+  },
+  boxed title style={
+    colback=white,
+    colframe=black,
+    boxrule=0.8pt,
+    sharp corners,
+    size=small
+  }
+}
+
+\newtcolorbox{quotebox}[1][]{
+  enhanced,
+  breakable,
+  width=\dimexpr\linewidth-2cm\relax,
+  center,
+  colback=Colour1,
+  colframe=black,
+  boxrule=0.8pt,
+  sharp corners,
+  top=4mm,
+  bottom=4mm,
+  left=4mm,
+  right=4mm,
+  before skip=1em,
+  after skip=1em,
+  fonttitle=\bfseries,
+  coltitle=black,
+  title={#1},
+  attach title to upper={\par\medskip}
+}
+
+
+% Pseudocode
+\floatstyle{ruled}
+\newfloat{algo}{tbp}{loa}
+\floatname{algo}{Algorithm}
+\floatstyle{plain}
+\providecommand{\var}[1]{\mathit{#1}}
+\providecommand{\op}[1]{\mathit{#1}}
+\providecommand{\CA}{\mathcal{A}}
+\providecommand{\CD}{\mathcal{D}}
+\providecommand{\CN}{\mathcal{N}}
+
+% numbertabbing: a tabbing environment where every line containing \label{...}
+% is numbered (\label{} with an empty key only numbers the line).
+\makeatletter
+\newcounter{algline}
+\newif\if@alglinenumbered
+\newcommand{\algo@linenumber}{%
+  \hbox to 2.5em{\hss\if@alglinenumbered\arabic{algline}:\fi\hspace{0.5em}}%
+  \global\@alglinenumberedfalse}
+\newenvironment{numbertabbing}{%
+  \setcounter{algline}{0}%
+  \global\@alglinenumberedfalse
+  \let\algo@oldlabel\label
+  \def\label##1{\global\@alglinenumberedtrue\refstepcounter{algline}%
+    \def\algo@key{##1}\ifx\algo@key\@empty\else\algo@oldlabel{##1}\fi}%
+  \def\@stopline{\unskip\@stopfield\if@rjfield \global\@rjfieldfalse
+    \@tempdima\@totalleftmargin \advance\@tempdima\linewidth
+    \hbox to\@tempdima{\@itemfudge\algo@linenumber\hskip\dimen\@curtabmar
+      \box\@curline\hfil\box\@curfield}\else\@addfield
+    \hbox{\@itemfudge\algo@linenumber\box\@curline}\fi}%
+  \begin{tabbing}}{\end{tabbing}}
+\makeatother
+
+% TikZ
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta, positioning, calc}
+
+% Hyperlinks
+\usepackage{hyperref}
+
+% Page layout
+\usepackage[margin=1in]{geometry}
+\setlength{\parindent}{0pt}
+\usepackage{comment, enumitem}
+
+
+  \usepackage{xparse}
+
+\ExplSyntaxOn
+
+\seq_new:N \l__autotwoalign_rows_seq
+\int_new:N \l__autotwoalign_split_int
+\tl_new:N  \l__autotwoalign_left_tl
+\tl_new:N  \l__autotwoalign_right_tl
+
+% Chapter formatting
+\usepackage{titlesec}
+
+% chapters do not start on a new page
+\titleclass{\chapter}{straight}
+
+\titleformat{\chapter}[hang]
+  {\huge\bfseries}
+  {Chapter \space \thechapter\ -}
+  {0.5em}
+  {}
+
+\titlespacing*{\chapter}
+  {0pt}   % Left indentation
+  {24pt}  % Space before chapter heading
+  {12pt}  % Space after chapter heading
+
+\ExplSyntaxOff
+
+% Custom format for appendix chapters only
+\newcommand{\appendixchapterformat}{
+  \titleformat{\chapter}
+    {\normalfont\LARGE\bfseries}
+    {Appendix \thechapter\enspace--\enspace}
+    {0pt}
+    {}
+  % every appendix chapter starts on a new page
+  \let\oldchapter\chapter
+  \renewcommand{\chapter}{\clearpage\oldchapter}
+}
