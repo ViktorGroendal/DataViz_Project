@@ -153,25 +153,27 @@
     position: fixed;
     z-index: 20;
     pointer-events: none;
-    background: #1f1f1f;
-    color: #fff;
+    background: #ffffff;
+    color: var(--color-text-primary);
+    border: 1px solid var(--color-border);
     border-radius: 6px;
     padding: 8px 10px;
     font-size: 12px;
     line-height: 1.4;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
     min-width: 190px;
 }
 
 .form-grid__tooltip-meta,
 .form-grid__tooltip-none {
-    color: #c3c2b7;
+    color: var(--color-text-secondary);
     font-size: 11px;
 }
 
 .form-grid__tooltip-match {
     display: flex;
-    align-items: center;
+    /* Badge level with the match line, the date below both. */
+    align-items: flex-start;
     gap: 8px;
     margin-top: 4px;
 }
@@ -200,16 +202,14 @@
     height: 16px;
 }
 
+.form-grid__tooltip-code {
+    font-weight: 600;
+}
+
 .form-grid__tooltip-score {
     font-weight: 600;
     font-size: 14px;
     font-variant-numeric: tabular-nums;
-}
-
-.form-grid__tooltip-date {
-    flex-basis: 100%;
-    color: #c3c2b7;
-    font-size: 11px;
 }
 
 /* The hovered match (from here or the waffle) - same ring style as
@@ -225,12 +225,6 @@
 .form-grid__swatch--small {
     background: var(--form-draw);
     transform: scale(0.5);
-}
-
-.form-grid__tooltip-filter {
-    flex-basis: 100%;
-    font-size: 11px;
-    font-weight: 600;
 }
 
 /* Benched match: folded corner (ink, with a surface edge so it shows on

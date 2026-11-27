@@ -76,28 +76,6 @@
     text-decoration: underline;
 }
 
-/* Context table (compact mode / narrow window). */
-.comparison__table {
-    width: 100%;
-    border-collapse: collapse;
-    table-layout: fixed;
-    margin-top: 8px;
-}
-
-.comparison__table th,
-.comparison__table td {
-    vertical-align: top;
-    text-align: left;
-    padding: 4px 8px;
-    border-bottom: 1px solid var(--cmp-rule);
-}
-
-.comparison__table tbody th {
-    width: 170px;
-    font-weight: 500;
-    color: var(--cmp-ink-2);
-}
-
 /* Charts */
 .cmp-chart {
     width: 100%;

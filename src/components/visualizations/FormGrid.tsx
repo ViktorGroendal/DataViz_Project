@@ -5,8 +5,6 @@ import type { Match, MatchSide } from "../../types/Match";
 import type { TeamCode } from "../../types/Team";
 import { useElementSize } from "./shared/useElementSize";
 import { GW_GUTTER_LEFT, GW_MAX, GW_MIN, gameweekLayout } from "./shared/gameweekLayout";
-import type { TeamPositionsMap } from "../../types/TeamPosition";
-import { formatStanding, matchStanding, standingCaption } from "./shared/matchStanding";
 import type { FilterResult } from "../../data/matchFilters";
 import { benchHandlers } from "./shared/benchGesture";
 import "./FormGrid.css";
@@ -65,8 +63,6 @@ const formatKickoff = d3.timeFormat("%a %-d %b");
 
 type Result = "W" | "D" | "L";
 
-const RESULT_WORD: Record<Result, string> = { W: "Win", D: "Draw", L: "Loss" };
-
 interface FormEntry {
     match: Match;
     result: Result;
@@ -102,8 +98,6 @@ interface Props {
     //Click on a match cell: open that match's pop-up window (the row label
     //still selects the club).
     onOpenMatch: (matchIndex: number) => void;
-    //Per-gameweek league positions, for the tooltip's "going in -> after".
-    positions: TeamPositionsMap;
     gwRange: [number, number];
     //Result of the Overview filters; null / inactive = draw as usual.
     filter?: FilterResult | null;
@@ -162,7 +156,6 @@ export function FormGrid({
     hoveredMatch,
     onHoverMatch,
     onOpenMatch,
-    positions,
     gwRange,
     filter = null,
     benchedMatches,
@@ -321,7 +314,6 @@ export function FormGrid({
     const tooltipEntries = hoveredCell
         ? form.get(hoveredCell.teamCode)?.get(hoveredCell.gameweek) ?? []
         : [];
-    const tooltipClub = hoveredCell ? clubs.get(hoveredCell.teamCode) : undefined;
 
     const axisTicks = [1, 5, 10, 15, 20, 25, 30, 35, 38];
 
@@ -493,13 +485,10 @@ export function FormGrid({
                 )}
             </div>
 
-            {hoveredCell && pointer && tooltipClub && (
+            {hoveredCell && pointer && (
                 <FormTooltip
-                    club={tooltipClub}
                     gameweek={hoveredCell.gameweek}
                     entries={tooltipEntries}
-                    positions={positions}
-                    filter={filterOn ? filter : null}
                     x={pointer.x}
                     y={pointer.y}
                 />
@@ -727,22 +716,18 @@ function trianglePoints(position: number, x: number, y: number, w: number, h: nu
 }
 
 function FormTooltip({
-    club,
     gameweek,
     entries,
-    positions,
-    filter,
     x,
     y,
 }: {
-    club: Club;
     gameweek: number;
     entries: FormEntry[];
-    positions: TeamPositionsMap;
-    filter: FilterResult | null;
     x: number;
     y: number;
 }) {
+    //Kick-off date(s) for the header; a double gameweek can have two.
+    const dates = [...new Set(entries.map(entry => formatKickoff(entry.match.kickoff)))];
     //Flip to the left of the pointer near the right edge of the window.
     const flip = x > window.innerWidth - 260;
 
@@ -756,7 +741,8 @@ function FormTooltip({
             }}
         >
             <div className="form-grid__tooltip-meta">
-                GW {gameweek} · {club.teamName}
+                GW {gameweek}
+                {dates.length > 0 && ` · ${dates.join(" & ")}`}
             </div>
             {entries.length === 0 && (
                 <div className="form-grid__tooltip-none">No match this gameweek (postponed / rescheduled)</div>
@@ -767,54 +753,17 @@ function FormTooltip({
                         {entry.result}
                     </span>
                     <span className="form-grid__tooltip-line">
+                        {/* Home side first, as on the match window. */}
+                        <img src={`/svg-logos/clubs/${entry.match.home.teamName}.svg`} alt="" />
+                        <span className="form-grid__tooltip-code">{entry.match.home.shortName}</span>
                         <span className="form-grid__tooltip-score">
-                            {entry.goalsFor}–{entry.goalsAgainst}
-                        </span>{" "}
-                        {entry.isHome ? "vs" : "at"}{" "}
-                        <img src={`/svg-logos/clubs/${entry.opponent.teamName}.svg`} alt="" />
-                        {entry.opponent.shortName}
-                        <span className="form-grid__tooltip-date">
-                            {RESULT_WORD[entry.result]} · {formatKickoff(entry.match.kickoff)}
+                            {entry.match.home.score}–{entry.match.away.score}
                         </span>
-                        <StandingLine entry={entry} positions={positions} />
-                        {filter && <FilterLine filter={filter} matchIndex={entry.match.index} teamCode={club.teamCode} />}
+                        <span className="form-grid__tooltip-code">{entry.match.away.shortName}</span>
+                        <img src={`/svg-logos/clubs/${entry.match.away.teamName}.svg`} alt="" />
                     </span>
                 </div>
             ))}
-            {entries.length > 0 && (
-                <div className="form-grid__tooltip-meta">{standingCaption(gameweek)}</div>
-            )}
         </div>
-    );
-}
-
-//"ARS 3rd → 1st · BUR 18th → 19th" - this club first, then the opponent.
-function StandingLine({ entry, positions }: { entry: FormEntry; positions: TeamPositionsMap }) {
-    const standing = matchStanding(entry.match, positions);
-    const own = entry.isHome ? standing.home : standing.away;
-    const other = entry.isHome ? standing.away : standing.home;
-
-    return (
-        <span className="form-grid__tooltip-date">
-            {entry.team.shortName} {formatStanding(own)} · {entry.opponent.shortName} {formatStanding(other)}
-        </span>
-    );
-}
-
-//Why this cell passes (or not): the players who met the player filters.
-function FilterLine({ filter, matchIndex, teamCode }: { filter: FilterResult; matchIndex: number; teamCode: TeamCode }) {
-    const passes = filter.passing.get(matchIndex)?.has(teamCode) === true;
-    if (!passes) {
-        return <span className="form-grid__tooltip-date">Doesn't pass the filter</span>;
-    }
-    const players = (filter.players.get(matchIndex) ?? []).filter(performance => performance.teamCode === teamCode);
-    return (
-        <span className="form-grid__tooltip-filter">
-            Passes the filter
-            {players.length > 0 &&
-                `: ${players
-                    .map(performance => `${performance.player.name}${performance.player.rating !== null ? ` (${performance.player.rating.toFixed(1)})` : ""}`)
-                    .join(", ")}`}
-        </span>
     );
 }

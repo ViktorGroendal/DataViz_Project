@@ -378,7 +378,6 @@ export function OverviewTab({ teamPositions }: OverviewTabProps) {
                                 hoveredMatch={hoveredMatch}
                                 onHoverMatch={setHoveredMatch}
                                 onOpenMatch={openMatchWindow}
-                                positions={teamPositions}
                                 gwRange={gwRange}
                                 filter={filterResult}
                                 benchedMatches={benchedMatches}

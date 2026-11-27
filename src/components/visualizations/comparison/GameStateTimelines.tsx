@@ -40,7 +40,6 @@ export interface TimelineRow {
     steps: TimelineStep[] | null;
     marks: TimelineMark[];
     onPitch?: { from: ClockEvent | null; to: ClockEvent | null; fromLabel?: string; toLabel?: string };
-    facts: [string, string][];
     note?: string;
     //A data caveat shown in the legend, e.g. an assist without a time.
     caveat?: string;
@@ -60,16 +59,12 @@ interface Props {
     //What the y axis means, e.g. "Goal difference from his team's side".
     yCaption: string;
     compact: boolean;
-    //Draw the facts next to each row (wide windows); otherwise the caller
-    //shows them in a table.
-    showFacts?: boolean;
     hovered: string | null;
     onHover: (letter: string | null) => void;
     markKey: MarkKey;
 }
 
 const LABEL_W = 168;
-const FACTS_W = 300;
 const TIER = 14;
 const CHAR_W = 6.1;
 
@@ -114,10 +109,10 @@ function MarkKeyGroup({ markKey }: { markKey: MarkKey }) {
     );
 }
 
-export function GameStateTimelines({ rows, clock, yCaption, compact, showFacts = false, hovered, onHover, markKey }: Props) {
+export function GameStateTimelines({ rows, clock, yCaption, compact, hovered, onHover, markKey }: Props) {
     const [ref, { width }] = useElementSize<HTMLDivElement>();
     const plotLeft = LABEL_W + 36;
-    const plotRight = Math.max(plotLeft + 200, width - (showFacts ? FACTS_W + 24 : 16));
+    const plotRight = Math.max(plotLeft + 200, width - 16);
     const x = d3.scaleLinear().domain([0, clock.end]).range([plotLeft, plotRight]);
 
     const diffs = rows.flatMap(row => [...(row.steps ?? []).map(step => step.diff), ...row.marks.map(mark => mark.diff)]);
@@ -299,17 +294,6 @@ export function GameStateTimelines({ rows, clock, yCaption, compact, showFacts =
                                     </>
                                 )}
                                 {axis(barY + 32)}
-                                {showFacts &&
-                                    row.facts.map(([key, value], i) => (
-                                        <g key={key}>
-                                            <text className="cmp-fact-key" x={plotRight + 24} y={top + 22 + i * 18}>
-                                                {key}
-                                            </text>
-                                            <text className="cmp-fact" x={plotRight + 24 + 86} y={top + 22 + i * 18}>
-                                                {value}
-                                            </text>
-                                        </g>
-                                    ))}
                             </g>
                         );
                     })}
@@ -330,7 +314,7 @@ export function GameStateTimelines({ rows, clock, yCaption, compact, showFacts =
 //own line pattern; lines that run on the same level are nudged apart by a
 //pixel or two so none hides another. Goal labels share three tiers above
 //the plot. Minutes on the pitch (performances) are one grey bar per item
-//under the plot. The match facts go in the table below (caller).
+//under the plot.
 export function GameStateOverlay({
     rows,
     clock,

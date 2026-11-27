@@ -7,7 +7,6 @@ import type { FilterData, MatchFacts, PerformanceFacts } from "../../data/matchF
 import { MatchDetailAccessor } from "../../data/MatchDetailAccessor";
 import { goalMeaning, goalsInOrder, winningGoalOf } from "../../data/gameState";
 import { PopupWindow } from "./shared/PopupWindow";
-import { ordinal } from "./shared/matchStanding";
 import { COMPARE_ITEMS, dimClass, type CompareItem } from "./comparison/compareItems";
 import { ItemBadge } from "./comparison/ItemMark";
 import { distribution, goalGrid, type Distribution } from "./comparison/seasonContext";
@@ -27,15 +26,12 @@ import "./ComparisonWindow.css";
 //Performances
 //- What happened: the game-state timelines of all performances on ONE plot
 //  (superposed for direct comparison) with his goals / assists and his
-//  minutes, and the match context in a table under it (opponent and
-//  positions after GW g−1, result, comeback, derby). From 4 items the
-//  timelines become compact event rows.
+//  minutes. From 4 items the timelines become compact event rows.
 //- Stats against the season: season strips in the stats' own units, set
 //  against all outfield performances (keepers only against keepers).
 //
 //Matches
-//- How the score developed (score-state timelines on one plot + a table
-//  of match facts), momentum (superposed for two, small multiples from
+//- How the score developed (score-state timelines on one plot), momentum (superposed for two, small multiples from
 //  three), match stats against all 380 matches, and where the on-target
 //  shots went - also for performances, the player's own shots.
 //
@@ -187,51 +183,8 @@ function seasonOf(data: FilterData, group: PeerGroup): Map<string, Distribution 
 
 //---------------------------------------------------------------- shared bits
 
-//League position after gameweek g−1 (the snapshot the filters and the position chart use).
-const positionText = (code: string, position: number | null, gameweek: number) =>
-    position === null ? `${code} · no table before GW1` : `${code} ${ordinal(position)} after GW${gameweek - 1}`;
-
 function runningScoreComplete(goals: MatchIncident[], match: Match): boolean {
     return goals.length === match.home.score + match.away.score && goals.every(g => g.homeScore !== null && g.awayScore !== null);
-}
-
-function ContextTable({
-    items,
-    names,
-    rows,
-    hovered,
-}: {
-    items: CompareItem[];
-    names: string[];
-    rows: [string, ReactNode[]][];
-    hovered: string | null;
-}) {
-    return (
-        <table className="comparison__table">
-            <thead>
-                <tr>
-                    <th />
-                    {items.map((item, i) => (
-                        <th key={item.letter} className={dimClass(hovered, item.letter)}>
-                            <ItemBadge item={item} /> {names[i]}
-                        </th>
-                    ))}
-                </tr>
-            </thead>
-            <tbody>
-                {rows.map(([label, cells]) => (
-                    <tr key={label}>
-                        <th scope="row">{label}</th>
-                        {cells.map((cell, i) => (
-                            <td key={i} className={dimClass(hovered, items[i].letter)}>
-                                {cell}
-                            </td>
-                        ))}
-                    </tr>
-                ))}
-            </tbody>
-        </table>
-    );
 }
 
 function ItemHeader({
@@ -402,13 +355,11 @@ function PerformanceComparison({
     //Shared clock over every compared match's goals, substitutions and red cards.
     const clock = matchClock(resolved.flatMap(entry => entry.incidents.filter(i => i.type !== "card" || i.detail !== "yellow")));
 
-    const rows: TimelineRow[] = resolved.map(({ performance, match, facts, incidents, item }) => {
+    const rows: TimelineRow[] = resolved.map(({ performance, match, incidents, item }) => {
         const player = performance.player;
         const side = player.teamSide;
         const sign = side === "home" ? 1 : -1;
         const isHome = side === "home";
-        const own = isHome ? match.home : match.away;
-        const opponent = isHome ? match.away : match.home;
         const goals = goalsInOrder(incidents);
         const complete = runningScoreComplete(goals, match);
         const winning = winningGoalOf(incidents, match.home.score, match.away.score);
@@ -450,9 +401,6 @@ function PerformanceComparison({
         const namedAssists = marks.filter(mark => mark.style === "open").length;
         const assists = player.stats?.assists;
         const unnamed = assists === undefined ? 0 : Math.max(0, assists - namedAssists);
-        const minutes = player.stats?.minutes_played;
-        const result = own.score > opponent.score ? "Won" : own.score === opponent.score ? "Drew" : "Lost";
-        const winnerCode = match.home.score > match.away.score ? match.home.teamCode : match.away.teamCode;
 
         return {
             item,
@@ -468,23 +416,6 @@ function PerformanceComparison({
                 fromLabel: !player.isStarting && from ? `on ${minuteText(from)}` : undefined,
                 toLabel: to ? `${to === sentOff ? "sent off" : "off"} ${minuteText(to)}` : undefined,
             },
-            facts: [
-                ["Result", `${result} ${own.score}–${opponent.score} ${isHome ? "at home" : "away"}`],
-                ["Opponent", positionText(opponent.shortName, isHome ? facts.awayPositionBefore : facts.homePositionBefore, match.gameweek)],
-                ["His team", positionText(own.shortName, isHome ? facts.homePositionBefore : facts.awayPositionBefore, match.gameweek)],
-                [
-                    "Comeback",
-                    facts.comeback === null
-                        ? "not recorded"
-                        : !facts.comeback
-                        ? "No"
-                        : winnerCode === performance.teamCode
-                        ? "Yes, his team came from behind"
-                        : "Yes, opponent came from behind",
-                ],
-                ["Minutes", `${minutes === undefined ? "not recorded" : `${Math.round(minutes)}′`} · ${player.isStarting ? "started" : "came on"}`],
-                ["Derby (our list)", facts.derby ? `${facts.derby} derby` : "No"],
-            ],
         };
     });
 
@@ -536,12 +467,6 @@ function PerformanceComparison({
                         markKey={{ filled: "his goal", open: "his assist", context: "other goal", pitch: "his time on the pitch" }}
                     />
                 )}
-                <ContextTable
-                    items={resolved.map(entry => entry.item)}
-                    names={rows.map(row => row.title)}
-                    hovered={hovered}
-                    rows={rows[0].facts.map(([label], f) => [label, rows.map(row => row.facts[f][1])] as [string, ReactNode[]])}
-                />
             </section>
             <Later frames={1}>
                 {() => (
@@ -634,10 +559,9 @@ function MatchComparison({
     const clock = matchClock(resolved.flatMap(entry => entry.detail.incidents.filter(i => i.type === "goal")));
     const label = (match: Match) => `${match.home.shortName} ${match.home.score}–${match.away.score} ${match.away.shortName}`;
 
-    const rows: TimelineRow[] = resolved.map(({ match, facts, detail, item }) => {
+    const rows: TimelineRow[] = resolved.map(({ match, detail, item }) => {
         const goals = goalsInOrder(detail.incidents);
         const complete = runningScoreComplete(goals, match);
-        const before = match.gameweek - 1;
         return {
             item,
             title: label(match),
@@ -651,32 +575,6 @@ function MatchComparison({
                     goal.detail === "ownGoal" ? " (og)" : goal.detail === "penalty" ? " (pen)" : ""
                 }`,
             })),
-            facts: [
-                [
-                    "Positions",
-                    facts.homePositionBefore === null || facts.awayPositionBefore === null
-                        ? "no table before GW1"
-                        : `${match.home.shortName} ${ordinal(facts.homePositionBefore)} · ${match.away.shortName} ${ordinal(facts.awayPositionBefore)} (after GW${before})`,
-                ],
-                [
-                    "Points",
-                    facts.homePointsBefore === null || facts.awayPointsBefore === null
-                        ? "no table before GW1"
-                        : `${facts.homePointsBefore} – ${facts.awayPointsBefore}, gap ${facts.pointsGap} (after GW${before})`,
-                ],
-                ["Shots", `${match.home.shots} – ${match.away.shots}`],
-                ["xG", `${match.home.xg.toFixed(2)} – ${match.away.xg.toFixed(2)}`],
-                ["Possession", `${match.home.possession}% – ${match.away.possession}%`],
-                [
-                    "Comeback",
-                    facts.comeback === null
-                        ? "not recorded"
-                        : facts.comeback
-                        ? `Yes, ${match.home.score > match.away.score ? match.home.shortName : match.away.shortName} came from behind`
-                        : "No",
-                ],
-                ["Derby (our list)", facts.derby ? `${facts.derby} derby` : "No"],
-            ],
         };
     });
 
@@ -726,12 +624,6 @@ function MatchComparison({
                         markKey={{ filled: "home goal", open: "away goal" }}
                     />
                 )}
-                <ContextTable
-                    items={resolved.map(entry => entry.item)}
-                    names={rows.map(row => row.title)}
-                    hovered={hovered}
-                    rows={rows[0].facts.map(([factLabel], f) => [factLabel, rows.map(row => row.facts[f][1])] as [string, ReactNode[]])}
-                />
             </section>
             <Later frames={1}>
                 {() => (

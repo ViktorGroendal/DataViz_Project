@@ -513,15 +513,16 @@ export function PositionChart({ teams, selectedTeams, gwRange, hoveredTeam, onHo
                         position: "fixed",
                         left: pointerPosition.x + 16,
                         top: pointerPosition.y + 16,
-                        background: "#1f1f1f",
-                        color: "#fff",
+                        background: "#ffffff",
+                        color: "var(--color-text-primary)",
+                        border: "1px solid var(--color-border)",
                         borderRadius: 6,
                         padding: "8px 10px",
                         fontSize: 12,
                         lineHeight: 1.4,
                         pointerEvents: "none",
                         zIndex: 20,
-                        boxShadow: "0 2px 8px rgba(0, 0, 0, 0.35)",
+                        boxShadow: "0 2px 8px rgba(0, 0, 0, 0.12)",
                     }}
                 >
                     <div style={{ fontWeight: 600 }}>{hoveredEntry.team.teamName}</div>
