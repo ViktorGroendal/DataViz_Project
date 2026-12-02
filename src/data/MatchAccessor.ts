@@ -2,7 +2,7 @@ import * as d3 from "d3";
 import type { Match } from "../types/Match";
 
 export class MatchAccessor {
-    private readonly path = "/data/matches/matches.csv";
+    private readonly path = `${import.meta.env.BASE_URL}data/matches/matches.csv`;
 
     //All 380 matches, sorted by kickoff time (the CSV is already written in
     //that order by scripts/compute_match_list.py; sorted again here so the

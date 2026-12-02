@@ -754,13 +754,13 @@ function FormTooltip({
                     </span>
                     <span className="form-grid__tooltip-line">
                         {/* Home side first, as on the match window. */}
-                        <img src={`/svg-logos/clubs/${entry.match.home.teamName}.svg`} alt="" />
+                        <img src={`${import.meta.env.BASE_URL}svg-logos/clubs/${entry.match.home.teamName}.svg`} alt="" />
                         <span className="form-grid__tooltip-code">{entry.match.home.shortName}</span>
                         <span className="form-grid__tooltip-score">
                             {entry.match.home.score}–{entry.match.away.score}
                         </span>
                         <span className="form-grid__tooltip-code">{entry.match.away.shortName}</span>
-                        <img src={`/svg-logos/clubs/${entry.match.away.teamName}.svg`} alt="" />
+                        <img src={`${import.meta.env.BASE_URL}svg-logos/clubs/${entry.match.away.teamName}.svg`} alt="" />
                     </span>
                 </div>
             ))}

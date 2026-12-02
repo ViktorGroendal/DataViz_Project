@@ -10,7 +10,7 @@ import { lineColour } from "../components/visualizations/shared/matchColours";
 const SURFACE = "#fcfcfb";
 
 export class PositionAccessor {
-    private readonly basePath = "/data/Position By Gameweek/positions.csv";
+    private readonly basePath = `${import.meta.env.BASE_URL}data/Position By Gameweek/positions.csv`;
     private readonly clubColourMapPromise: Promise<ClubColourMap> = new ClubColourAccessor().getPositionsMap();
 
     async getPositionsMap(): Promise<TeamPositionsMap> {

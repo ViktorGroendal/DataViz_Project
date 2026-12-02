@@ -212,13 +212,13 @@ export function MatchWindow({
                     <div className="match-window__scoreline">
                         <span className="match-window__team match-window__team--home">
                             <span className="match-window__team-name">{home.teamName}</span>
-                            <img src={`/svg-logos/clubs/${home.teamName}.svg`} alt="" />
+                            <img src={`${import.meta.env.BASE_URL}svg-logos/clubs/${home.teamName}.svg`} alt="" />
                         </span>
                         <span className="match-window__score">
                             {home.score} – {away.score}
                         </span>
                         <span className="match-window__team match-window__team--away">
-                            <img src={`/svg-logos/clubs/${away.teamName}.svg`} alt="" />
+                            <img src={`${import.meta.env.BASE_URL}svg-logos/clubs/${away.teamName}.svg`} alt="" />
                             <span className="match-window__team-name">{away.teamName}</span>
                         </span>
                     </div>

@@ -106,7 +106,7 @@ export function ShotsSection({ shots, home, away, highlightedPlayerId, onHoverPl
                         return (
                             <div key={team.side} className="shots-section__team" style={{ width: columnWidth }}>
                                 <div className="shots-section__head">
-                                    <img src={`/svg-logos/clubs/${team.teamName}.svg`} alt="" />
+                                    <img src={`${import.meta.env.BASE_URL}svg-logos/clubs/${team.teamName}.svg`} alt="" />
                                     <span className="shots-section__name">{team.shortName}</span>
                                     <span className="shots-section__total">
                                         {summary.shots} shots · {onTarget} on target · {summary.blocked} blocked · xG {summary.xg.toFixed(2)}

@@ -104,7 +104,7 @@ export function LeagueTableView({
                                             a table cell. */}
                                         <img
                                             className="league-table__crest"
-                                            src={`/svg-logos/clubs/${row.teamName}.svg`}
+                                            src={`${import.meta.env.BASE_URL}svg-logos/clubs/${row.teamName}.svg`}
                                             alt=""
                                             aria-hidden="true"
                                         />

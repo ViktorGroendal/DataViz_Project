@@ -2,7 +2,7 @@ import * as d3 from "d3";
 import type { FullPenalties, Penalty, PenaltyOutcome } from "../types/Penalty";
 
 export class PenaltyAccessor {
-    private readonly path = "/data/penalties/penalties.csv";
+    private readonly path = `${import.meta.env.BASE_URL}data/penalties/penalties.csv`;
 
     async getAllPenalties(): Promise<FullPenalties> {
         const rows = await d3.csv(this.path, parsePenalty);

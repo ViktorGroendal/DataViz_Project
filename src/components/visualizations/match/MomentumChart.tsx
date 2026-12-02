@@ -263,7 +263,7 @@ export function MomentumChart({
                         { side: away, y: (y(0) + plotBottom) / 2 },
                     ].map(({ side, y: labelY }) => (
                         <g key={side.shortName} transform={`translate(${MARGIN.left - 10}, ${labelY})`}>
-                            <image href={`/svg-logos/clubs/${side.teamName}.svg`} x={-64} y={-9} width={18} height={18} />
+                            <image href={`${import.meta.env.BASE_URL}svg-logos/clubs/${side.teamName}.svg`} x={-64} y={-9} width={18} height={18} />
                             <text x={-2} dy="0.32em" textAnchor="end" className="momentum-chart__side">
                                 {side.shortName}
                             </text>
