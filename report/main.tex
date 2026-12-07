@@ -141,8 +141,8 @@ The mini-league (E) shows how the selected clubs did against each other, as a ba
 
 \begin{figure}[H]
 \centering
-\includegraphics[width=\figwidth]{images/Overview6ClubsAdded.png}
-\caption{The Overview with six clubs selected and its views marked A--F.}
+\includegraphics[width=\figwidth]{images/Screenshot 2026-12-07 at 18.08.26.png}
+\caption{The Overview with two clubs selected and its views marked A--F.}
 \label{fig:overview}
 \end{figure}
 
@@ -159,11 +159,13 @@ Clicking a match opens its window on top of the Overview.
 It shows the match's momentum, both teams' shots on the goal mouth and on the pitch, and the lineups, where every player is a star glyph of six statistics on a fixed season scale.
 A shot's circle area is its xG, and its colour and fill show the outcome.
 Clicking a player opens his window, which sets his match against his other matches and his team's totals, with his time on the pitch as a Gantt bar \cite[s.~13]{L9}.
-Cmd/Ctrl-clicking a match or a player puts it on the bench, from where two to six of a kind can be compared with each other and the season, each with its own letter, shape, and colour in every chart.
+Cmd/Ctrl-clicking a match or a player puts it on the bench, from where two to six of a kind can be compared, each marked by its own shape.
+Compared matches get one row each on shared axes. How the score developed is a step chart of the goal difference \cite[s.~41]{L3}, as the score only changes with a goal, and the momentum is a horizon graph \cite[s.~27]{L9}, both in home and away colours. Their statistics are set against all 380 matches.
+Compared player performances are bullet charts on shared scales, each in its own colour, set against grey bands of the season of players in his position and a tick for his own average.
 
 \section{Colour}
 \label{sec:colour}
-Apart from the club colours, every colour comes from a colour-blind-safe ColorBrewer scheme \cite[s.~73, 83]{L2}, either sequential (PuBu, Greys), diverging \cite[s.~81]{L2} (RdBu, RdYlBu), or the qualitative Paired.
+Apart from the club colours, every colour comes from a colour-blind-safe ColorBrewer scheme \cite[s.~73, 83]{L2}, either sequential (PuBu, Greys), diverging \cite[s.~81]{L2} (RdBu, RdYlBu, BrBG), or the qualitative Paired.
 
 Colour has four roles (Table~\ref{tab:colour}), and each colour means the same in every view, following Baldonado's rule of consistency \cite[s.~46]{L4}.
 
@@ -175,7 +177,7 @@ Colour has four roles (Table~\ref{tab:colour}), and each colour means the same i
 \toprule
 \textbf{Role} & \textbf{How we use colour} & \textbf{Why} \\
 \midrule
-Identity & A selected club keeps its own colour, even when two clubs share one (Arsenal and Liverpool are both red). Line pattern, crest, and code tell such clubs apart. In a match window, the away side switches to its secondary colour or grey when the two are too close, like an away kit. Compared items get a letter and a shape first, then a colour. & Semantic colours are recognised faster \cite[s.~109]{L2}. Shape ranks above hue for nominal data \cite[Sec.~3.1.1]{tominski2020interactive}. \\
+Identity & A selected club keeps its own colour, even when two clubs share one (Arsenal and Liverpool are both red). Line pattern, crest, and code tell such clubs apart. In a match window, the away side switches to its secondary colour or grey when the two are too close, like an away kit. Compared items are told apart by shape. Their marks and the bars of compared performances also get an item colour, while compared matches are otherwise drawn in home and away colours, the home side (or a chosen club) BrBG teal and its opponent BrBG brown, as neither side is good or bad. & Semantic colours are recognised faster \cite[s.~109]{L2}. Shape ranks above hue for nominal data \cite[Sec.~3.1.1]{tominski2020interactive}. \\
 Judgement & Blue is good and red is bad. Win and loss sit five classes either side of RdBu's midpoint, with the draw in neutral grey. Goal and miss sit either side of RdYlBu's midpoint, with the save on it. European places use three PuBu classes, darker for the bigger competition, and relegation the red of a loss, not the competitions' own colours. & Symmetric diverging scales \cite[s.~72, 81]{L2}. Draws recede \cite[Sec.~2.2.2]{tominski2020interactive}. Ordered places need an ordered encoding \cite[s.~9--29, 75]{L2}. \\
 Context & Anything not selected is grey or dimmed. & Dimming \cite[s.~47]{L4}. \\
 Interaction & Hover is violet, which no club or scale uses. & Hover never clashes with a meaning. \\
@@ -186,9 +188,9 @@ Interaction & Hover is violet, which no club or scale uses. & Hover never clashe
 \end{table}
 
 Users with a colour-vision deficiency should gain the same insight as everyone else \cite[Sec.~2.2.3]{tominski2020interactive}, so three rules apply to every colour.
-First, no qualitative scheme is safe beyond four classes and two of Paired's four are too pale, so only items A and B are safe by colour. Items C--F use dark classes of other safe schemes and rely on letter and shape.
+First, no qualitative scheme is safe beyond four classes and two of Paired's four are too pale, so only the first two items (circle and square) are safe by colour. The other four use dark classes of other safe schemes and rely on their shape.
 Second, every mark in focus keeps a contrast of at least 3:1 against the background \cite[s.~71]{L2}, also with protanopia, deuteranopia, or tritanopia (dimmed context may fall below it), so we use the darker classes of each scheme and darken four too-light club colours in their own hue.
-Third, colour is never the only channel, as every coloured mark also has a letter, a line pattern, a logo, or the like \cite[Sec.~3.1.1]{tominski2020interactive}.
+Third, colour is never the only channel, as every coloured mark also has a shape, a line pattern, a logo, or the like \cite[Sec.~3.1.1]{tominski2020interactive}.
 Appendix~\ref{app:colour} lists our colours and shows how they look with colour-vision deficiency.
 
 
@@ -205,7 +207,7 @@ Like a field study, such a use case gives qualitative evidence that the visualiz
 
 \begin{figure}[H]
 \centering
-\includegraphics[width=1\linewidth]{images/OverviewArsMciGW33.png}
+\includegraphics[width=1\linewidth]{images/Screenshot 2026-12-07 at 18.08.00.png}
 \caption{Task T3 with Arsenal and Manchester City selected over GW1--33.}
 \label{fig:usecase}
 \end{figure}
@@ -261,7 +263,7 @@ Cleaning repaired what the files could tell us (Appendix~\ref{app:cleaning}), bu
 \textbf{Design.}
 Shots below 0.012 xG (2.4\,\% of all shots) are drawn at a minimum size to stay visible, which understates how much smaller they are than other chances, a lie factor below 1 \cite[s.~1]{TA9}.
 The star glyphs depend on the six statistics we chose, and their 99th-percentile reference clips the top 1\,\% of values.
-Compared items C--F rely on letter and shape, as only two qualitative colours are colour-blind safe on our background (Section~\ref{sec:colour}).
+Compared items beyond the first two rely on their shape, as only two qualitative colours are colour-blind safe on our background (Section~\ref{sec:colour}).
 A single click on a player waits a quarter of a second to tell it apart from a double click, longer than the 100\,ms a direct interaction should take \cite[s.~24]{L13}.
 Undo and redo do not cover what happens inside a window, and the dashboard is built for a desktop browser, not for touch or small screens.
 
@@ -399,11 +401,12 @@ Filters highlight matches; the rest shrink but stay & Highlighting, not filterin
 \multicolumn{2}{@{}l}{\cellcolor{gray!12}\textbf{Mapping} -- focus data $\rightarrow$ geometric data} \\
 Rank and points on position (bump chart, points ladder) & Expressiveness, effectiveness, Mackinlay's ranking \cite[s.~9--29]{L2} \\
 Club colour only when selected, with pattern, crest, code & Semantic colours \cite[s.~109]{L2}; 1-to-$n$ mapping \cite[Sec.~3.1.1]{tominski2020interactive} \\
-Symmetric diverging results and shots; sequential places & Diverging \cite[s.~81]{L2}; equidistant \cite[s.~72]{L2}; luminance \cite[s.~75]{L2} \\
+Symmetric diverging results, shots, and home/away; sequential places & Diverging \cite[s.~81]{L2}; equidistant \cite[s.~72]{L2}; luminance \cite[s.~75]{L2} \\
 Shots: area is xG, colour and fill are the outcome & 1-to-$n$ mapping \cite[Sec.~3.1.1]{tominski2020interactive}; area, not radius, so lie factor 1 \cite[s.~1, 4]{TA9} \\
 Star glyphs: six statistics on a fixed season scale & Too many attributes for one chart's channels \cite[s.~3]{L8}; glyph variants \cite[s.~42]{L8}; small multiples \cite[s.~28--29]{L8}; glyph design \cite[Sec.~3.2.4]{tominski2020interactive} \\
 Season context as histograms and beeswarms & Bin size and offset \cite[s.~69--70]{L3}; bars start at zero \cite[s.~61]{L3} \\
-Score lines superposed; momenta juxtaposed from four & Juxtaposition vs.\ superposition \cite[s.~30]{L5} \\
+Compared matches as rows on shared axes: the score as step charts, and momentum as horizon graphs & Juxtaposition on identical scales \cite[s.~30]{L5}; step charts \cite[s.~41]{L3}; horizon graphs \cite[s.~27]{L9} \\
+Compared performances as bullet charts on shared, zero-based scales, against his position's season in grey & Bars start at zero \cite[s.~61]{L3}; context in grey \cite[s.~47]{L4} \\
 \multicolumn{2}{@{}l}{\cellcolor{gray!12}\textbf{Rendering} -- geometric data $\rightarrow$ image} \\
 One meaning per colour in every view & Consistency \cite[s.~46]{L4} \\
 Colour-blind-safe ColorBrewer schemes; 3:1 also with colour-blindness (App.~\ref{app:colour}) & ColorBrewer \cite[s.~83]{L2}; colour-blind-safe scales \cite[s.~73]{L2}; contrast $\ge$ 3:1 \cite[s.~71]{L2}; apprehension \cite[s.~19]{L13} \\
@@ -428,7 +431,8 @@ We only use schemes that colorbrewer2.org rates colour-blind safe, which it does
 The dashboard reads the colours from d3's copy of the ColorBrewer tables, so the values in Table~\ref{tab:colours} are ColorBrewer's own.
 
 We use the diverging schemes symmetrically, so the two ends of a good/bad scale sit equally far from the neutral midpoint \cite[s.~72, 81]{L2}.
-The only safe qualitative scheme, Paired, has two colours that are too pale for our background, so only compared items A and B are safe by colour, while items C--F rely on their letter and shape.
+The only safe qualitative scheme, Paired, has two colours that are too pale for our background, so only the first two compared items (circle and square) are safe by colour, while the other four rely on their shape.
+In compared matches, home and away (or a chosen club and its opponent) use BrBG four classes either side of its midpoint. The momentum's horizon bands add the classes next to them, and as the light brown band falls just below 3:1 with deuteranopia, both light bands get a dark outline, as the saved shot does.
 Four club colours, such as Aston Villa's and Manchester City's, are also too light for our background, so the dashboard darkens them in their own hue until they reach a contrast of 3:1 \cite[s.~71]{L2}.
 
 \begin{table}[H]
@@ -453,12 +457,17 @@ Champions League & \texttt{\#045a8d} & PuBu 9, class 8 \\
 Europa League & \texttt{\#0570b0} & PuBu 9, class 7 \\
 Conference League & \texttt{\#3690c0} & PuBu 9, class 6 \\
 \addlinespace
-Compared item A & \texttt{\#1f78b4} & Paired 4, class 2 \\
-Compared item B & \texttt{\#33a02c} & Paired 4, class 4 \\
-Compared item C & \texttt{\#543005} & BrBG 11, class 1 \\
-Compared item D & \texttt{\#ce1256} & PuRd 9, class 7 \\
-Compared item E & \texttt{\#810f7c} & BuPu 9, class 8 \\
-Compared item F & \texttt{\#a63603} & Oranges 9, class 8 \\
+Home side (score rows) & \texttt{\#01665e} & BrBG 11, class 10 \\
+Away side (score rows) & \texttt{\#8c510a} & BrBG 11, class 2 \\
+Momentum bands, home & \texttt{\#35978f}, \texttt{\#003c30} & BrBG 11, classes 9 and 11 \\
+Momentum bands, away & \texttt{\#bf812d}, \texttt{\#543005} & BrBG 11, classes 3 and 1 \\
+\addlinespace
+Compared item, circle & \texttt{\#1f78b4} & Paired 4, class 2 \\
+Compared item, square & \texttt{\#33a02c} & Paired 4, class 4 \\
+Compared item, diamond & \texttt{\#543005} & BrBG 11, class 1 \\
+Compared item, triangle & \texttt{\#ce1256} & PuRd 9, class 7 \\
+Compared item, cross & \texttt{\#810f7c} & BuPu 9, class 8 \\
+Compared item, star & \texttt{\#a63603} & Oranges 9, class 8 \\
 \addlinespace
 Hover & \texttt{\#8a21fc} & our own, used by no club or scale \\
 \bottomrule
@@ -471,9 +480,9 @@ This is why none of our scales pairs red with green.
 In the rarer tritanopia, the blue-sensitive cones are missing.
 
 Figure~\ref{fig:colourviews} shows every colour from Table~\ref{tab:colours} and the four darkened club colours as plain swatches, rendered by Chrome's built-in emulation of each deficiency, so anyone can reproduce it.
-Results, shot outcomes, and European places stay distinct with every deficiency.
-Under protanopia and deuteranopia, however, compared items B, C, and F and the darkened club colours turn into similar olive tones.
-This is why compared items also have their own letter and shape, and selected clubs their own line pattern, crest, and code.
+Results, shot outcomes, European places, and home and away stay distinct with every deficiency.
+Under protanopia and deuteranopia, however, the square, diamond, and star items and the darkened club colours turn into similar olive tones.
+This is why compared items also have their own shape, and selected clubs their own line pattern, crest, and code.
 
 \begin{figure}[H]
 \centering
