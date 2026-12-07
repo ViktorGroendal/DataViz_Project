@@ -2,7 +2,7 @@ import * as d3 from "d3";
 import type { ClubColourMap, ClubColours } from "../types/ClubColours";
 
 export class ClubColourAccessor {
-    private readonly colourPath = "/data/colours/club_colours.csv";
+    private readonly colourPath = `${import.meta.env.BASE_URL}data/colours/club_colours.csv`;
 
     async getPositionsMap(): Promise<ClubColourMap> {
         const clubColours = await d3.csv(this.colourPath, parseClubColours)

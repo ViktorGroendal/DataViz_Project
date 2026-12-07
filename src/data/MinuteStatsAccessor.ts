@@ -4,7 +4,7 @@ import type { FullMinuteStats, MinuteStats } from "../types/MinuteStats";
 //TODO: Add data to public folder + create visualization and use the data accessor.
 
 export class MinuteStatsAccessor {
-    private readonly basePath = "/data/Goals And Shots By Gameweek";
+    private readonly basePath = `${import.meta.env.BASE_URL}data/Goals And Shots By Gameweek`;
 
 
     async getMinuteStatsByGw(

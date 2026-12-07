@@ -352,7 +352,7 @@ function MatchTooltip({
             </div>
             <div className="match-waffle__tooltip-score">
                 <span className="match-waffle__tooltip-team">
-                    <img src={`/svg-logos/clubs/${home.teamName}.svg`} alt="" />
+                    <img src={`${import.meta.env.BASE_URL}svg-logos/clubs/${home.teamName}.svg`} alt="" />
                     {home.shortName}
                 </span>
                 <span className="match-waffle__tooltip-result">
@@ -360,7 +360,7 @@ function MatchTooltip({
                 </span>
                 <span className="match-waffle__tooltip-team">
                     {away.shortName}
-                    <img src={`/svg-logos/clubs/${away.teamName}.svg`} alt="" />
+                    <img src={`${import.meta.env.BASE_URL}svg-logos/clubs/${away.teamName}.svg`} alt="" />
                 </span>
             </div>
             <div className="match-waffle__tooltip-names">

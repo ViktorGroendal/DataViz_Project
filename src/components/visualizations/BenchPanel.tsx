@@ -151,13 +151,13 @@ export function BenchPanel({
                                     <button type="button" className="bench__open" onClick={() => onOpenMatch(index)}>
                                         <span className="bench__line">
                                             <span className="bench__date">{formatDate(match.kickoff)}</span>
-                                            <img src={`/svg-logos/clubs/${match.home.teamName}.svg`} alt="" />
+                                            <img src={`${import.meta.env.BASE_URL}svg-logos/clubs/${match.home.teamName}.svg`} alt="" />
                                             {match.home.shortName}
                                             <b className="bench__score">
                                                 {match.home.score}–{match.away.score}
                                             </b>
                                             {match.away.shortName}
-                                            <img src={`/svg-logos/clubs/${match.away.teamName}.svg`} alt="" />
+                                            <img src={`${import.meta.env.BASE_URL}svg-logos/clubs/${match.away.teamName}.svg`} alt="" />
                                             <span className="bench__muted">GW{match.gameweek}</span>
                                         </span>
                                         <span className="bench__sub">{data ? matchTags(factsByIndex.get(index)) : "…"}</span>
@@ -220,7 +220,7 @@ export function BenchPanel({
                                             <b>{performance?.player.name ?? (data ? "player not in this match's data" : "…")}</b>
                                             {performance && (
                                                 <>
-                                                    <img src={`/svg-logos/clubs/${own.teamName}.svg`} alt="" />
+                                                    <img src={`${import.meta.env.BASE_URL}svg-logos/clubs/${own.teamName}.svg`} alt="" />
                                                     {own.shortName} {isHome ? "v" : "at"} {opponent.shortName}
                                                     <span className="bench__muted">GW{match.gameweek}</span>
                                                 </>

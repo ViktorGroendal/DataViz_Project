@@ -348,7 +348,7 @@ function TeamLineup({
     return (
         <div className="lineups__team">
             <div className="lineups__head">
-                <img src={`/svg-logos/clubs/${team.teamName}.svg`} alt="" />
+                <img src={`${import.meta.env.BASE_URL}svg-logos/clubs/${team.teamName}.svg`} alt="" />
                 <span className="lineups__name">{team.shortName}</span>
                 <span className="lineups__formation">{formation}</span>
             </div>

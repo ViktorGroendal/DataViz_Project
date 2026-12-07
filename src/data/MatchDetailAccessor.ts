@@ -13,7 +13,7 @@ import type {
 //Loads the per-match detail files once (on the first match that is opened),
 //then serves one match at a time by its match index.
 
-const ROOT = "/data/matches";
+const ROOT = `${import.meta.env.BASE_URL}data/matches`;
 
 const STAT_KEYS: PlayerStatKey[] = [
     "minutes_played",

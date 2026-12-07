@@ -275,7 +275,7 @@ export function PlayerWindow({
                     <div className="player-window__identity">
                         <div className="player-window__name">{fullName}</div>
                         <div className="player-window__meta">
-                            <img src={`/svg-logos/clubs/${teamName}.svg`} alt="" />
+                            <img src={`${import.meta.env.BASE_URL}svg-logos/clubs/${teamName}.svg`} alt="" />
                             {teamName} · {profile?.positionName || POSITION_NAME[player.position] || player.position}
                         </div>
                         {involvements.length > 0 && (

@@ -64,7 +64,7 @@ interface Zone {
     logoDark?: string;
 }
 
-const LOGO_ROOT = "/svg-logos/tournaments";
+const LOGO_ROOT = `${import.meta.env.BASE_URL}svg-logos/tournaments`;
 
 const ZONES: Zone[] = [
     {

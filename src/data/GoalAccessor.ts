@@ -3,7 +3,7 @@ import type { FullGoalStats, GoalStats, Situation } from "../types/GoalStats";
 import type { BodyPart } from "../types/ShotStats";
 
 export class GoalAccessor {
-    private readonly basePath = "/data/Goals And Shots By Gameweek";
+    private readonly basePath = `${import.meta.env.BASE_URL}data/Goals And Shots By Gameweek`;
 
     // Note: GoalStats.csv is cumulative -- the GW{n} file contains every
     // goal scored from GW1 through GW n, not just that gameweek's goals.

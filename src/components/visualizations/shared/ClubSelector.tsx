@@ -105,7 +105,7 @@ export function ClubSelector({
                             style={style}
                         >
                             <img
-                                src={`/svg-logos/clubs/${team.teamName}.svg`}
+                                src={`${import.meta.env.BASE_URL}svg-logos/clubs/${team.teamName}.svg`}
                                 alt={team.teamName}
                             />
                         </button>
