@@ -26,11 +26,14 @@ interface Props {
     labels?: string[];
     //Dashed outline for substitutes.
     dashed?: boolean;
+    //Hover text per spoke (e.g. "xG 0.04"), shown over that spoke's slice of
+    //the glyph and its label (player window).
+    tips?: string[];
 }
 
 const angleOf = (i: number, n: number) => -Math.PI / 2 + (i * 2 * Math.PI) / n;
 
-export function StarGlyph({ values, radius, colour, labels, dashed = false }: Props) {
+export function StarGlyph({ values, radius, colour, labels, dashed = false, tips }: Props) {
     const n = values.length;
     const point = (i: number, share: number) => [Math.cos(angleOf(i, n)) * radius * share, Math.sin(angleOf(i, n)) * radius * share];
     const ends = values.map((v, i) => (v === null ? null : point(i, Math.min(1, Math.max(0.06, v / 100)))));
@@ -114,6 +117,33 @@ export function StarGlyph({ values, radius, colour, labels, dashed = false }: Pr
                         >
                             {label}
                         </text>
+                    );
+                })}
+            {/* Hover areas on top: each spoke's slice of the glyph (half-way to
+                its neighbours, out past the frame) and its label. */}
+            {tips &&
+                tips.map((tip, i) => {
+                    const half = Math.PI / n;
+                    const at = (angle: number, share: number) => [Math.cos(angle) * radius * share, Math.sin(angle) * radius * share].join(",");
+                    const a = angleOf(i, n);
+                    const [x, y] = point(i, 1.22);
+                    return (
+                        <g key={`t${i}`} pointerEvents="all">
+                            <title>{tip}</title>
+                            <polygon points={`0,0 ${at(a - half, 1.12)} ${at(a, 1.12)} ${at(a + half, 1.12)}`} fill="transparent" />
+                            {labels && (
+                                <text
+                                    x={x}
+                                    y={y}
+                                    dy="0.32em"
+                                    textAnchor={Math.abs(x) < 4 ? "middle" : x > 0 ? "start" : "end"}
+                                    fontSize={10}
+                                    fill="transparent"
+                                >
+                                    {labels[i]}
+                                </text>
+                            )}
+                        </g>
                     );
                 })}
         </g>

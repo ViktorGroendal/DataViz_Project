@@ -41,16 +41,6 @@
     max-width: 90ch;
 }
 
-/* Item header: one button per compared item (opens it). */
-.cmp-items {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px 22px;
-}
-
 .cmp-badge {
     display: inline-flex;
     align-items: center;
@@ -58,27 +48,26 @@
     vertical-align: middle;
 }
 
-.comparison__open {
-    font: inherit;
-    color: inherit;
-    background: none;
-    border: none;
-    padding: 2px 0;
-    cursor: pointer;
-    text-align: left;
-    display: inline-flex;
-    flex-direction: column;
-    gap: 1px;
-}
-
-.comparison__open:hover b,
-.comparison__open:focus-visible b {
-    text-decoration: underline;
-}
-
 /* Charts */
 .cmp-chart {
     width: 100%;
+}
+
+/* Season stats: one block per group, its stats wrapping side by side. */
+.cmp-strip-group__name {
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--cmp-ink);
+    border-bottom: 1px solid var(--cmp-rule);
+    padding-bottom: 4px;
+    margin: 14px 0 8px;
+}
+
+.cmp-strip-cells {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 14px 28px;
 }
 
 .cmp-chart svg {
@@ -235,4 +224,64 @@
 .cmp-legend-title {
     font-weight: 600;
     color: var(--color-text-primary);
+}
+
+/* Score rows (comparison/ScoreRows.tsx): which club is on top of each row. */
+.cmp-toggle {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px;
+    margin-bottom: 8px;
+}
+
+.cmp-toggle button {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font: inherit;
+    font-size: 0.78rem;
+    padding: 3px 10px;
+    border: 1px solid var(--cmp-rule);
+    border-radius: 999px;
+    background: var(--cmp-surface);
+    color: var(--cmp-ink-2);
+    cursor: pointer;
+}
+
+.cmp-toggle button img {
+    width: 14px;
+    height: 14px;
+}
+
+.cmp-toggle button.is-active {
+    border-color: var(--cmp-ink);
+    color: var(--cmp-ink);
+    font-weight: 600;
+}
+
+.cmp-swatch {
+    display: inline-block;
+    width: 12px;
+    height: 12px;
+    border-radius: 2px;
+}
+
+.cmp-row-open {
+    cursor: pointer;
+}
+
+.cmp-row-open:hover .cmp-row-title {
+    text-decoration: underline;
+}
+
+/* A colour ramp swatch (momentum horizon bands, light to dark). */
+.cmp-ramp {
+    display: inline-flex;
+}
+
+.cmp-ramp i {
+    display: inline-block;
+    width: 10px;
+    height: 12px;
 }

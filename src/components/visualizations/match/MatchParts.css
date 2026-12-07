@@ -465,10 +465,36 @@
     align-items: flex-start;
 }
 
-.player-shots__caption {
-    font-size: 0.7rem;
-    color: var(--color-text-secondary);
-    margin-bottom: 2px;
+/* Goal mouth + legend, exactly as tall as the pitch view beside it; the
+   legend fills the rest so its bottom lines up with the pitch's. */
+.player-shots__left {
+    display: flex;
+    flex-direction: column;
+}
+
+.player-shots__legend {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+}
+
+.player-shots__legend > .chart-legend {
+    flex: 1;
+    width: 100%;
+    min-height: 0;
+}
+
+.player-shots__legend-rows {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+/* Stacked lines: no divider rule between the groups. */
+.player-shots__legend-rows > .chart-legend__group + .chart-legend__group {
+    padding-left: 0;
+    border-left: none;
 }
 
 .player-shots__pitch {
@@ -524,18 +550,6 @@
     color: var(--color-text-secondary);
 }
 
-.player-share__swatch {
-    display: inline-block;
-    width: 14px;
-    height: 8px;
-    border-radius: 1px;
-}
-
-.player-share__swatch--team {
-    background: var(--color-surface);
-    box-shadow: inset 0 0 0 1px #8a8984;
-}
-
 /* This match in his season */
 .player-strips {
     width: 100%;
@@ -560,18 +574,6 @@
     font-size: 0.62rem;
     fill: var(--color-text-secondary);
     font-variant-numeric: tabular-nums;
-}
-
-.player-strips__value {
-    font-size: 0.75rem;
-    fill: var(--color-text-primary);
-    font-variant-numeric: tabular-nums;
-}
-
-.player-strips__muted {
-    font-size: 0.68rem;
-    fill: var(--color-text-secondary);
-    font-weight: 400;
 }
 
 /* ---------- shots on goal (goal view) ---------- */

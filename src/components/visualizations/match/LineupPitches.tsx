@@ -2,7 +2,7 @@ import { useState, type ReactNode } from "react";
 import { ChartLegend, LegendGroup, LegendItem } from "../shared/ChartLegend";
 import { PLAYER_GESTURES, playerHandlers } from "../shared/benchGesture";
 import type { MatchIncident, MatchPlayer, Side } from "../../../types/MatchDetail";
-import { KEEPER_AXES, OUTFIELD_AXES, axesOf } from "../../../data/matchGlyphs";
+import { KEEPER_AXES, OUTFIELD_AXES } from "../../../data/matchGlyphs";
 import { useElementSize } from "../shared/useElementSize";
 import { HOVER_ACCENT, minuteText, shortName } from "./matchVisuals";
 import { PitchMarkings } from "./Pitch";
@@ -140,22 +140,45 @@ export function LineupPitches(props: Props) {
     );
 }
 
-//Details on demand: the raw match values behind the glyph's spokes.
+//Hover text: who it is and his rating, plus the click gestures. The glyph's
+//values are in the player window.
 function playerTitle(player: MatchPlayer): string {
     const head = `${player.name}${player.jersey !== null ? ` (#${player.jersey})` : ""}${
         player.rating !== null ? ` · rating ${player.rating.toFixed(1)}` : ""
     }`;
-    const values = axesOf(player).map(axis => {
-        const value = player.stats?.[axis.key];
-        return `${axis.label} ${value === undefined || value === null ? "–" : Number.isInteger(value) ? value : value.toFixed(2)}`;
-    });
-    return `${head}\n${values.join(" · ")}\n${PLAYER_GESTURES}`;
+    return `${head}\n${PLAYER_GESTURES}`;
 }
 
 //An example shape for the legend (not a real player).
 const LEGEND_VALUES = [85, 40, 65, 120, 30, 55];
 
 //Reference glyphs with the axis names (outfield and keeper).
+//How far the example glyph's axis labels reach to the left and right of its
+//centre (StarGlyph puts them at 1.22 x the radius, anchored away from the
+//centre), so the legend's SVG is wide enough and no label spills out of it.
+function labelExtent(labels: string[], radius: number): { left: number; right: number } {
+    const context = document.createElement("canvas").getContext("2d");
+    if (context) {
+        context.font = `10px ${getComputedStyle(document.body).fontFamily}`;
+    }
+    const widthOf = (label: string) => (context ? context.measureText(label).width : label.length * 6);
+    let left = radius + 4;
+    let right = radius + 4;
+    labels.forEach((label, i) => {
+        const x = Math.cos(-Math.PI / 2 + (i * 2 * Math.PI) / labels.length) * radius * 1.22;
+        const width = widthOf(label);
+        if (Math.abs(x) < 4) {
+            left = Math.max(left, width / 2 - x);
+            right = Math.max(right, width / 2 + x);
+        } else if (x > 0) {
+            right = Math.max(right, x + width);
+        } else {
+            left = Math.max(left, -x + width);
+        }
+    });
+    return { left: Math.ceil(left) + 4, right: Math.ceil(right) + 4 };
+}
+
 function GlyphLegend() {
     const r = 22;
     const ink = "#52514e";
@@ -177,21 +200,23 @@ function GlyphLegend() {
             ].map(({ title, axes }) => (
                 <LegendGroup key={title}>
                     <figure className="lineups__legend-glyph">
-                        <svg width={190} height={78} aria-hidden="true">
-                            <g transform="translate(95,40)">
-                                <StarGlyph values={LEGEND_VALUES} radius={r} colour={ink} labels={axes.map(axis => axis.label)} />
-                            </g>
-                        </svg>
+                        {(() => {
+                            const labels = axes.map(axis => axis.label);
+                            const { left, right } = labelExtent(labels, r);
+                            return (
+                                <svg width={left + right} height={78} aria-hidden="true">
+                                    <g transform={`translate(${left},40)`}>
+                                        <StarGlyph values={LEGEND_VALUES} radius={r} colour={ink} labels={labels} />
+                                    </g>
+                                </svg>
+                            );
+                        })()}
                         <figcaption>{title}</figcaption>
                     </figure>
                 </LegendGroup>
             ))}
-            <LegendGroup
-                stacked
-                title="Spoke = match value"
-                hint="On a fixed season scale per stat: 0 at the centre, the dashed frame is the season's 99th percentile (outfield players among outfield players, keepers among keepers). Raw match totals."
-            >
-                <LegendItem swatch={spoke(null)}>frame = season’s 99th percentile</LegendItem>
+            <LegendGroup stacked>
+                <LegendItem swatch={spoke(null)}>99th percentile</LegendItem>
                 <LegendItem swatch={spoke(<line x1={19} y1={4.5} x2={19} y2={11.5} stroke={ink} strokeWidth={1.8} strokeLinecap="round" />, 16)}>
                     above it
                 </LegendItem>
@@ -203,15 +228,6 @@ function GlyphLegend() {
                     }
                 >
                     not recorded
-                </LegendItem>
-                <LegendItem
-                    swatch={
-                        <svg width={18} height={16} aria-hidden="true">
-                            <polygon points="9,2 15,8 9,14 3,8" fill="none" stroke={ink} strokeWidth={1.2} strokeDasharray="2.5 1.5" />
-                        </svg>
-                    }
-                >
-                    substitute
                 </LegendItem>
             </LegendGroup>
         </ChartLegend>

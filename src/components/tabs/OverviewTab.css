@@ -259,11 +259,11 @@
 
 .ov-swatch {
     display: inline-block;
-    width: 9px;
-    height: 9px;
+    width: 12px;
+    height: 12px;
     border-radius: 2px;
-    margin: 0 2px 0 0;
-    vertical-align: -1px;
+    margin: 0 4px 0 0;
+    vertical-align: -2px;
 }
 
 .ov-swatch--W { background: #053061; }
@@ -277,9 +277,18 @@
     outline-offset: 1px;
 }
 
-.ov-swatch--bench { background: linear-gradient(225deg, var(--color-text-primary) 45%, #737373 45%); }
+/* As on a benched cell: a dark folded corner (half the cell's side) with a
+   thin surface-coloured edge along its diagonal. */
+.ov-swatch--bench {
+    background: linear-gradient(
+        225deg,
+        var(--color-text-primary) 0 25%,
+        var(--color-surface, #fcfcfb) 25% 30%,
+        #737373 30%
+    );
+}
 .ov-swatch--passes { background: #737373; box-shadow: 0 0 0 1.5px var(--color-text-primary); }
-.ov-swatch--small { width: 5px; height: 5px; background: #737373; vertical-align: 1px; margin: 0 4px 0 2px; }
+.ov-swatch--small { width: 6px; height: 6px; background: #737373; vertical-align: 1px; margin: 0 5px 0 3px; }
 
 .ov-panel .bench {
     padding: 0 10px 8px;
@@ -302,8 +311,8 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 2px 12px;
-    font-size: 11px;
+    gap: 2px 14px;
+    font-size: 12px;
     color: var(--color-text-secondary);
 }
 
@@ -336,8 +345,8 @@
 }
 
 .ov-glyph--ring {
-    width: 8px;
-    height: 8px;
+    width: 10px;
+    height: 10px;
     border: 2px solid var(--color-text-primary);
     border-radius: 50%;
 }
@@ -345,15 +354,15 @@
 .ov-glyph--triangle {
     width: 0;
     height: 0;
-    border-left: 4px solid transparent;
-    border-right: 4px solid transparent;
-    border-top: 7px solid var(--color-text-primary);
+    border-left: 5px solid transparent;
+    border-right: 5px solid transparent;
+    border-top: 9px solid var(--color-text-primary);
 }
 
 .ov-zone {
     display: inline-block;
-    width: 4px;
-    height: 11px;
+    width: 5px;
+    height: 13px;
     border-radius: 1px;
     margin-right: 4px;
     vertical-align: -1px;

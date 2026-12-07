@@ -26,9 +26,9 @@ import { loadPresets, storePresets, type Preset } from "../../data/filterPresets
 import "./OverviewTab.css";
 
 const MIN_GAMEWEEK = 1;
-//The mini-league panel has a fixed size: room for this many clubs.
+//The mini-league panel grows with the selection up to this many clubs; with
+//more, it shows the top ones and Expand opens all of them in a pop-up.
 const MINI_LEAGUE_CLUBS = 6;
-const MINI_LEAGUE_HEIGHT = 186;
 //Legend for the ladder's season zones (same colours as PointsLadder.tsx).
 const LADDER_ZONES = [
     { label: "Champions League", colour: BREWER.championsLeague },
@@ -434,7 +434,7 @@ export function OverviewTab({ teamPositions }: OverviewTabProps) {
                         )}
                     </OverviewPanel>
                     <OverviewPanel
-                        style={{ flex: "0 0 auto", height: selectedTeams.size >= 2 ? MINI_LEAGUE_HEIGHT : undefined }}
+                        style={{ flex: "0 0 auto" }}
                         body="auto"
                         floatingBar
                         label="Selection mini-league"
@@ -515,10 +515,6 @@ export function OverviewTab({ teamPositions }: OverviewTabProps) {
                     onOpenMatch={matchIndex => {
                         setComparison(null);
                         openMatchWindow(matchIndex);
-                    }}
-                    onOpenPerformance={(matchIndex, playerId) => {
-                        setComparison(null);
-                        openPerformanceWindow(matchIndex, playerId);
                     }}
                     onClose={() => setComparison(null)}
                 />

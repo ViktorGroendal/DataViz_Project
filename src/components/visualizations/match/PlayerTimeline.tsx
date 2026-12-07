@@ -1,24 +1,23 @@
 import * as d3 from "d3";
 import type { MatchIncident, MatchPlayer, MatchShot, MomentumPoint } from "../../../types/MatchDetail";
 import { useElementSize } from "../shared/useElementSize";
-import { minuteText, SHOT_LABEL } from "./matchVisuals";
+import { minuteText } from "./matchVisuals";
 import { EVENT_LABEL, HALF_TIME_X, onPitchSpan, shotX, type EventKind } from "./matchEvents";
 import { ChartLegend, LegendItem } from "../shared/ChartLegend";
 import { EventIcon } from "./MomentumChart";
-import { ShotCircle } from "./shotMarks";
 
 //"His match, minute by minute": rows on ONE minute axis - the same axis as
 //the match window's momentum chart (0-90 with the 45+ and 90+ stoppage
 //buckets), so the two read together.
-//- His team on top: the match momentum from HIS side (above the line = his
-//  team on top), grey context.
+//- Team momentum: the match momentum from HIS side (above the line = his
+//  team on top, marked with his club's crest; below = the opponent's crest),
+//  grey context.
 //- On the pitch: his time on the pitch as a bar (Gantt chart, Reading03
 //  p.31), from kick-off or the minute he came on to full time, the minute he
-//  went off or was sent off.
-//- His shots: one circle per shot at its minute, area = xG, colour + fill =
-//  outcome, exactly as in the shot maps. For a keeper: the shots he faced.
+//  went off or was sent off; the minute he came on / went off sits above the
+//  bar's end.
 //- His events: goals, assists, cards and missed penalties with the momentum
-//  chart's icons (instance chart, Reading03 p.32).
+//  chart's icons (instance chart, Reading03 p.32), with the full key below.
 //Hover any mark for the details.
 
 interface Props {
@@ -32,11 +31,16 @@ interface Props {
     ink: string;
     //His club colour, for the momentum area.
     colour: string;
+    //Club names, for the crests on the momentum row.
+    teamName: string;
+    opponentName: string;
 }
 
 const LABEL_W = 112;
 const RIGHT = 18;
-const ROW = { momentum: 46, pitch: 22, shots: 34, events: 30 };
+const ROW = { momentum: 46, pitch: 22, events: 30 };
+//Every kind of mark the events row can show, for the legend.
+const EVENT_KEY: (EventKind | "assist")[] = ["goal", "penalty", "ownGoal", "assist", "missedPenalty", "yellow", "secondYellow", "red"];
 
 interface Mark {
     x: number;
@@ -44,7 +48,7 @@ interface Mark {
     title: string;
 }
 
-export function PlayerTimeline({ player, incidents, shots, facing = false, momentum, ink, colour }: Props) {
+export function PlayerTimeline({ player, incidents, shots, facing = false, momentum, ink, colour, teamName, opponentName }: Props) {
     const [ref, { width }] = useElementSize<HTMLDivElement>();
     const x = d3
         .scaleLinear()
@@ -56,9 +60,9 @@ export function PlayerTimeline({ player, incidents, shots, facing = false, momen
 
     const top = { momentum: 4 };
     const momentumMid = top.momentum + ROW.momentum / 2;
-    const pitchY = top.momentum + ROW.momentum + 8 + ROW.pitch / 2;
-    const shotsY = pitchY + ROW.pitch / 2 + ROW.shots / 2 + 4;
-    const eventsY = shotsY + ROW.shots / 2 + ROW.events / 2;
+    //Room above the bar for the on / off minute.
+    const pitchY = top.momentum + ROW.momentum + 14 + ROW.pitch / 2;
+    const eventsY = pitchY + ROW.pitch / 2 + ROW.events / 2;
     const axisY = eventsY + ROW.events / 2 + 14;
     const height = axisY + 6;
     const y = d3.scaleLinear().domain([-extent, extent]).range([momentumMid + ROW.momentum / 2, momentumMid - ROW.momentum / 2]);
@@ -87,7 +91,7 @@ export function PlayerTimeline({ player, incidents, shots, facing = false, momen
     }
     for (const shot of facing ? [] : myShots) {
         if (shot.situation === "penalty" && shot.result !== "goal") {
-            marks.push({ x: shotX(shot), kind: "missedPenalty", title: `${minuteText(shot)} Missed penalty (${SHOT_LABEL[shot.result].toLowerCase()})` });
+            marks.push({ x: shotX(shot), kind: "missedPenalty", title: `${minuteText(shot)} Missed penalty${shot.result === "on_target" ? " (saved)" : ""}` });
         }
     }
     //Marks in the same minute sit side by side.
@@ -95,7 +99,6 @@ export function PlayerTimeline({ player, incidents, shots, facing = false, momen
         .sort((a, b) => a.x - b.x)
         .map((mark, i, all) => ({ ...mark, dx: all.slice(0, i).filter(other => Math.abs(x(other.x) - x(mark.x)) < 12).length * 13 }));
 
-    const kinds = [...new Set(placed.map(mark => mark.kind))];
     const assistIcon = (
         <>
             <circle r={6} fill="#fcfcfb" stroke="#0b0b0b" strokeWidth={1.5} />
@@ -119,16 +122,17 @@ export function PlayerTimeline({ player, incidents, shots, facing = false, momen
                     {/* Half-time divider through every row */}
                     <line x1={x(HALF_TIME_X)} x2={x(HALF_TIME_X)} y1={top.momentum} y2={eventsY + ROW.events / 2} className="player-timeline__ht" />
 
-                    {rowLabel("His team on top", momentumMid)}
+                    {rowLabel("Team momentum", momentumMid)}
                     <path d={area(v => Math.max(0, v))} fill={colour} fillOpacity={0.45} />
                     <path d={area(v => Math.min(0, v))} fill="#8a8984" fillOpacity={0.45} />
                     <line x1={x.range()[0]} x2={x.range()[1]} y1={y(0)} y2={y(0)} stroke="#52514e" strokeWidth={0.8} />
-                    <text className="player-timeline__tick" x={x.range()[1]} y={momentumMid - ROW.momentum / 2 + 8} textAnchor="end">
-                        his team ↑
-                    </text>
-                    <text className="player-timeline__tick" x={x.range()[1]} y={momentumMid + ROW.momentum / 2 - 2} textAnchor="end">
-                        opponent ↓
-                    </text>
+                    {/* Whose side is whose: his club's crest above the line, the opponent's below. */}
+                    <image href={`/svg-logos/clubs/${teamName}.svg`} x={x.range()[1] - 14} y={momentumMid - ROW.momentum / 2} width={14} height={14}>
+                        <title>{`${teamName} on top`}</title>
+                    </image>
+                    <image href={`/svg-logos/clubs/${opponentName}.svg`} x={x.range()[1] - 14} y={momentumMid + ROW.momentum / 2 - 14} width={14} height={14}>
+                        <title>{`${opponentName} on top`}</title>
+                    </image>
 
                     {rowLabel("On the pitch", pitchY)}
                     <line x1={x.range()[0]} x2={x.range()[1]} y1={pitchY} y2={pitchY} className="player-timeline__track" />
@@ -141,30 +145,17 @@ export function PlayerTimeline({ player, incidents, shots, facing = false, momen
                             </title>
                         </rect>
                     )}
+                    {/* The minute he came on / went off, above the bar's end. */}
                     {span.cameOn && (
-                        <text className="player-timeline__tick" x={x(span.from!) - 4} y={pitchY} dy="0.35em" textAnchor="end">
-                            on {minuteText(span.cameOn)}
+                        <text className="player-timeline__tick" x={x(span.from!)} y={pitchY - 8} textAnchor={x(span.from!) < x.range()[0] + 16 ? "start" : "middle"}>
+                            {minuteText(span.cameOn)}
                         </text>
                     )}
                     {span.wentOff && (
-                        <text className="player-timeline__tick" x={x(span.to) + 4} y={pitchY} dy="0.35em">
-                            {span.wentOff.type === "card" ? "sent off" : "off"} {minuteText(span.wentOff)}
+                        <text className="player-timeline__tick" x={x(span.to)} y={pitchY - 8} textAnchor={x(span.to) > x.range()[1] - 16 ? "end" : "middle"}>
+                            {minuteText(span.wentOff)}
                         </text>
                     )}
-
-                    {rowLabel(facing ? "Shots he faced" : "His shots", shotsY)}
-                    <line x1={x.range()[0]} x2={x.range()[1]} y1={shotsY} y2={shotsY} className="player-timeline__track" />
-                    {myShots.length === 0 && (
-                        <text className="player-timeline__tick" x={x.range()[0] + 4} y={shotsY - 6}>
-                            no shots
-                        </text>
-                    )}
-                    {myShots.map((shot, i) => (
-                        <g key={i}>
-                            <title>{`${minuteText(shot)} ${facing ? `${shot.playerName}: ` : ""}${SHOT_LABEL[shot.result]} · xG ${shot.xg.toFixed(2)}`}</title>
-                            <ShotCircle shot={shot} x={x(shotX(shot))} y={shotsY} />
-                        </g>
-                    ))}
 
                     {rowLabel("His events", eventsY)}
                     <line x1={x.range()[0]} x2={x.range()[1]} y1={eventsY} y2={eventsY} className="player-timeline__track" />
@@ -193,22 +184,20 @@ export function PlayerTimeline({ player, incidents, shots, facing = false, momen
                     </g>
                 </svg>
             )}
-            {kinds.length > 0 && (
-                <ChartLegend>
-                    {kinds.map(kind => (
-                        <LegendItem
-                            key={kind}
-                            swatch={
-                                <svg width={16} height={16} aria-hidden="true">
-                                    <g transform="translate(8,8)">{kind === "assist" ? assistIcon : <EventIcon kind={kind} colour={ink} />}</g>
-                                </svg>
-                            }
-                        >
-                            {kind === "assist" ? "Assist" : EVENT_LABEL[kind]}
-                        </LegendItem>
-                    ))}
-                </ChartLegend>
-            )}
+            <ChartLegend>
+                {EVENT_KEY.map(kind => (
+                    <LegendItem
+                        key={kind}
+                        swatch={
+                            <svg width={16} height={16} aria-hidden="true">
+                                <g transform="translate(8,8)">{kind === "assist" ? assistIcon : <EventIcon kind={kind} colour={ink} />}</g>
+                            </svg>
+                        }
+                    >
+                        {kind === "assist" ? "Assist" : EVENT_LABEL[kind]}
+                    </LegendItem>
+                ))}
+            </ChartLegend>
         </div>
     );
 }

@@ -15,8 +15,9 @@ export const GW_MIN = 1;
 export const GW_MAX = 38;
 
 //Left gutter: FormGrid's row labels (selection marker + crest + 3-letter
-//code) and PositionChart's y-axis ticks + "Position" title.
-export const GW_GUTTER_LEFT = 56;
+//code) and PositionChart's y-axis ticks, its "top six" / "relegation"
+//labels and its "Position" title.
+export const GW_GUTTER_LEFT = 76;
 //Right gutter: room for PositionChart's direct labels ("ARS") at the end
 //of each selected club's line.
 export const GW_GUTTER_RIGHT = 40;

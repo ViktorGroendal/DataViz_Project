@@ -224,8 +224,10 @@ export function MatchWindow({
                     </div>
                     <div className="match-window__standing">
                         <span>{formatStanding(standing.home)}</span>
-                        <span className="match-window__muted">
-                            {match.gameweek <= 1 ? "position after GW1" : `position GW${match.gameweek - 1} → GW${match.gameweek}`}
+                        {/* An invisible copy of the score keeps the middle column as wide as
+                            the scoreline's, so each position stays under its club. */}
+                        <span className="match-window__score match-window__standing-spacer" aria-hidden="true">
+                            {home.score} – {away.score}
                         </span>
                         <span>{formatStanding(standing.away)}</span>
                     </div>

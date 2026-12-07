@@ -90,7 +90,6 @@ export function ShotsSection({ shots, home, away, highlightedPlayerId, onHoverPl
                     [home, away].map(team => {
                         const teamShots = shots.filter(shot => shot.teamSide === team.side);
                         const summary = summariseShots(teamShots);
-                        const onTarget = summary.goal + summary.on_target;
                         const common = {
                             shots: teamShots,
                             width: columnWidth,
@@ -109,7 +108,7 @@ export function ShotsSection({ shots, home, away, highlightedPlayerId, onHoverPl
                                     <img src={`/svg-logos/clubs/${team.teamName}.svg`} alt="" />
                                     <span className="shots-section__name">{team.shortName}</span>
                                     <span className="shots-section__total">
-                                        {summary.shots} shots · {onTarget} on target · {summary.blocked} blocked · xG {summary.xg.toFixed(2)}
+                                        {summary.shots} shots · xG {summary.xg.toFixed(2)}
                                     </span>
                                 </div>
                                 <ShotMap {...common} />

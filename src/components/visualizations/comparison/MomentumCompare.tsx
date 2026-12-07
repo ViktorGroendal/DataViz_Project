@@ -1,22 +1,24 @@
 import * as d3 from "d3";
+import type { Match } from "../../../types/Match";
 import type { MomentumPoint } from "../../../types/MatchDetail";
 import { useElementSize } from "../shared/useElementSize";
-import { DASHES, dimClass, type CompareItem } from "./compareItems";
-import { ItemBadge, ItemMark } from "./ItemMark";
-import { ChartLegend } from "../shared/ChartLegend";
+import { ChartLegend, LegendItem } from "../shared/ChartLegend";
+import { BREWER } from "../shared/categoricalPalette";
+import { dimClass, type CompareItem } from "./compareItems";
+import { ItemMark } from "./ItemMark";
 
-//Momentum of the compared matches, minute by minute (home side above the
-//zero line, as stored). Up to three matches are SUPERPOSED on one axis, so
-//they are compared directly, like the score lines above: each keeps its
-//colour and gets its own line pattern (the same patterns as the score
-//chart), and hovering a match (line or legend) dims the others. These lines
-//are jagged and cross zero constantly, so from four on they would tangle:
-//each match then gets its own panel on identical scales (juxtaposition) -
-//the trade-off between the two designs in Lecture05 s30.
+//Momentum of the compared matches as stacked horizon graphs, one row per
+//match (Lecture09 s27): the momentum is cut into three bands of equal
+//height, the away side's part (below zero) is mirrored up, and the bands
+//are layered in one slim row, all rising from the same baseline, darker for
+//the stronger band. Colour is the side, the same in every row: home teal,
+//away brown (BrBG classes 9 / 10 / 11 and 3 / 2 / 1). Every row shares one
+//scale, so the same shade means the same momentum in every match.
 
 export interface MomentumSeries {
     item: CompareItem;
     title: string;
+    match: Match;
     momentum: MomentumPoint[];
 }
 
@@ -26,121 +28,104 @@ interface Props {
     onHover: (letter: string | null) => void;
 }
 
-const LEFT = 52;
-const RIGHT = 24;
-const SUPER_H = 170;
-//Most matches drawn on one plot.
-const MAX_SUPERPOSED = 3;
-const MULTI_H = 78;
+//Same columns as the score rows, so the two sections line up.
+const LEFT = 132 + 16 + 8;
+const RIGHT = 22;
+const ROW_H = 28;
+const GAP = 10;
+const BANDS = 3;
+const HOME = [BREWER.homeTealLight, BREWER.homeTeal, BREWER.homeTealDark];
+const AWAY = [BREWER.awayBrownLight, BREWER.awayBrown, BREWER.awayBrownDark];
 
 export function MomentumCompare({ series, hovered, onHover }: Props) {
     const [ref, { width }] = useElementSize<HTMLDivElement>();
-    const superposed = series.length <= MAX_SUPERPOSED;
-    const superH = series.length === 3 ? SUPER_H + 30 : SUPER_H;
     const extent = d3.max(series.flatMap(s => s.momentum.map(p => Math.abs(p.value)))) || 1;
+    const band = extent / BANDS;
     const x = d3.scaleLinear().domain([1, 90.5]).range([LEFT, Math.max(LEFT + 100, width - RIGHT)]);
     const ticks = [1, 15, 30, 45, 60, 75, 90];
+    const rowH = ROW_H + GAP;
+    const height = series.length * rowH + 16;
 
-    const panel = (top: number, h: number, list: MomentumSeries[], key: string) => {
-        const y = d3.scaleLinear().domain([-extent, extent]).range([top + h, top]);
-        return (
-            <g key={key}>
-                <line className="cmp-zero" x1={x.range()[0]} x2={x.range()[1]} y1={y(0)} y2={y(0)} />
-                <text className="cmp-tick" x={LEFT - 6} y={top + 9} textAnchor="end">
-                    home
-                </text>
-                <text className="cmp-tick" x={LEFT - 6} y={top + h - 2} textAnchor="end">
-                    away
-                </text>
-                {list.map((s, k) => {
-                    const last = s.momentum[s.momentum.length - 1];
-                    return (
-                        <g
-                            key={s.item.letter}
-                            className={dimClass(hovered, s.item.letter)}
-                            onMouseEnter={() => onHover(s.item.letter)}
-                            onMouseLeave={() => onHover(null)}
-                        >
-                            <path
-                                d={
-                                    d3
-                                        .line<MomentumPoint>()
-                                        .x(p => x(p.minute))
-                                        .y(p => y(p.value))(s.momentum) ?? undefined
-                                }
-                                fill="none"
-                                stroke={s.item.colour}
-                                strokeWidth={1.8}
-                                strokeDasharray={list.length > 1 ? DASHES[k] : undefined}
-                            />
-                            <path
-                                d={d3.line<MomentumPoint>().x(p => x(p.minute)).y(p => y(p.value))(s.momentum) ?? undefined}
-                                fill="none"
-                                stroke="transparent"
-                                strokeWidth={10}
-                            />
-                            {last && <ItemMark item={s.item} x={x(last.minute) + 10} y={y(last.value)} size={46} />}
-                            {s.momentum.length === 0 && (
-                                <text className="cmp-muted-svg" x={LEFT + 6} y={y(0) - 6}>
-                                    Momentum not recorded
-                                </text>
-                            )}
-                        </g>
-                    );
-                })}
-                <g className="cmp-axis">
-                    {ticks.map(m => (
-                        <text key={m} x={x(m)} y={top + h + 13} textAnchor="middle">
-                            {m}′
-                        </text>
-                    ))}
-                </g>
-            </g>
-        );
-    };
-
-    const height = superposed ? superH + 40 : series.length * (MULTI_H + 44);
     return (
         <div ref={ref} className="cmp-chart">
             {width > 0 && (
-                <svg width={width} height={height} role="img" aria-label="Momentum of the compared matches">
-                    {superposed ? (
-                        <>
-                            {panel(24, superH, series, "super")}
-                        </>
-                    ) : (
-                        series.map((s, k) => {
-                            const top = k * (MULTI_H + 44) + 22;
-                            return (
-                                <g key={s.item.letter}>
-                                    <ItemMark item={s.item} x={6} y={top - 10} size={54} />
-                                    <text className="cmp-row-title" x={16} y={top - 6}>
-                                        {s.item.letter} {s.title}
-                                    </text>
-                                    {panel(top, MULTI_H, [s], s.item.letter)}
-                                </g>
-                            );
-                        })
-                    )}
+                <svg width={width} height={height} role="img" aria-label="Momentum of each compared match as horizon graphs">
+                    {series.map((s, r) => {
+                        const { item } = s;
+                        const base = r * rowH + ROW_H;
+                        //Band k of one side (home = 1, away = -1): the part of that side's momentum
+                        //between k and k+1 band heights, drawn up from the baseline.
+                        const bandHeight = (p: MomentumPoint, side: 1 | -1, k: number) =>
+                            (Math.min(band, Math.max(0, side * p.value - k * band)) / band) * ROW_H;
+                        const area = (side: 1 | -1, k: number) =>
+                            d3
+                                .area<MomentumPoint>()
+                                .x(p => x(p.minute))
+                                .y0(base)
+                                .y1(p => base - bandHeight(p, side, k))
+                                .curve(d3.curveMonotoneX)(s.momentum) ?? undefined;
+                        //Top edge of the first band, only where that side has momentum.
+                        const edge = (side: 1 | -1) =>
+                            d3
+                                .line<MomentumPoint>()
+                                .defined(p => side * p.value > 0)
+                                .x(p => x(p.minute))
+                                .y(p => base - bandHeight(p, side, 0))
+                                .curve(d3.curveMonotoneX)(s.momentum) ?? undefined;
+                        return (
+                            <g
+                                key={item.letter}
+                                className={dimClass(hovered, item.letter)}
+                                onMouseEnter={() => onHover(item.letter)}
+                                onMouseLeave={() => onHover(null)}
+                            >
+                                <ItemMark item={item} x={6} y={base - ROW_H / 2} size={70} />
+                                <text className="cmp-row-title" x={16} y={base - ROW_H / 2} dy="0.35em">
+                                    {s.title}
+                                </text>
+                                <rect x={x.range()[0]} y={base - ROW_H} width={x.range()[1] - x.range()[0]} height={ROW_H} fill="#f0efea" />
+                                {d3.range(BANDS).map(k => (
+                                    <g key={k}>
+                                        <path d={area(1, k)} fill={HOME[k]} />
+                                        <path d={area(-1, k)} fill={AWAY[k]} />
+                                    </g>
+                                ))}
+                                {/* The lightest band's edge, outlined in the next class for contrast. */}
+                                <path d={edge(1)} fill="none" stroke={HOME[1]} strokeWidth={0.8} />
+                                <path d={edge(-1)} fill="none" stroke={AWAY[1]} strokeWidth={0.8} />
+                            </g>
+                        );
+                    })}
+                    <g className="cmp-axis">
+                        {ticks.map(t => (
+                            <text key={t} x={x(t)} y={series.length * rowH + 6} textAnchor="middle">
+                                {t}′
+                            </text>
+                        ))}
+                    </g>
                 </svg>
             )}
-            {superposed && (
-                <ChartLegend>
-                    {series.map((s, k) => (
-                        <span
-                            key={s.item.letter}
-                            className={`chart-legend__item ${dimClass(hovered, s.item.letter) ?? ""}`}
-                            onMouseEnter={() => onHover(s.item.letter)}
-                            onMouseLeave={() => onHover(null)}
-                        >
-                            <svg width={30} height={12} aria-hidden="true">
-                                <line x1={1} x2={29} y1={6} y2={6} stroke={s.item.colour} strokeWidth={2} strokeDasharray={DASHES[k]} />
-                            </svg>
-                            <ItemBadge item={s.item} /> <span className="cmp-legend-title">{s.title}</span>
-                        </span>
-                    ))}
-                </ChartLegend>
-            )}
+            <ChartLegend>
+                {(
+                    [
+                        ["Home", HOME],
+                        ["Away", AWAY],
+                    ] as const
+                ).map(([label, colours]) => (
+                    <LegendItem
+                        key={label}
+                        swatch={
+                            <span className="cmp-ramp">
+                                {colours.map(colour => (
+                                    <i key={colour} style={{ background: colour }} />
+                                ))}
+                            </span>
+                        }
+                    >
+                        {label}
+                    </LegendItem>
+                ))}
+            </ChartLegend>
         </div>
     );
 }

@@ -3,7 +3,7 @@ import * as d3 from "d3";
 import { useState } from "react";
 import type { MatchIncident, MatchShot, MomentumPoint } from "../../../types/MatchDetail";
 import { useElementSize } from "../shared/useElementSize";
-import { HOVER_ACCENT, SHOT_LABEL, inkOn } from "./matchVisuals";
+import { HOVER_ACCENT, inkOn } from "./matchVisuals";
 import { EVENT_LABEL, HALF_TIME_X, STEM, shotX, type EventKind } from "./matchEvents";
 
 //Match momentum, minute by minute: which side was on top.
@@ -438,7 +438,7 @@ export function MomentumChart({
                                 : event.shot
                                 ? `${minuteLabel(event.shot)} Missed penalty ${event.side === "home" ? home.shortName : away.shortName}: ${
                                       event.shot.playerName
-                                  } (${SHOT_LABEL[event.shot.result].toLowerCase()})`
+                                  }${event.shot.result === "on_target" ? " (saved)" : ""}`
                                 : ""}
                         </div>
                     ))}

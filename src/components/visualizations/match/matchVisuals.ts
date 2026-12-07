@@ -17,7 +17,7 @@ export const SHOT_RESULTS: ShotResult[] = ["goal", "on_target", "off_target", "b
 export const SHOT_LABEL: Record<ShotResult, string> = {
     goal: "Goal",
     on_target: "Saved",
-    off_target: "Off target",
+    off_target: "Miss",
     blocked: "Blocked",
 };
 

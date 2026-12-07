@@ -237,8 +237,10 @@
     font-size: 11px;
 }
 
-.match-window__standing span:nth-child(2) {
-    text-align: center;
+.match-window__standing-spacer {
+    visibility: hidden;
+    height: 0;
+    line-height: 0;
 }
 
 /* Overview filter result, under the scoreline. */

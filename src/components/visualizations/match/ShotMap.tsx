@@ -1,12 +1,13 @@
-import { PLAYER_GESTURES, playerHandlers } from "../shared/benchGesture";
+import { playerHandlers } from "../shared/benchGesture";
 import { useState } from "react";
 import type { MatchShot } from "../../../types/MatchDetail";
 import { GOAL_HEIGHT_M, GOAL_WIDTH_M, goalYToMetres, goalZToMetres } from "../shared/goalDimensions";
 import { GoalFrame } from "../shared/GoalFrame";
 import { clusterByProximity, type ProximityCluster } from "../shared/clusterPoints";
 import { VoronoiHoverOverlay } from "../shared/VoronoiHoverOverlay";
-import { BODY_PART, SHOT_LABEL, SITUATION, minuteText } from "./matchVisuals";
+import { minuteText } from "./matchVisuals";
 import { ShotCircle } from "./shotMarks";
+import { XG_RADIUS_MAX, xgRadius } from "./shotEncoding";
 
 //One team's shots, shown where they crossed (or would have crossed) the goal
 //line - the goal seen from the shooter's point of view, like the penalty
@@ -30,10 +31,12 @@ import { ShotCircle } from "./shotMarks";
 //  shooter's left (see scripts/compute_match_details.py), so it is mirrored.
 
 const PAD_SIDE_M = 3.5;
-const PAD_TOP_M = 3.66;
-const PAD_BOTTOM_M = 0.3;
+const PAD_TOP_M = 2.7;
 const X_DOMAIN_M: [number, number] = [-PAD_SIDE_M, GOAL_WIDTH_M + PAD_SIDE_M];
-const Z_DOMAIN_M: [number, number] = [-PAD_BOTTOM_M, GOAL_HEIGHT_M + PAD_TOP_M];
+const Z_DOMAIN_M: [number, number] = [0, GOAL_HEIGHT_M + PAD_TOP_M];
+//Below the ground line: room for the largest possible circle, so a shot
+//along the ground is drawn at its true height and still inside the view.
+const PAD_BOTTOM_PX = XG_RADIUS_MAX;
 
 const CLUSTER_TOLERANCE_PX = 10;
 const FADED_OPACITY = 0.15;
@@ -56,20 +59,6 @@ function place(shot: MatchShot): PlacedShot | null {
     const zM = goalZToMetres(shot.goalMouthZ);
     const pinned = xM < X_DOMAIN_M[0] || xM > X_DOMAIN_M[1] || zM > Z_DOMAIN_M[1];
     return { shot, xM, zM, pinned };
-}
-
-//"2.1 m wide of the left post, 1.3 m over the bar" for shots outside the frame.
-function missDistance(placed: PlacedShot): string | null {
-    const parts: string[] = [];
-    if (placed.xM < 0) {
-        parts.push(`${(-placed.xM).toFixed(1)} m wide of the left post`);
-    } else if (placed.xM > GOAL_WIDTH_M) {
-        parts.push(`${(placed.xM - GOAL_WIDTH_M).toFixed(1)} m wide of the right post`);
-    }
-    if (placed.zM > GOAL_HEIGHT_M) {
-        parts.push(`${(placed.zM - GOAL_HEIGHT_M).toFixed(1)} m over the bar`);
-    }
-    return parts.length > 0 ? parts.join(", ") : null;
 }
 
 interface Props {
@@ -108,7 +97,7 @@ export function ShotMap({
     } | null>(null);
 
     const scale = width / (X_DOMAIN_M[1] - X_DOMAIN_M[0]);
-    const height = (Z_DOMAIN_M[1] - Z_DOMAIN_M[0]) * scale;
+    const height = (Z_DOMAIN_M[1] - Z_DOMAIN_M[0]) * scale + PAD_BOTTOM_PX;
     const xPx = (m: number) => (Math.min(X_DOMAIN_M[1], Math.max(X_DOMAIN_M[0], m)) - X_DOMAIN_M[0]) * scale;
     const zPx = (m: number) => (Z_DOMAIN_M[1] - Math.min(Z_DOMAIN_M[1], Math.max(Z_DOMAIN_M[0], m))) * scale;
 
@@ -116,8 +105,14 @@ export function ShotMap({
     //Big chances first, so small circles are never hidden under them.
     const ordered = [...placed].sort((a, b) => b.shot.xg - a.shot.xg);
 
+    //Every circle stays whole inside the view: a mark near an edge (or one
+    //pinned to it) is moved in by its own radius.
+    const inside = (v: number, r: number, max: number) => Math.min(max - r, Math.max(r, v));
     const clusters = clusterByProximity(
-        ordered.map(p => ({ x: xPx(p.xM), y: zPx(p.zM), data: p })),
+        ordered.map(p => {
+            const r = xgRadius(p.shot.xg);
+            return { x: inside(xPx(p.xM), r, width), y: inside(zPx(p.zM), r, height), data: p };
+        }),
         CLUSTER_TOLERANCE_PX
     );
 
@@ -228,30 +223,12 @@ export function ShotMap({
                         top: hovered.clientY + 14,
                     }}
                 >
-                    {tooltipItems.length > 1 && <div className="match-tooltip__meta">{tooltipItems.length} shots here</div>}
-                    {tooltipItems.map((item, i) => {
-                        const { shot } = item.data;
-                        const distance = missDistance(item.data);
-                        return (
-                            <div key={i} className={i > 0 ? "match-tooltip__block" : undefined}>
-                                <div className="match-tooltip__title">
-                                    {minuteText(shot)} {shot.playerName}
-                                </div>
-                                <div>
-                                    {SHOT_LABEL[shot.result]}
-                                    {shot.outcome === "post" ? " (hit the woodwork)" : ""} ·{" "}
-                                    {BODY_PART[shot.bodyPart] ?? shot.bodyPart} · {SITUATION[shot.situation] ?? shot.situation}
-                                </div>
-                                <div className="match-tooltip__line">
-                                    xG {shot.xg.toFixed(2)}
-                                    {shot.xgot !== null ? ` · xGOT ${shot.xgot.toFixed(2)}` : ""}
-                                    {distance ? ` · ${distance}` : ""}
-                                    {item.data.pinned ? " (off the view)" : ""}
-                                </div>
-                            </div>
-                        );
-                    })}
-                    {onOpenPlayer && <div className="match-hint">{PLAYER_GESTURES}</div>}
+                    {/* Only who and when, and the xG; one line per shot when they overlap. */}
+                    {tooltipItems.map((item, i) => (
+                        <div key={i} className="match-tooltip__title">
+                            {minuteText(item.data.shot)} {item.data.shot.playerName} · xG {item.data.shot.xg.toFixed(2)}
+                        </div>
+                    ))}
                 </div>
             )}
         </div>

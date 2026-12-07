@@ -1,9 +1,9 @@
 import { useState } from "react";
 import type { MatchShot } from "../../../types/MatchDetail";
-import { PLAYER_GESTURES, playerHandlers } from "../shared/benchGesture";
+import { playerHandlers } from "../shared/benchGesture";
 import { PitchMarkings } from "./Pitch";
 import { pitchScale } from "./pitchScale";
-import { BODY_PART, SHOT_LABEL, SITUATION, minuteText } from "./matchVisuals";
+import { minuteText } from "./matchVisuals";
 import { ShotCircle } from "./shotMarks";
 import { rectOf, type Region } from "./shotEncoding";
 
@@ -152,17 +152,8 @@ export function ShotPitch({
                     }}
                 >
                     <div className="match-tooltip__title">
-                        {minuteText(hoveredHere)} {hoveredHere.playerName}
+                        {minuteText(hoveredHere)} {hoveredHere.playerName} · xG {hoveredHere.xg.toFixed(2)}
                     </div>
-                    <div>
-                        {SHOT_LABEL[hoveredHere.result]} · {BODY_PART[hoveredHere.bodyPart] ?? hoveredHere.bodyPart} ·{" "}
-                        {SITUATION[hoveredHere.situation] ?? hoveredHere.situation}
-                    </div>
-                    <div className="match-tooltip__line">
-                        xG {hoveredHere.xg.toFixed(2)}
-                        {hoveredHere.xgot !== null ? ` · xGOT ${hoveredHere.xgot.toFixed(2)}` : ""}
-                    </div>
-                    {onOpenPlayer && <div className="match-hint">{PLAYER_GESTURES}</div>}
                 </div>
             )}
         </div>

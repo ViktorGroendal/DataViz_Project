@@ -66,6 +66,10 @@
 .bench__items {
     flex: 1;
     min-height: 0;
+    /* At most three rows tall; more items scroll. A row is its border
+       (2 x 1.5px), the button's padding (2 x 3px), the main line (1.3em),
+       the 1px gap and the 11px sub-line (line-height 1.3). */
+    max-height: calc(3 * (10px + 1.3em + 1.3 * 11px));
     overflow: auto;
 }
 

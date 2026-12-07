@@ -48,6 +48,20 @@ export const BREWER = {
     europaLeague: PU_BU[6], //#0570b0
     conferenceLeague: PU_BU[5], //#3690c0
     relegation: RD_BU[0], //#67001f
+    //Home / away in the match comparison's score rows: BrBG 11, classes 10
+    //and 2, four classes either side of the midpoint. Not judgement colours
+    //(a home lead isn't "good"), so neither RdBu nor RdYlBu; BrBG's classes
+    //3 and 9 fall below 3:1 under deuteranopia / protanopia.
+    homeTeal: BR_BG[9], //#01665e
+    awayBrown: BR_BG[1], //#8c510a
+    //The momentum horizon graphs' three bands: BrBG classes 9 / 10 / 11 for
+    //home and 3 / 2 / 1 for away, symmetric about the midpoint. Class 3 is
+    //2.99:1 under deuteranopia, so the first band gets an outline in class
+    //2 / 10 (as the light "saved" shot has a dark outline).
+    homeTealLight: BR_BG[8], //#35978f
+    awayBrownLight: BR_BG[2], //#bf812d
+    homeTealDark: BR_BG[10], //#003c30
+    awayBrownDark: BR_BG[0], //#543005
     //Compared items: A and B are the two classes of the colour-blind-safe
     //Paired (4 classes) that keep 3:1 (classes 2 and 4; classes 1 and 3 are
     //far too light). ColorBrewer has no qualitative scheme that is colour-

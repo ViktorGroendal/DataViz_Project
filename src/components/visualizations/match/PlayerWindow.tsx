@@ -9,12 +9,13 @@ import { lineColour } from "../shared/matchColours";
 import { useElementSize } from "../shared/useElementSize";
 import { XgSizeKey } from "../shared/XgSizeKey";
 import { ChartLegend, LegendGroup, LegendItem } from "../shared/ChartLegend";
-import { inkOn, minuteText, SHOT_LABEL, SHOT_RESULTS, summariseShots } from "./matchVisuals";
+import { inkOn, minuteText, SHOT_LABEL } from "./matchVisuals";
 import { onPitchSpan, shotX } from "./matchEvents";
 import { ShotLegendGlyph } from "./shotMarks";
 import { StarGlyph } from "./StarGlyph";
 import { PlayerTimeline } from "./PlayerTimeline";
 import { PlayerShots } from "./PlayerShots";
+import { playerShotsHeight } from "./playerShotsLayout";
 import { PlayerSeasonStrips, type SeasonRow } from "./PlayerSeasonStrips";
 import { PlayerTeamShare, type ShareRow } from "./PlayerTeamShare";
 
@@ -31,7 +32,7 @@ import { PlayerTeamShare, type ShareRow } from "./PlayerTeamShare";
 //- His shots (PlayerShots): the match window's two linked shot views for
 //  him, with his other shots of the season as grey context; a keeper gets
 //  the shots he faced.
-//- His share of the team (PlayerTeamShare): part-to-whole of the team's
+//- Team contributions (PlayerTeamShare): part-to-whole of the team's
 //  totals in this match.
 //- This match in his season (PlayerSeasonStrips): every other match of his
 //  season as grey dots per stat, this match picked out.
@@ -73,7 +74,7 @@ const SEASON_KEEPER: StatDef[] = [
     { key: "recoveries", label: "Recoveries" },
 ];
 
-//"His share of the team": counts that add up over a team.
+//"Team contributions": counts that add up over a team.
 const SHARE_OUTFIELD: StatDef[] = [
     { key: "total_shots", label: "Shots" },
     { key: "xg", label: "xG", decimals: 2 },
@@ -208,7 +209,6 @@ export function PlayerWindow({
     const involvements = incidents.filter(
         incident => incident.playerId === player.playerId || incident.otherPlayerId === player.playerId
     );
-    const opponent = player.teamSide === "home" ? match.away : match.home;
     const span = onPitchSpan(player, incidents);
 
     //Outfield: his shots. Keeper: the opponent's shots while he was on.
@@ -221,11 +221,9 @@ export function PlayerWindow({
                   return shooter && shooter.teamSide !== player.teamSide && x >= span.from! && x <= span.to;
               })
         : shots.filter(shot => shot.playerId === player.playerId);
-    const shotSummary = summariseShots(shownShots);
 
     const mine = appearances?.get(player.playerId) ?? null;
     const others = useMemo(() => (mine ?? []).filter(a => a.matchIndex !== match.index), [mine, match.index]);
-    const context = isKeeper ? [] : others.flatMap(a => a.shots);
 
     const seasonRows: SeasonRow[] = (isKeeper ? SEASON_KEEPER : SEASON_OUTFIELD).map(def => ({
         label: def.label,
@@ -247,13 +245,6 @@ export function PlayerWindow({
         return [{ label: def.label, decimals: def.decimals ?? 0, his, team: total }];
     });
 
-    const appearance = span.cameOn
-        ? `Came on ${minuteText(span.cameOn)}`
-        : player.isStarting
-        ? span.wentOff
-            ? `Started, ${span.wentOff.type === "card" ? "sent off" : "off"} ${minuteText(span.wentOff)}`
-            : "Started"
-        : "Did not play";
     const axes = axesOf(player);
 
     return (
@@ -286,10 +277,6 @@ export function PlayerWindow({
                         <div className="player-window__meta">
                             <img src={`/svg-logos/clubs/${teamName}.svg`} alt="" />
                             {teamName} · {profile?.positionName || POSITION_NAME[player.position] || player.position}
-                            {profile ? ` · ${profile.appearances} apps (${profile.starts} starts) this season` : ""}
-                        </div>
-                        <div className="player-window__meta">
-                            vs {opponent.teamName}, GW {match.gameweek} · {appearance} · {Math.round(minutes)} min
                         </div>
                         {involvements.length > 0 && (
                             <ul className="player-window__events">
@@ -303,18 +290,23 @@ export function PlayerWindow({
                         )}
                     </div>
                     {played && glyph && (
-                        <figure className="player-window__glyph" title="His star glyph from the lineup pitch">
+                        <figure className="player-window__glyph">
                             <svg width={300} height={128} viewBox="-150 -64 300 128" role="img" aria-label="Star glyph">
-                                <StarGlyph values={glyph} radius={40} colour={ink} labels={axes.map(a => a.label)} />
+                                {/* Each stat's value is in the tooltip over its spoke and label. */}
+                                <StarGlyph
+                                    values={glyph}
+                                    radius={40}
+                                    colour={ink}
+                                    labels={axes.map(a => a.label)}
+                                    tips={axes.map(
+                                        axis =>
+                                            `${axis.label} ${format(
+                                                statOf(player, axis.key) ?? undefined,
+                                                axis.key === "xg" || axis.key === "xa" || axis.key === "xgot_faced" || axis.key === "goals_prevented" ? 2 : 0
+                                            )}`
+                                    )}
+                                />
                             </svg>
-                            <figcaption>
-                                {axes.map((axis, i) => (
-                                    <span key={axis.key}>
-                                        {axis.label} {format(statOf(player, axis.key) ?? undefined, axis.key === "xg" || axis.key === "xa" || axis.key === "xgot_faced" || axis.key === "goals_prevented" ? 2 : 0)}
-                                        {i < axes.length - 1 ? " · " : ""}
-                                    </span>
-                                ))}
-                            </figcaption>
                         </figure>
                     )}
                     {player.rating !== null && (
@@ -333,55 +325,62 @@ export function PlayerWindow({
                             <h4 className="player-window__heading">
                                 His match, minute by minute
                             </h4>
-                            <PlayerTimeline player={player} incidents={incidents} shots={shownShots} facing={isKeeper} momentum={momentum} ink={ink} colour={colour} />
+                            <PlayerTimeline
+                                player={player}
+                                incidents={incidents}
+                                shots={shownShots}
+                                facing={isKeeper}
+                                momentum={momentum}
+                                ink={ink}
+                                colour={colour}
+                                teamName={teamName}
+                                opponentName={(player.teamSide === "home" ? match.away : match.home).teamName}
+                            />
                         </section>
 
                         <div className="player-window__columns">
                             <section ref={shotsRef}>
-                                <h4 className="player-window__heading">
-                                    {isKeeper ? "Shots he faced" : "His shots"}{" "}
-                                    <span className="player-window__muted">
-                                        · {shownShots.length} shot{shownShots.length === 1 ? "" : "s"}, xG {shotSummary.xg.toFixed(2)}
-                                    </span>
-                                </h4>
+                                <h4 className="player-window__heading">{isKeeper ? "Shots faced" : "Shots"}</h4>
                                 {shownShots.length === 0 ? (
                                     <p className="player-window__muted">{isKeeper ? "No shots against him while he was on." : "No shots in this match."}</p>
                                 ) : (
-                                    <>
-                                        {shotsWidth > 0 && <PlayerShots shots={shownShots} context={context} width={shotsWidth} />}
-                                        <ChartLegend>
-                                            <LegendGroup>
-                                                {SHOT_RESULTS.filter(result => shotSummary[result] > 0).map(result => (
-                                                    <LegendItem key={result} swatch={<ShotLegendGlyph result={result} />}>
-                                                        {SHOT_LABEL[result]} {shotSummary[result]}
-                                                    </LegendItem>
-                                                ))}
-                                                {!isKeeper && context.length > 0 && (
-                                                    <LegendItem
-                                                        swatch={
-                                                            <svg width={8} height={8} aria-hidden="true">
-                                                                <circle cx={4} cy={4} r={2} fill="#8a8984" />
-                                                            </svg>
-                                                        }
-                                                    >
-                                                        his other shots this season ({context.length})
-                                                    </LegendItem>
-                                                )}
-                                            </LegendGroup>
-                                            <XgSizeKey />
-                                        </ChartLegend>
-                                    </>
+                                    shotsWidth > 0 && (
+                                        <PlayerShots
+                                            shots={shownShots}
+                                            width={shotsWidth}
+                                            legend={
+                                                //Every outcome a mark can show (not how many of each) on the
+                                                //first line, the xG size key on the second.
+                                                <ChartLegend>
+                                                    <div className="player-shots__legend-rows">
+                                                        <LegendGroup>
+                                                            {(["goal", "on_target", "off_target"] as const).map(result => (
+                                                                <LegendItem key={result} swatch={<ShotLegendGlyph result={result} />}>
+                                                                    {SHOT_LABEL[result]}
+                                                                </LegendItem>
+                                                            ))}
+                                                        </LegendGroup>
+                                                        <XgSizeKey />
+                                                    </div>
+                                                </ChartLegend>
+                                            }
+                                        />
+                                    )
                                 )}
                             </section>
 
                             <section>
                                 <h4 className="player-window__heading">
-                                    His share of the team
+                                    Team contributions
                                 </h4>
                                 {shareRows.length === 0 ? (
                                     <p className="player-window__muted">No stats recorded.</p>
                                 ) : (
-                                    <PlayerTeamShare rows={shareRows} ink={ink} team={player.teamSide === "home" ? match.home.shortName : match.away.shortName} />
+                                    <PlayerTeamShare
+                                        rows={shareRows}
+                                        ink={ink}
+                                        height={shownShots.length > 0 && shotsWidth > 0 ? playerShotsHeight(shotsWidth) : undefined}
+                                    />
                                 )}
                             </section>
                         </div>

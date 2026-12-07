@@ -22,7 +22,7 @@ export const SHOT_STYLE: Record<ShotResult, Style> = {
 export const SHOT_LEGEND: { result: ShotResult; label: string }[] = [
     { result: "goal", label: "Goal" },
     { result: "on_target", label: "Saved" },
-    { result: "off_target", label: "Off target" },
+    { result: "off_target", label: "Miss" },
     { result: "blocked", label: "Blocked" },
 ];
 

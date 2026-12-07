@@ -48,6 +48,12 @@ interface Props {
     labels?: Map<string, string>;
 }
 
+//Reference lines: the top six and the relegation zone (between positions).
+const REFERENCE_LINES = [
+    { at: 6.5, label: "top six ↑" },
+    { at: 17.5, label: "relegation ↓" },
+];
+
 export function PositionChart({ teams, selectedTeams, gwRange, hoveredTeam, onHoverTeam, hoveredMatch, filter = null, matches = [], labels }: Props) {
     //Drawn at the panel's real pixel size (not a fixed viewBox), so the
     //x-axis can line up pixel-for-pixel with the form chart below it.
@@ -247,10 +253,7 @@ export function PositionChart({ teams, selectedTeams, gwRange, hoveredTeam, onHo
 
                 {/* Reference lines: the top six and the relegation zone. */}
                 <g pointerEvents="none" className="position-chart__reference">
-                    {[
-                        { at: 6.5, label: "top six ↑" },
-                        { at: 17.5, label: "relegation ↓" },
-                    ].map(line => (
+                    {REFERENCE_LINES.map(line => (
                         <g key={line.label}>
                             <line
                                 x1={margin.left}
@@ -261,7 +264,24 @@ export function PositionChart({ teams, selectedTeams, gwRange, hoveredTeam, onHo
                                 strokeWidth={1}
                                 strokeDasharray="3 3"
                             />
-                            <text x={width - margin.right - 2} y={yScale(line.at) - 3} textAnchor="end" fontSize={10} fill="#52514e">
+                            {/* Labelled outside the plot, like a tick on the y-axis, so it never
+                                sits on top of the clubs' lines. */}
+                            <line
+                                x1={margin.left - 6}
+                                x2={margin.left}
+                                y1={yScale(line.at)}
+                                y2={yScale(line.at)}
+                                stroke="#8a8984"
+                                strokeWidth={1}
+                            />
+                            <text
+                                x={margin.left - 9}
+                                y={yScale(line.at)}
+                                textAnchor="end"
+                                dominantBaseline="middle"
+                                fontSize={10}
+                                fill="#52514e"
+                            >
                                 {line.label}
                             </text>
                         </g>

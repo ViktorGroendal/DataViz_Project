@@ -16,16 +16,39 @@ export interface Distribution {
     //Sorted values.
     sorted: number[];
     bins: { x0: number; x1: number; count: number }[];
-    //True when every value is a whole number: the bins are then whole-number
-    //wide and centred on whole numbers (one bin per value when the range is
-    //short), so no bin holds more possible values than its neighbour.
+    //True when every value is a whole number.
     discrete: boolean;
+    //The step the data is recorded in (1 for counts, 0.1 for ratings, 0.01
+    //for xG) and how many decimals that is.
+    resolution: number;
+    decimals: number;
     binWidth: number;
+    //True when a bin spans many recorded steps (e.g. xG, recorded to 4
+    //decimals): its tooltip then names it "0.05 to under 0.10", with
+    //labelDecimals decimals, instead of its first and last possible value.
+    continuous: boolean;
+    labelDecimals: number;
 }
 
-const MAX_DISCRETE_RANGE = 40;
-const CONTINUOUS_BINS = 40;
+//The finest decimal step the values are recorded in (up to 4 decimals).
+function resolutionOf(sorted: number[]): { resolution: number; decimals: number } {
+    for (let decimals = 0; decimals <= 4; decimals++) {
+        const scale = 10 ** decimals;
+        if (sorted.every(v => Math.abs(v * scale - Math.round(v * scale)) < 1e-6)) {
+            return { resolution: 1 / scale, decimals };
+        }
+    }
+    return { resolution: 1e-4, decimals: 4 };
+}
 
+//Histogram bins by the square-root rule: about sqrt(n) bins over the range.
+//Every bin must hold the same number of possible values, or the bars can't
+//be compared (a bin holding 6.5-6.7 next to one holding only 6.8-6.9 would
+//look taller just for being wider in the data). So the width is rounded UP
+//to a whole number of the data's step, and the bin edges sit half a step
+//either side of the values, aligned to multiples of the width: with
+//ratings in steps of 0.1 and a width of 0.2, the bins are 6.4-6.5,
+//6.6-6.7, 6.8-6.9 and so on, each holding exactly two possible ratings.
 export function distribution(values: (number | null | undefined)[]): Distribution | null {
     const sorted = values.filter((v): v is number => v !== null && v !== undefined && Number.isFinite(v)).sort(d3.ascending);
     if (sorted.length === 0) {
@@ -34,22 +57,25 @@ export function distribution(values: (number | null | undefined)[]): Distributio
     const min = sorted[0];
     const max = sorted[sorted.length - 1];
     const discrete = sorted.every(Number.isInteger);
-    let bins: Distribution["bins"];
-    let binWidth: number;
-    if (discrete) {
-        const width = max - min <= MAX_DISCRETE_RANGE ? 1 : Math.ceil((max - min + 1) / CONTINUOUS_BINS);
-        binWidth = width;
-        bins = d3.range(Math.ceil((max - min + 1) / width)).map(i => ({ x0: min - 0.5 + i * width, x1: min - 0.5 + (i + 1) * width, count: 0 }));
-        for (const v of sorted) {
-            bins[Math.floor((v - min) / width)].count++;
-        }
-    } else {
-        const width = (max - min) / CONTINUOUS_BINS || 1;
-        binWidth = width;
-        bins = d3.range(CONTINUOUS_BINS).map(i => ({ x0: min + i * width, x1: min + (i + 1) * width, count: 0 }));
-        for (const v of sorted) {
-            bins[Math.min(CONTINUOUS_BINS - 1, Math.floor((v - min) / width))].count++;
-        }
+    const { resolution, decimals } = resolutionOf(sorted);
+
+    const count = Math.ceil(Math.sqrt(sorted.length));
+    const raw = (max - min) / count;
+    let steps = Math.max(1, Math.ceil(raw / resolution));
+    //Finely recorded values: round the width up to a readable 1 / 2 / 2.5 / 5
+    //times a power of ten (still a whole number of steps).
+    const continuous = steps > 5;
+    if (continuous) {
+        const power = 10 ** Math.floor(Math.log10(raw));
+        const nice = [1, 2, 2.5, 5, 10].map(f => f * power).find(w => w >= raw - 1e-12) ?? 10 * power;
+        steps = Math.round(nice / resolution);
+    }
+    const width = steps * resolution;
+    const start = Math.floor(min / width + 1e-9) * width - resolution / 2;
+    const total = Math.floor((max - start) / width + 1e-9) + 1;
+    const bins = d3.range(total).map(i => ({ x0: start + i * width, x1: start + (i + 1) * width, count: 0 }));
+    for (const v of sorted) {
+        bins[Math.min(total - 1, Math.floor((v - start) / width + 1e-9))].count++;
     }
     return {
         n: sorted.length,
@@ -61,7 +87,11 @@ export function distribution(values: (number | null | undefined)[]): Distributio
         sorted,
         bins,
         discrete,
-        binWidth,
+        resolution,
+        decimals,
+        binWidth: width,
+        continuous,
+        labelDecimals: resolutionOf([width]).decimals,
     };
 }
 
