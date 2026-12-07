@@ -177,7 +177,7 @@ Colour has four roles (Table~\ref{tab:colour}), and each colour means the same i
 \toprule
 \textbf{Role} & \textbf{How we use colour} & \textbf{Why} \\
 \midrule
-Identity & A selected club keeps its own colour, even when two clubs share one (Arsenal and Liverpool are both red). Line pattern, crest, and code tell such clubs apart. In a match window, the away side switches to its secondary colour or grey when the two are too close, like an away kit. Compared items are told apart by shape. Their marks and the bars of compared performances also get an item colour, while compared matches are otherwise drawn in home and away colours, the home side (or a chosen club) BrBG teal and its opponent BrBG brown, as neither side is good or bad. & Semantic colours are recognised faster \cite[s.~109]{L2}. Shape ranks above hue for nominal data \cite[Sec.~3.1.1]{tominski2020interactive}. \\
+Identity & A selected club keeps its own colour, even when two clubs share one (Arsenal and Liverpool are both red). Line pattern, crest, and code tell such clubs apart. In a match window, the away side switches to its secondary colour or grey when the two are too close, like an away kit. Compared items are told apart by shape. Their marks and the bars of compared performances also get an item colour, while compared matches are otherwise drawn in home and away colours, the home side (or a chosen club) BrBG teal and its opponent BrBG brown. & Semantic colours are recognised faster \cite[s.~109]{L2}. Shape ranks above hue for nominal data \cite[Sec.~3.1.1]{tominski2020interactive}. \\
 Judgement & Blue is good and red is bad. Win and loss sit five classes either side of RdBu's midpoint, with the draw in neutral grey. Goal and miss sit either side of RdYlBu's midpoint, with the save on it. European places use three PuBu classes, darker for the bigger competition, and relegation the red of a loss, not the competitions' own colours. & Symmetric diverging scales \cite[s.~72, 81]{L2}. Draws recede \cite[Sec.~2.2.2]{tominski2020interactive}. Ordered places need an ordered encoding \cite[s.~9--29, 75]{L2}. \\
 Context & Anything not selected is grey or dimmed. & Dimming \cite[s.~47]{L4}. \\
 Interaction & Hover is violet, which no club or scale uses. & Hover never clashes with a meaning. \\
@@ -188,7 +188,7 @@ Interaction & Hover is violet, which no club or scale uses. & Hover never clashe
 \end{table}
 
 Users with a colour-vision deficiency should gain the same insight as everyone else \cite[Sec.~2.2.3]{tominski2020interactive}, so three rules apply to every colour.
-First, no qualitative scheme is safe beyond four classes and two of Paired's four are too pale, so only the first two items (circle and square) are safe by colour. The other four use dark classes of other safe schemes and rely on their shape.
+First, no qualitative scheme is safe beyond four classes and two of Paired's four are too pale, so only the first two items (circle and square) are colour-blind safe by colour. The other four get dark classes of other safe schemes, which look distinct with normal vision but may be confused with colour-vision deficiency, so there their shapes and letters tell them apart.
 Second, every mark in focus keeps a contrast of at least 3:1 against the background \cite[s.~71]{L2}, also with protanopia, deuteranopia, or tritanopia (dimmed context may fall below it), so we use the darker classes of each scheme and darken four too-light club colours in their own hue.
 Third, colour is never the only channel, as every coloured mark also has a shape, a line pattern, a logo, or the like \cite[Sec.~3.1.1]{tominski2020interactive}.
 Appendix~\ref{app:colour} lists our colours and shows how they look with colour-vision deficiency.
@@ -263,7 +263,7 @@ Cleaning repaired what the files could tell us (Appendix~\ref{app:cleaning}), bu
 \textbf{Design.}
 Shots below 0.012 xG (2.4\,\% of all shots) are drawn at a minimum size to stay visible, which understates how much smaller they are than other chances, a lie factor below 1 \cite[s.~1]{TA9}.
 The star glyphs depend on the six statistics we chose, and their 99th-percentile reference clips the top 1\,\% of values.
-Compared items beyond the first two rely on their shape, as only two qualitative colours are colour-blind safe on our background (Section~\ref{sec:colour}).
+Compared items other than the circle and square have their own colours too, but these may look alike to colour-blind viewers, as only two qualitative colours are colour-blind safe on our background (Section~\ref{sec:colour}). For those viewers, the items' shapes and letters tell them apart.
 A single click on a player waits a quarter of a second to tell it apart from a double click, longer than the 100\,ms a direct interaction should take \cite[s.~24]{L13}.
 Undo and redo do not cover what happens inside a window, and the dashboard is built for a desktop browser, not for touch or small screens.
 
@@ -431,8 +431,8 @@ We only use schemes that colorbrewer2.org rates colour-blind safe, which it does
 The dashboard reads the colours from d3's copy of the ColorBrewer tables, so the values in Table~\ref{tab:colours} are ColorBrewer's own.
 
 We use the diverging schemes symmetrically, so the two ends of a good/bad scale sit equally far from the neutral midpoint \cite[s.~72, 81]{L2}.
-The only safe qualitative scheme, Paired, has two colours that are too pale for our background, so only the first two compared items (circle and square) are safe by colour, while the other four rely on their shape.
-In compared matches, home and away (or a chosen club and its opponent) use BrBG four classes either side of its midpoint. The momentum's horizon bands add the classes next to them, and as the light brown band falls just below 3:1 with deuteranopia, both light bands get a dark outline, as the saved shot does.
+The only safe qualitative scheme, Paired, has two colours that are too pale for our background, so only the first two compared items (circle and square) are colour-blind safe by colour. The other four have distinct colours too, but with colour-vision deficiency some may look alike (the square and the star come closest), so there their shapes and letters tell them apart.
+In compared matches, home and away (or a chosen club and its opponent) use BrBG four classes either side of its midpoint.
 Four club colours, such as Aston Villa's and Manchester City's, are also too light for our background, so the dashboard darkens them in their own hue until they reach a contrast of 3:1 \cite[s.~71]{L2}.
 
 \begin{table}[H]
