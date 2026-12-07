@@ -53,7 +53,15 @@
     width: 100%;
 }
 
-/* Season stats: one block per group, its stats wrapping side by side. */
+/* Season stats: one block per group, its stats wrapping side by side, and
+   the groups themselves side by side when there is room. */
+.cmp-strip-groups {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 0 28px;
+}
+
 .cmp-strip-group__name {
     font-size: 12.5px;
     font-weight: 700;

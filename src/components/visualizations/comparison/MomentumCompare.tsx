@@ -12,7 +12,9 @@ import { ItemMark } from "./ItemMark";
 //height, the away side's part (below zero) is mirrored up, and the bands
 //are layered in one slim row, all rising from the same baseline, darker for
 //the stronger band. Colour is the side, the same in every row: home teal,
-//away brown (BrBG classes 9 / 10 / 11 and 3 / 2 / 1). Every row shares one
+//away brown (BrBG classes 9 / 10 / 11 and 3 / 2 / 1) - or, with a club put
+//on top in the score rows, that club teal and its opponent brown, home or
+//away. Every row shares one
 //scale, so the same shade means the same momentum in every match.
 
 export interface MomentumSeries {
@@ -24,6 +26,9 @@ export interface MomentumSeries {
 
 interface Props {
     series: MomentumSeries[];
+    //The club on top in the score rows (null = the home side), and its short name.
+    topTeam: string | null;
+    topName: string | null;
     hovered: string | null;
     onHover: (letter: string | null) => void;
 }
@@ -37,7 +42,7 @@ const BANDS = 3;
 const HOME = [BREWER.homeTealLight, BREWER.homeTeal, BREWER.homeTealDark];
 const AWAY = [BREWER.awayBrownLight, BREWER.awayBrown, BREWER.awayBrownDark];
 
-export function MomentumCompare({ series, hovered, onHover }: Props) {
+export function MomentumCompare({ series, topTeam, topName, hovered, onHover }: Props) {
     const [ref, { width }] = useElementSize<HTMLDivElement>();
     const extent = d3.max(series.flatMap(s => s.momentum.map(p => Math.abs(p.value)))) || 1;
     const band = extent / BANDS;
@@ -52,6 +57,8 @@ export function MomentumCompare({ series, hovered, onHover }: Props) {
                 <svg width={width} height={height} role="img" aria-label="Momentum of each compared match as horizon graphs">
                     {series.map((s, r) => {
                         const { item } = s;
+                        //The side drawn teal: home, or the chosen club wherever it played.
+                        const tealSide: 1 | -1 = topTeam !== null && s.match.away.teamCode === topTeam ? -1 : 1;
                         const base = r * rowH + ROW_H;
                         //Band k of one side (home = 1, away = -1): the part of that side's momentum
                         //between k and k+1 band heights, drawn up from the baseline.
@@ -86,13 +93,13 @@ export function MomentumCompare({ series, hovered, onHover }: Props) {
                                 <rect x={x.range()[0]} y={base - ROW_H} width={x.range()[1] - x.range()[0]} height={ROW_H} fill="#f0efea" />
                                 {d3.range(BANDS).map(k => (
                                     <g key={k}>
-                                        <path d={area(1, k)} fill={HOME[k]} />
-                                        <path d={area(-1, k)} fill={AWAY[k]} />
+                                        <path d={area(tealSide, k)} fill={HOME[k]} />
+                                        <path d={area(-tealSide as 1 | -1, k)} fill={AWAY[k]} />
                                     </g>
                                 ))}
                                 {/* The lightest band's edge, outlined in the next class for contrast. */}
-                                <path d={edge(1)} fill="none" stroke={HOME[1]} strokeWidth={0.8} />
-                                <path d={edge(-1)} fill="none" stroke={AWAY[1]} strokeWidth={0.8} />
+                                <path d={edge(tealSide)} fill="none" stroke={HOME[1]} strokeWidth={0.8} />
+                                <path d={edge(-tealSide as 1 | -1)} fill="none" stroke={AWAY[1]} strokeWidth={0.8} />
                             </g>
                         );
                     })}
@@ -108,8 +115,8 @@ export function MomentumCompare({ series, hovered, onHover }: Props) {
             <ChartLegend>
                 {(
                     [
-                        ["Home", HOME],
-                        ["Away", AWAY],
+                        [topName ?? "Home", HOME],
+                        [topName ? "Opponent" : "Away", AWAY],
                     ] as const
                 ).map(([label, colours]) => (
                     <LegendItem

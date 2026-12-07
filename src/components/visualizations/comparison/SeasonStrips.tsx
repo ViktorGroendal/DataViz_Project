@@ -49,6 +49,8 @@ interface Props {
 //Room either side of a plot for the end tick labels; the narrowest stat.
 const SIDE = 14;
 const MIN_CELL_W = 130;
+//Rough width of a stat name (12px, semibold), so a cell is never narrower than its name.
+const labelWidth = (label: string) => label.length * 7.4 + 4;
 const LABEL_H = 22;
 const HIST_H = 150;
 //Bars at least 10:1 (height of the tallest bar : bar width).
@@ -170,15 +172,6 @@ export function SeasonStrips({ groups, items, peerNoun, hovered, onHover, titles
         <div ref={ref} className="cmp-chart">
             {/* Above the stats: they can run long, and the legend names the items. */}
             <ChartLegend>
-                <LegendItem
-                    swatch={
-                        <svg width={18} height={12} aria-hidden="true">
-                            <path d="M0,12V5H6V1H12V7H18V12Z" fill={CONTEXT_GREY} />
-                        </svg>
-                    }
-                >
-                    the season’s {peerNoun} per bin
-                </LegendItem>
                 {titles ? (
                     //One entry per item, naming it.
                     items.map((item, k) => (
@@ -207,27 +200,30 @@ export function SeasonStrips({ groups, items, peerNoun, hovered, onHover, titles
                     </LegendItem>
                 )}
             </ChartLegend>
-            {width > 0 &&
-                groups.map(group => (
-                    <div key={group.name} className="cmp-strip-group">
-                        <div className="cmp-strip-group__name">{group.name}</div>
-                        {/* Each stat is as wide as its bins need, so narrow ones sit side by side. */}
-                        <div className="cmp-strip-cells">
-                            {group.rows.map(row => (
-                                <StatCell
-                                    key={row.key}
-                                    row={row}
-                                    items={items}
-                                    available={width}
-                                    peerNoun={peerNoun}
-                                    hovered={hovered}
-                                    onHover={onHover}
-                                    nameOf={nameOf}
-                                />
-                            ))}
+            {/* The groups sit side by side too, wrapping only when they don't fit. */}
+            <div className="cmp-strip-groups">
+                {width > 0 &&
+                    groups.map(group => (
+                        <div key={group.name} className="cmp-strip-group">
+                            <div className="cmp-strip-group__name">{group.name}</div>
+                            {/* Each stat is as wide as its bins need, so narrow ones sit side by side. */}
+                            <div className="cmp-strip-cells">
+                                {group.rows.map(row => (
+                                    <StatCell
+                                        key={row.key}
+                                        row={row}
+                                        items={items}
+                                        available={width}
+                                        peerNoun={peerNoun}
+                                        hovered={hovered}
+                                        onHover={onHover}
+                                        nameOf={nameOf}
+                                    />
+                                ))}
+                            </div>
                         </div>
-                    </div>
-                ))}
+                    ))}
+            </div>
         </div>
     );
 }
@@ -266,7 +262,7 @@ function StatCell({
     const [lo, hi] = rawDomain(row);
     const plotLeft = SIDE;
     const plotRight = plotLeft + plotWidth(season, lo, hi, available - 2 * SIDE);
-    const cellW = Math.max(MIN_CELL_W, plotRight + SIDE);
+    const cellW = Math.max(labelWidth(row.label), plotRight + SIDE);
     const top = LABEL_H;
     const x = d3.scaleLinear().domain([lo, hi]).range([plotLeft, plotRight]);
     const laneTop = top + HIST_H + AXIS_H + 4;

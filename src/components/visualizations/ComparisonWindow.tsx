@@ -63,7 +63,7 @@ const MATCH_GROUPS: [string, [MatchKey, string, number][]][] = [
         "Cards",
         [
             ["yellowCards", "Yellow cards", 0],
-            ["redCards", "Red cards (incl. 2nd yellow)", 0],
+            ["redCards", "Red cards", 0],
         ],
     ],
 ];
@@ -334,6 +334,8 @@ function MatchComparison({
                         <h3 className="comparison__heading">Momentum</h3>
                         <MomentumCompare
                             series={resolved.map(({ item, match, detail }) => ({ item, title: label(match), match, momentum: detail.momentum }))}
+                            topTeam={topTeam}
+                            topName={eligible.find(club => club.teamCode === topTeam)?.shortName ?? null}
                             hovered={hovered}
                             onHover={onHover}
                         />

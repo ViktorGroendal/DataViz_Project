@@ -13,12 +13,13 @@ import { minuteText, type MatchClock } from "./matchClock";
 //mirrored step chart of the goal difference over the match (small
 //multiples on one shared minute axis and one shared goal scale, Lecture05
 //s30). The team on top of a row leads above the middle line, the other
-//team below it; each half carries that team's crest. Colour is the side,
-//the same in every row: home in BrBG teal, away in BrBG brown. By default
-//the home side is on top; a club that played in ALL compared matches can
-//be put on top instead, so its
-//leads always point up and the rows compare directly. Goals are dots on the step, coloured by the scoring side; hover
-//one for the scorer and the score.
+//team below it; each half carries that team's crest. Colour is the side on
+//top, the same in every row: BrBG teal on top, BrBG brown below. By default
+//the home side is on top (legend: Home / Away); a club that played in ALL
+//compared matches can be put on top instead, so its leads always point up,
+//it keeps the teal whether it played home or away (legend: the club /
+//Opponent), and the rows compare directly. Goals are dots on the step,
+//coloured by the scoring side; hover one for the scorer and the score.
 
 export interface ScoreRow {
     item: CompareItem;
@@ -48,7 +49,7 @@ const GAP = 16;
 const HOME = BREWER.homeTeal;
 const AWAY = BREWER.awayBrown;
 
-const crest = (teamName: string) => `/svg-logos/clubs/${teamName}.svg`;
+const crest = (teamName: string) => `${import.meta.env.BASE_URL}svg-logos/clubs/${teamName}.svg`;
 
 export function ScoreRows({ rows, clock, topTeam, eligible, onTopTeamChange, hovered, onHover, onOpen }: Props) {
     const [ref, { width }] = useElementSize<HTMLDivElement>();
@@ -62,6 +63,9 @@ export function ScoreRows({ rows, clock, topTeam, eligible, onTopTeamChange, hov
     const half = Math.max(maxLead * unit, CREST + 2);
     const rowH = half * 2 + GAP;
     const height = rows.length * rowH + 22;
+    //Colour follows the side on top: teal for the home side, or for the
+    //chosen club in every row (home or away), brown for the other side.
+    const topName = eligible.find(club => club.teamCode === topTeam)?.shortName ?? null;
 
     return (
         <div ref={ref} className="cmp-chart">
@@ -152,7 +156,7 @@ export function ScoreRows({ rows, clock, topTeam, eligible, onTopTeamChange, hov
                                             y={l > 0 ? yOf(l) : mid}
                                             width={Math.max(0, x(b) - x(a))}
                                             height={Math.abs(l) * unit}
-                                            fill={(l > 0) === homeOnTop ? HOME : AWAY}
+                                            fill={l > 0 ? HOME : AWAY}
                                             shapeRendering="crispEdges"
                                         />
                                     )
@@ -168,7 +172,7 @@ export function ScoreRows({ rows, clock, topTeam, eligible, onTopTeamChange, hov
                                             cx={x(clock.at(goal))}
                                             cy={yOf(after)}
                                             r={3.6}
-                                            fill={goal.teamSide === "home" ? HOME : AWAY}
+                                            fill={(goal.teamSide === "home") === homeOnTop ? HOME : AWAY}
                                             stroke="#fcfcfb"
                                             strokeWidth={1.2}
                                         >
@@ -209,8 +213,8 @@ export function ScoreRows({ rows, clock, topTeam, eligible, onTopTeamChange, hov
             )}
             <ChartLegend>
                 <LegendGroup>
-                    <LegendItem swatch={<i className="cmp-swatch" style={{ background: HOME }} />}>Home</LegendItem>
-                    <LegendItem swatch={<i className="cmp-swatch" style={{ background: AWAY }} />}>Away</LegendItem>
+                    <LegendItem swatch={<i className="cmp-swatch" style={{ background: HOME }} />}>{topName ?? "Home"}</LegendItem>
+                    <LegendItem swatch={<i className="cmp-swatch" style={{ background: AWAY }} />}>{topName ? "Opponent" : "Away"}</LegendItem>
                 </LegendGroup>
                 <LegendGroup>
                     <LegendItem

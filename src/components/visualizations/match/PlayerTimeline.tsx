@@ -127,10 +127,10 @@ export function PlayerTimeline({ player, incidents, shots, facing = false, momen
                     <path d={area(v => Math.min(0, v))} fill="#8a8984" fillOpacity={0.45} />
                     <line x1={x.range()[0]} x2={x.range()[1]} y1={y(0)} y2={y(0)} stroke="#52514e" strokeWidth={0.8} />
                     {/* Whose side is whose: his club's crest above the line, the opponent's below. */}
-                    <image href={`/svg-logos/clubs/${teamName}.svg`} x={x.range()[1] - 14} y={momentumMid - ROW.momentum / 2} width={14} height={14}>
+                    <image href={`${import.meta.env.BASE_URL}svg-logos/clubs/${teamName}.svg`} x={x.range()[1] - 14} y={momentumMid - ROW.momentum / 2} width={14} height={14}>
                         <title>{`${teamName} on top`}</title>
                     </image>
-                    <image href={`/svg-logos/clubs/${opponentName}.svg`} x={x.range()[1] - 14} y={momentumMid + ROW.momentum / 2 - 14} width={14} height={14}>
+                    <image href={`${import.meta.env.BASE_URL}svg-logos/clubs/${opponentName}.svg`} x={x.range()[1] - 14} y={momentumMid + ROW.momentum / 2 - 14} width={14} height={14}>
                         <title>{`${opponentName} on top`}</title>
                     </image>
 
