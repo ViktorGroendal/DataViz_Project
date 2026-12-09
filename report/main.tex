@@ -16,9 +16,9 @@
 %% COURSE GUIDELINES (project overview):
 %%   max. 6 pages total, PDF only. Suggested length:
 %%     Introduction + motivation ......... ca. 0.5 p
-%%     Visualization problem (data+task) . ca. 1   p
+%%     Visualisation problem (data+task) . ca. 1   p
 %%     Related work / existing solutions . ca. 0.5 p
-%%     Visualization solution ............ ca. 1.5 p (justify with first principles from lectures)
+%%     Visualisation solution ............ ca. 1.5 p (justify with first principles from lectures)
 %%     Use case (>= 1 instance) .......... ca. 1   p
 %%     Limitations ....................... ca. 0.5 p
 %%     Division of labour ................ ca. 0.5 p (who did what + what was joint)
@@ -42,7 +42,7 @@ Over a season of 380 matches, these data tell the story of how the season unfold
 Yet this story is hard to see, because football data are mainly communicated through tables.
 A league table tells you where a club is right now, but not how it got there, and its evenly spaced rows hide how far apart the clubs actually are in points.
 To understand why a season ended the way it did, a fan has to piece together standings, results, and single matches on their own.
-Existing football sites and apps already offer most of this data.
+Existing football sites and apps already offer most of these data.
 The Premier League's site~\cite{premierleague} and FBref~\cite{fbref} offer league tables and statistics, and apps such as FotMob~\cite{fotmob} add match pages with xG and shot maps.
 However, the season and the single match sit on separate pages, so following a question from the table to a match and back means switching between pages again and again.
 We therefore present an interactive dashboard of the complete 2025/26 Premier League season for fans who already know the league.
@@ -50,28 +50,28 @@ An Overview screen shows the whole season at once, with every club's league posi
 All views are linked, so selecting a club in one view highlights it in all the others.
 This lets a user follow a question from the season as a whole down to a single match or player and back, and see at a glance what a table hides, such as how close a title race really was.
 
-\chapter{The Visualization Problem}
+\chapter{The Visualisation Problem}
 \label{ch:problem}
-\section{Domain characterization}
-The visualization is designed for people who follow the Premier League consistently. 
+\section{Domain characterisation}
+The visualisation is designed for people who follow the Premier League consistently. 
 Thus, we assume that they recognise the 20 clubs by crest, their three-letter code and club colour, and are familiar with concepts such as gameweeks, stoppage time, expected goals (xG), etc.
-They are domain experts rather than visualization experts \cite[Sec.~2.2.3]{tominski2020interactive}.
-The visualization must therefore be easy to read at a glance, yet still support deeper analysis.
+They are domain experts rather than visualisation experts \cite[Sec.~2.2.3]{tominski2020interactive}.
+The visualisation must therefore be easy to read at a glance, yet still support deeper analysis.
 In terms of the Five Ws \cite[Sec.~1.1.2]{tominski2020interactive}, the intended setting is a single user in a desktop browser with mouse and keyboard, during or after the season.
-We did not run a requirements interview with users but instead utilized our own knowledge as we are part of the target group. The visualization has not been validated with other users (Chapter~\ref{ch:limitations}).
+We did not run a requirements interview with users, but instead drew on our own knowledge, as we are part of the target group. The visualisation has not been validated with other users (Chapter~\ref{ch:limitations}).
 
 \section{Data abstraction}
 We take all match and player data from the \texttt{data/2025-2026} folder of the open GitHub repository \cite{fplcoreinsights}.
-In total, the season comprises 380 matches, 1,045 goals, 9,502 shots, and 11,478 player appearances. 
-This data is divided into gameweeks and for each gameweek, it provides the matches and their incidents (goals, cards, substitutions, etc.), every shot, the lineups and so much more.
-The data spans several of the data classes described by Tominski and Schumann \cite[Sec.~2.2.1]{tominski2020interactive}. 
-Its backbone is \emph{temporal}, consisting of discrete and ordered time data at several granularities, ranging from the match minute to the gameweek to the season. 
+In total, after cleaning, the season comprises 380 matches, 1,045 goals, 9,502 shots, and 11,478 player appearances. 
+These data are divided into gameweeks, and for each gameweek they provide the matches and their incidents (goals, cards, substitutions, etc.), every shot, the lineups and so much more.
+The data span several of the data classes described by Tominski and Schumann \cite[Sec.~2.2.1]{tominski2020interactive}. 
+Their backbone is \emph{temporal}, consisting of discrete and ordered time data at several granularities, ranging from the match minute to the gameweek to the season. 
 Matches are represented as instants, while gameweek ranges are represented as intervals \cite[Sec.~3.3]{tominski2020interactive}.
 Shot locations and player positions are \emph{spatial} ($S \rightarrow A$), 
 as they are given within a spatial frame of reference defined by the coordinates of the pitch and the goal mouth rather than geographic space \cite[Sec.~2.2.1]{tominski2020interactive}. 
 The fixtures are \emph{relational}, as every pair of clubs meets twice. 
 This means that the graph of meetings is complete and is better represented as a matrix than as a node-link diagram \cite[Sec.~3.5]{tominski2020interactive}. 
-Finally, the player statistics are \emph{multivariate} as we have many different data points for each player \cite[Sec.~3.2]{tominski2020interactive} .
+Finally, the player statistics are \emph{multivariate} as we have many different data points for each player \cite[Sec.~3.2]{tominski2020interactive}.
 Club, gameweek, match minute, and coordinates form the data context (reference space), while results, points, goals, xG, and player statistics form the data content (attribute space) \cite[s.~8]{L5}.
 The club is \emph{nominal} and serves as the key that links all views. Match results (win, draw, loss) and league positions are \emph{ordinal} as they can be ranked, but the distance between them has no meaning.
 Points, goals, shots, and most player statistics are \emph{discrete} counts, whereas xG and ratings are \emph{continuous}.
@@ -83,7 +83,7 @@ Appendix~\ref{app:sources} lists the data sources and their quality, and Appendi
 We treat missing data as no data and never replace them by a placeholder, e.g. zero, which would distort the data \cite[s.~20]{L6}.
 
 \section{Task abstraction}
-The overall goal of the visualization is \emph{exploration}, to “detect the expected and discover the unexpected”, followed by explanation of what was found \cite[Sec.~2.2.2]{tominski2020interactive}.
+The overall goal of the visualisation is \emph{exploration}, to “detect the expected and discover the unexpected”, followed by explanation of what was found \cite[Sec.~2.2.2]{tominski2020interactive}.
 We formulate the tasks with Andrienko and Andrienko's task framework of lookup, comparison, and relation seeking, each of which can be elementary or synoptic \cite[s.~24--29]{L5}, and separate the user's goal (\emph{why}), the abstract task (\emph{what}), and the views that support it (\emph{how}) \cite[s.~20]{L5}, as listed in Table~\ref{tab:tasks}.
 
 \begin{table}[H]
@@ -109,7 +109,7 @@ T7 & How do a few matches or performances compare with each other and with the r
 T1--T4 concern the season as a whole, T5 single matches and players, and T6--T7 connect the two levels -- matching the steps overview, zoom and filter, and details on demand \cite[s.~6]{L4}.
 Note that this list is not exhaustive as the explorative nature can reveal new and interesting tasks on the fly.
 
-\chapter{The Interactive Visualization Solution}
+\chapter{The Interactive Visualisation Solution}
 \label{ch:solution}
 The dashboard is a web application written in React and TypeScript with d3, fed by the tables of our Python pipeline (Appendix~\ref{app:cleaning}).
 It consists of one Overview screen (Figure~\ref{fig:overview}) and windows that open on top of it for a match, a player, and a comparison of matches or performances.
@@ -119,7 +119,7 @@ Table~\ref{tab:decisions} in Appendix~\ref{app:decisions} lists the principle be
 \label{sec:design}
 We worked from the outer levels of Munzner's nested model, the domain and the data and task abstraction (Chapter~\ref{ch:problem}), inward to encoding and interaction \cite{L5}.
 For the match window we used the Five Design-Sheet method, from a brainstorm sheet over alternative designs to a realisation sheet \cite[s.~37--40]{L5}\cite{TA5}.
-It gave us the momentum chart, which shows the fluctuations of a match \cite[s.~13]{L9}, with match events as lollipops whose details appear on demand, and two linked shot views showing where the shots on target crossed the goal line and where each shot was taken from.
+It gave us the momentum chart, which shows the fluctuations of a match \cite[s.~14]{L9}, with match events as lollipops whose details appear on demand, and two linked shot views showing where the shots on target crossed the goal line and where each shot was taken from.
 The Overview grew through iterations on the running dashboard.
 After each version we annotated screenshots with what to change, and built the next version from those notes.
 Each iteration replaced a view by one that matches a task better.
@@ -129,11 +129,11 @@ A chart of goal difference against xG difference and a match waffle chart were r
 \section{The Overview}
 Figure~\ref{fig:overview} shows the Overview, whose views are marked A--F.
 The position chart (A) is a bump chart of every club's rank after each gameweek.
-Directly below is the range selector that sets the gameweeks which all views consider. The form chart (B) shows every match result twice (since every club meets twice) in a 20 by 38 grid. 
-The result of each match is encoded with dark blue for a win, grey for a draw, and red for a loss. Blank and double gameweeks are encoded as as dashed and split cells respectively.
+Directly below is the range selector that sets the gameweeks which all views consider. The form chart (B) shows every match result twice, once in each club's row, in a 20 by 38 grid. 
+The result of each match is encoded with dark blue for a win, grey for a draw, and red for a loss. Blank and double gameweeks are encoded as dashed and split cells, respectively.
 The filters (C) pick out matches and player performances that meet a set of conditions.
 The points ladder (D) connects each club's rank to its points on a linear scale, and marks the possible points each selected club can still reach. 
-Unlike a regular league table, this points ladder can highlight where in the league we have tight a tight race for certain positions.
+Unlike a regular league table, this points ladder can highlight where in the league we have a tight race for certain positions.
 The mini-league (E) shows how the selected clubs did against each other. It does so by mapping points won into a vertical bar chart with a matrix of their head-to-head matches.
 Finally, the bench (F) holds matches and performances put aside for later analysis.
 
@@ -155,16 +155,16 @@ Filters never remove a match. The ones that pass are picked out and the others s
 Every change in the Overview can be undone and redone.
 Clicking a match opens its window on top of the Overview.
 It shows the match's momentum, both teams' shots on the goal mouth and on the pitch, and the lineups, where every player is a star glyph of six statistics on a fixed season scale.
-We have mapped the Shot's xG onto the circles area, and its colour and fill onto the outcome.
+We map a shot's xG onto its circle's area, and its outcome onto its colour and fill.
 Clicking a player opens his window, which sets his match against his other matches and his team's totals, with his time on the pitch as a Gantt bar \cite[s.~13]{L9}.
 Cmd/Ctrl-clicking a match or a player puts it on the bench, from where two to six of a kind can be compared, each marked by its own shape.
-Compared matches get one row each on shared axes. We visualised how the score developed by a mirrored step chart of the goal difference \cite[s.~41]{L3}, and the momentum as a horizon graph \cite[s.~27]{L9}. 
-In the event that the same team is present in all compared matches, we allow to switch the comparison to be the selected club against the opposition, not home versus away.
-Compared player performances are bullet charts with a segmented grey color scale to encode which percentile the performance belongs in (according to their position on the pitch). Their own season average is encoded as a black tick on the bar.
+Compared matches get one row each on shared axes. We visualised how the score developed as a mirrored step chart of the goal difference \cite[s.~41]{L3}, and the momentum as a horizon graph \cite[s.~27]{L9}. 
+If the same club played in all compared matches, the user can switch the comparison to that club against its opponents instead of home against away.
+Compared player performances are shown as bullet charts, where a segmented grey colour scale encodes which percentile of the player's position the performance falls in. The player's own season average is encoded as a black tick on the bar.
 
 \section{Colour}
 \label{sec:colour}
-Apart from the club colours, every colour comes from a colour-blind-safe ColorBrewer scheme \cite[s.~73, 83]{L2}, either sequential (PuBu, Greys), diverging \cite[s.~81]{L2} (RdBu, RdYlBu, BrBG), or the qualitative Paired.
+Apart from the club colours, every colour comes from a colour-blind-safe ColorBrewer scheme \cite[s.~73, 83]{L2}, either sequential (PuBu, Greys, PuRd, BuPu, Oranges), diverging \cite[s.~81]{L2} (RdBu, RdYlBu, BrBG), or the qualitative Paired.
 
 Colour has four roles (Table~\ref{tab:colour}), and each colour means the same in every view, following Baldonado's rule of consistency \cite[s.~46]{L4}.
 
@@ -193,11 +193,11 @@ Consequently, no single colour scheme can reliably distinguish all classes for e
 To mitigate this limitation, we have supplemented colour encoding with shape encoding, assigning a distinct shape to each player or match. 
 While this approach is not ideal, it provides an alternative means of distinguishing the classes and supports task completion for users with colour-vision deficiencies.
 
-\chapter{The Visualization In Action}
+\chapter{The Visualisation in Action}
 \label{ch:usecase}
 We show how the dashboard supports task T3 from Table~\ref{tab:tasks}, comparing two clubs in rank and points, against each other, and in who can still catch whom.
 Our example is the 2025/26 title race between Arsenal and Manchester City.
-Such a use case suppotrs the claim that the visualization reveals what another view would not \cite[s.~48--49]{L5}.
+Such a use case supports the claim that the visualisation reveals what another view would not \cite[s.~48--49]{L5}.
 \begin{figure}[H]
 \centering
 \includegraphics[width=1\linewidth]{images/Screenshot 2026-12-07 at 18.08.00.png}
@@ -241,11 +241,11 @@ So the title was not decided by the meeting that put City on top, but by the thr
 \end{figure}
 \end{comment}
 
-\chapter{Limitations of the Visualization}
+\chapter{Limitations of the Visualisation}
 \label{ch:limitations}
 \textbf{Evaluation.}
 We are part of the target group ourselves, but we have not evaluated the dashboard with other users in a lab or field study \cite[s.~48--49]{L5}.
-Our domain characterization and tasks (Chapter~\ref{ch:problem}) are therefore not validated, and the use case (Chapter~\ref{ch:usecase}) shows that the dashboard can support a task, not that other fans would use it that way.
+Our domain characterisation and tasks (Chapter~\ref{ch:problem}) are therefore not validated, and the use case (Chapter~\ref{ch:usecase}) shows that the dashboard can support a task, not that other fans would use it that way.
 We also used the Five Design-Sheet method only for the match window \cite{TA5}, while the Overview grew through iterations in code (Section~\ref{sec:design}).
 Sketching those alternatives on paper first would have been less exciting, but much cheaper, and would likely have saved us several iterations.
 
@@ -309,7 +309,7 @@ Table~\ref{tab:sources} lists the files we use. The club colours and crests are 
 \toprule
 \textbf{File} & \textbf{Content} & \textbf{Rows} & \textbf{Used for} \\
 \midrule
-\texttt{matches} & One row per match: score, xG, possession, shots, and about 100 further match statistics & 380 & Form chart, table, ladder, filters \\
+\texttt{matches} & One row per match: score, xG, possession, shots, and about 100 further match statistics & 380 & Form chart, mini-league, ladder, filters \\
 \texttt{incidents} & Match events with their minute: goals, cards, substitutions, and other events & 6{,}455 & Event timeline, running score, card filters \\
 \texttt{shots} & Every shot: minute, player, outcome, xG and xGOT, pitch and goal-mouth position & 9{,}504 & Shot maps, goal mouth \\
 \texttt{lineups} & Every squad player per match: starter or substitute, position in the formation & 15{,}153 & Lineups \\
@@ -338,13 +338,13 @@ Profiling the files for completeness and consistency \cite[s.~8--9]{L6} showed t
 \chapter{Data Cleaning and Integration}
 \label{app:cleaning}
 Our pipeline follows the stages of data preprocessing, from profiling to transforming the data into the tables the views need \cite[s.~8--9, 19]{L6}.
-Our piepline worked as follows:
+Our pipeline worked as follows:
 \begin{itemize}
-  \item Python scripts reads the raw data with Pandas, and transforms it into the tables that we want. This is written to the public data-folder that our deployed React app can access.
-  \item TypeScript accessor classes allows the different components to fetch the transformed data from the public folder.
-  \item Depending on the internal state of each component it fetches and computes on a specific subset of data. 
+  \item Python scripts read the raw data with Pandas and transform it into the tables that we want. These are written to the public data folder that our deployed React app can access.
+  \item TypeScript accessor classes allow the different components to fetch the transformed data from the public folder.
+  \item Depending on its internal state, each component fetches and computes on a specific subset of the data.
 \end{itemize}
-We had a very clear pipeline, which allowed us to automate some of the later data retrievals for new components with AI (see AI declaration~\ref{app:ai-declaration}).
+We had a very clear pipeline, which allowed us to automate some of the later data retrievals for new components with AI (Appendix~\ref{app:ai-declaration}).
 
 
 \chapter{Design Decisions}
@@ -371,13 +371,13 @@ Club colour only when selected, with pattern, crest, code & Semantic colours \ci
 Symmetric diverging results, shots, and home/away; sequential places & Diverging \cite[s.~81]{L2}; equidistant \cite[s.~72]{L2}; luminance \cite[s.~75]{L2} \\
 Shots: area is xG, colour and fill are the outcome & 1-to-$n$ mapping \cite[Sec.~3.1.1]{tominski2020interactive}; area, not radius, so lie factor 1 \cite[s.~1, 4]{TA9} \\
 Star glyphs: six statistics on a fixed season scale & Too many attributes for one chart's channels \cite[s.~3]{L8}; glyph variants \cite[s.~42]{L8}; small multiples \cite[s.~28--29]{L8}; glyph design \cite[Sec.~3.2.4]{tominski2020interactive} \\
-Season context as histograms and beeswarms & Bin size and offset \cite[s.~69--70]{L3}; bars start at zero \cite[s.~61]{L3} \\
-Compared matches as rows on shared axes: the score as step charts, and momentum as horizon graphs & Juxtaposition on identical scales \cite[s.~30]{L5}; step charts \cite[s.~41]{L3}; horizon graphs \cite[s.~27]{L9} \\
+Season context as histograms, with equal bins by the square-root rule, and beeswarms & Bin size and offset \cite[s.~69--70]{L3}; bars start at zero \cite[s.~61]{L3} \\
+Compared matches as rows on shared axes: the score as step charts, and momentum as horizon graphs & Step charts \cite[s.~41]{L3}; horizon graphs \cite[s.~27]{L9} \\
 Compared performances as bullet charts on shared, zero-based scales, against his position's season in grey & Bars start at zero \cite[s.~61]{L3}; context in grey \cite[s.~47]{L4} \\
 \multicolumn{2}{@{}l}{\cellcolor{gray!12}\textbf{Rendering} -- geometric data $\rightarrow$ image} \\
 One meaning per colour in every view & Consistency \cite[s.~46]{L4} \\
 Colour-blind-safe ColorBrewer schemes & ColorBrewer \cite[s.~83]{L2}; colour-blind-safe scales \cite[s.~73]{L2}; apprehension \cite[s.~19]{L13} \\
-Crest and code at line ends; legends, no explanatory text & Direct labelling over legends \cite[s.~52]{L2} \\
+Crest and code at line ends instead of a legend; short legends elsewhere, no explanatory text & Direct labelling over legends \cite[s.~52]{L2} \\
 \multicolumn{2}{@{}l}{\cellcolor{gray!12}\textbf{Interaction} -- feeding back into every stage \cite[s.~48]{L1}} \\
 One selection and one hover shared by all views & Brushing and linking \cite[s.~48]{L4}; Baldonado's rules \cite[s.~44--46]{L4} \\
 Overview first; match and player windows on top & Overview first, details on demand \cite[s.~6]{L4} \\
@@ -422,10 +422,13 @@ Champions League & \texttt{\#045a8d} & PuBu 9, class 8 \\
 Europa League & \texttt{\#0570b0} & PuBu 9, class 7 \\
 Conference League & \texttt{\#3690c0} & PuBu 9, class 6 \\
 \addlinespace
-Home side (score rows) & \texttt{\#01665e} & BrBG 11, class 10 \\
-Away side (score rows) & \texttt{\#8c510a} & BrBG 11, class 2 \\
-Momentum bands, home & \texttt{\#35978f}, \texttt{\#003c30} & BrBG 11, classes 9 and 11 \\
-Momentum bands, away & \texttt{\#bf812d}, \texttt{\#543005} & BrBG 11, classes 3 and 1 \\
+Home side or chosen club (score rows) & \texttt{\#01665e} & BrBG 11, class 10 \\
+Away side or opponent (score rows) & \texttt{\#8c510a} & BrBG 11, class 2 \\
+Momentum bands, home or chosen club & \texttt{\#35978f}, \texttt{\#01665e}, \texttt{\#003c30} & BrBG 11, classes 9, 10 and 11 \\
+Momentum bands, away or opponent & \texttt{\#bf812d}, \texttt{\#8c510a}, \texttt{\#543005} & BrBG 11, classes 3, 2 and 1 \\
+\addlinespace
+Bullet-chart percentile bands & \texttt{\#f0f0f0} to \texttt{\#737373} & Greys 9, classes 2--6 \\
+Bullet-chart season average & \texttt{\#0b0b0b} & our own, the dashboard's ink \\
 \addlinespace
 Compared item, circle & \texttt{\#1f78b4} & Paired 4, class 2 \\
 Compared item, square & \texttt{\#33a02c} & Paired 4, class 4 \\
